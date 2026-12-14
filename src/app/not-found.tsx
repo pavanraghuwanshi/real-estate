@@ -15,11 +15,21 @@ export default async function NotFound() {
     .trim();
   const normalizedHost = normalizeHostname(rawHost);
   const isCustomDomain = Boolean(normalizedHost && !isPlatformHost(normalizedHost));
+  const requestedPathname = headerList.get("x-pathname") || "";
 
-  if (!isCustomDomain) {
+  if (isCustomDomain) {
+    // Redirect any non-existent custom-domain path (e.g. /properties1) back to root,
+    // while avoiding a redirect loop if `/` itself triggered notFound().
+    if (requestedPathname !== "/") {
+      redirect("/");
+    }
+  } else {
     const authContext = await getServerAuthContext();
     if (authContext) {
       redirect("/dashboard");
+    }
+    if (requestedPathname !== "/") {
+      redirect("/");
     }
   }
 
