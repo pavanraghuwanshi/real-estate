@@ -1,8 +1,8 @@
-import { PageLoader } from "@/components/ui/PageLoader";
+import { HostAwareLoader } from "@/components/ui/HostAwareLoader";
 
 export default function PortalPropertiesLoading() {
   return (
-    <PageLoader
+    <HostAwareLoader
       message="Loading Properties Portal…"
       subMessage="Fetching verified listings and project specs"
     />

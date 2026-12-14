@@ -1,8 +1,8 @@
-import { PageLoader } from "@/components/ui/PageLoader";
+import { HostAwareLoader } from "@/components/ui/HostAwareLoader";
 
 export default function PortalContactLoading() {
   return (
-    <PageLoader
+    <HostAwareLoader
       message="Loading Contact…"
       subMessage="Connecting to verified agency profile"
     />

@@ -1,8 +1,8 @@
-import { PageLoader } from "@/components/ui/PageLoader";
+import { HostAwareLoader } from "@/components/ui/HostAwareLoader";
 
 export default function PortalProjectsLoading() {
   return (
-    <PageLoader
+    <HostAwareLoader
       message="Loading Projects Portal…"
       subMessage="Fetching verified developments and master plans"
     />

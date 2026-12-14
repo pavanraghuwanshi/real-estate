@@ -162,3 +162,21 @@ input[type="number"] {
 .premium-property-card__cta:active {
   transform: translateY(0);
 }
+
+/* Host-aware route loader: `data-custom-domain` and the --cd-* variables are
+   set on <html> by the inline script in the root layout before first paint. */
+.host-loader-custom {
+  display: none;
+}
+html[data-custom-domain] .host-loader-custom {
+  display: block;
+}
+html[data-custom-domain] .host-loader-platform {
+  display: none;
+}
+.cd-brand::before {
+  content: var(--cd-brand, "");
+}
+.cd-suffix::before {
+  content: var(--cd-suffix, "");
+}
