@@ -8,6 +8,7 @@ import { WebsiteSetting, IWebsiteSeoSettings } from "@/models/WebsiteSetting";
 import { resolveTenantByHostname } from "@/services/domainService";
 import { normalizeHostname } from "@/lib/domains/normalize";
 import mongoose, { FilterQuery } from "mongoose";
+import { formatLocationName } from "@/lib/portalUtils";
 
 export interface PublicPropertyFilterParams {
   adminId?: string;
@@ -507,7 +508,7 @@ export async function getPublicProperties(
     query.transactionType = params.transactionType;
   }
   if (params.city) {
-    query["location.city"] = { $regex: new RegExp(`^${params.city}$`, "i") };
+    query["location.city"] = { $regex: new RegExp(`^\\s*${escapeRegExp(String(params.city).trim())}\\s*$`, "i") };
   }
   if (params.bedrooms !== undefined && params.bedrooms !== "") {
     query["residentialSpecs.bedrooms"] = Number(params.bedrooms);
@@ -703,7 +704,7 @@ export async function getPublicProjects(
     query.projectType = params.projectType as any;
   }
   if (params.city) {
-    query["location.city"] = { $regex: new RegExp(`^${params.city}$`, "i") };
+    query["location.city"] = { $regex: new RegExp(`^\\s*${escapeRegExp(String(params.city).trim())}\\s*$`, "i") };
   }
   if (params.featured === true || params.featured === "true") {
     query.featuredOnWebsite = true;
@@ -969,13 +970,13 @@ export async function getTopLocationsForTenant(adminId?: string): Promise<string
         $facet: {
           cities: [
             { $match: { city: { $exists: true, $ne: "" } } },
-            { $group: { _id: "$city", count: { $sum: 1 } } },
+            { $group: { _id: { $toLower: { $trim: { input: "$city" } } }, count: { $sum: 1 } } },
             { $sort: { count: -1 } },
             { $limit: 5 },
           ],
           landmarks: [
             { $match: { landmark: { $exists: true, $ne: "" } } },
-            { $group: { _id: "$landmark", count: { $sum: 1 } } },
+            { $group: { _id: { $toLower: { $trim: { input: "$landmark" } } }, count: { $sum: 1 } } },
             { $sort: { count: -1 } },
             { $limit: 5 },
           ],
@@ -992,12 +993,24 @@ export async function getTopLocationsForTenant(adminId?: string): Promise<string
           "location.city": { $exists: true, $ne: "" },
         },
       },
-      { $group: { _id: "$location.city", count: { $sum: 1 } } },
+      { $group: { _id: { $toLower: { $trim: { input: "$location.city" } } }, count: { $sum: 1 } } },
       { $sort: { count: -1 } },
       { $limit: 5 },
     ]);
 
-    const locationSet = new Set<string>();
+    // Keyed case-insensitively: "NAGPUR" / "Nagpur" / "NAgpur" show once as "Nagpur"
+    const locationMap = new Map<string, string>();
+    const locationSet = {
+      add: (name: string) => {
+        const display = formatLocationName(name);
+        if (display && !locationMap.has(display.toLowerCase())) {
+          locationMap.set(display.toLowerCase(), display);
+        }
+      },
+      get size() {
+        return locationMap.size;
+      },
+    };
 
     if (propertyLocations?.[0]?.cities) {
       for (const c of propertyLocations[0].cities) {
@@ -1025,9 +1038,13 @@ export async function getTopLocationsForTenant(adminId?: string): Promise<string
       }
     }
 
-    return Array.from(locationSet).slice(0, 5);
+    return Array.from(locationMap.values()).slice(0, 5);
   } catch (err) {
     console.error("getTopLocationsForTenant error:", err);
     return [];
   }
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

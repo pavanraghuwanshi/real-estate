@@ -62,7 +62,7 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
     typeof document !== "undefined" ? document.title : pathname || "website";
   const whatsappHref = whatsappDigits
     ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
-        `Hi ${displayName}, I'm interested in a property I saw on your website.`,
+        `Hi ${displayName}, I'm looking for a property. Can you help me?`,
       )}`
     : "";
 
@@ -198,6 +198,7 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
             <motion.a
               key="dock-whatsapp"
               href={whatsappHref}
+              data-wa-auto=""
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Chat on WhatsApp"
@@ -330,6 +331,7 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
                     {whatsappHref && (
                       <a
                         href={whatsappHref}
+                        data-wa-auto=""
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-4 py-2 text-sm font-semibold text-white"
@@ -423,6 +425,7 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
                   {whatsappHref && (
                     <a
                       href={whatsappHref}
+                      data-wa-auto=""
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex items-center justify-center gap-2 rounded-full border border-slate-200 py-3 text-sm font-semibold text-slate-700 hover:border-[#25D366] hover:text-[#1da851] transition-colors"

@@ -26,6 +26,7 @@ import {
   getSocialPlatformLabel,
   normalizeSocialMediaUrls,
 } from "@/lib/socialMediaUtils";
+import { getHeroCoverAdjust, getHeroCoverRatioOption } from "@/lib/websiteHero";
 
 interface PublicPortalClientProps {
   initialProperties: SanitizedPublicProperty[];
@@ -259,6 +260,10 @@ export default function PublicPortalClient({
           heroCoverUrl ||
           initialProperties.find((p) => p.media?.featuredImage)?.media.featuredImage ||
           undefined
+        }
+        coverAdjust={heroCoverUrl ? getHeroCoverAdjust(heroSettings) : undefined}
+        aspectClass={
+          heroCoverUrl ? getHeroCoverRatioOption(heroSettings?.coverAspectRatio).sectionAspectClass : undefined
         }
       />
 

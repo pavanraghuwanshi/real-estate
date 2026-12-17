@@ -55,7 +55,8 @@ import {
 } from "@/components/portal/SocialMediaShowcase";
 import { PropertyInquiryModal } from "@/components/property/PropertyInquiryModal";
 import { FadeUp } from "@/components/motion";
-import { Tilt3D, Tower3D } from "@/components/portal/site-ui";
+import { HeroCoverMedia, Tilt3D, Tower3D } from "@/components/portal/site-ui";
+import { getHeroCoverAdjust } from "@/lib/websiteHero";
 import { formatPrice, formatPropertyListingPrice } from "@/lib/portalUtils";
 import { shouldHideResidentialSpecsSection } from "@/lib/propertyFormHelpers";
 import {
@@ -296,6 +297,10 @@ export function SignatureHomeTemplate({
     projects.find((p) => p.media?.coverImage)?.media.coverImage ||
     "";
 
+  // admin framing (position / zoom / fit / darkness) applies to an uploaded cover banner
+  const heroCoverAdjust = hero.coverImageUrl?.trim() ? getHeroCoverAdjust(hero) : undefined;
+  const hideHeroText = Boolean(heroCoverAdjust && !heroCoverAdjust.showText);
+
   const headline: string = hero.headline?.trim() || "Unlock the door to your future home";
   const headlineWords = headline.split(/\s+/);
   const splitAt = Math.max(1, headlineWords.length - 2);
@@ -371,7 +376,9 @@ export function SignatureHomeTemplate({
           style={{ perspective: 1200 }}
         >
           {/* Background layer */}
-          {heroImage ? (
+          {heroImage && heroCoverAdjust ? (
+            <HeroCoverMedia src={heroImage} adjust={heroCoverAdjust} alt={`${displayName} banner`} />
+          ) : heroImage ? (
             <motion.img
               src={heroImage}
               alt={`${displayName} featured property`}
@@ -389,8 +396,12 @@ export function SignatureHomeTemplate({
               }}
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/10 to-black/45" />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/35 via-transparent to-transparent" />
+          {!heroCoverAdjust && (
+            <>
+              <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/10 to-black/45" />
+              <div className="absolute inset-0 bg-gradient-to-r from-black/35 via-transparent to-transparent" />
+            </>
+          )}
 
           <div className="relative z-10 flex min-h-[640px] lg:min-h-[700px] flex-col justify-between gap-10 p-5 sm:p-10 lg:p-14">
             {/* Headline */}
@@ -401,6 +412,10 @@ export function SignatureHomeTemplate({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.7, ease: "easeOut" }}
               >
+                {hideHeroText ? (
+                  <h1 className="sr-only">{headline}</h1>
+                ) : (
+                <>
                 {hero.eyebrowText?.trim() && (
                   <span className="inline-flex items-center gap-2 rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-white">
                     <span className="size-1.5 rounded-full bg-brass" />
@@ -425,6 +440,8 @@ export function SignatureHomeTemplate({
                       </span>
                     ))}
                   </div>
+                )}
+                </>
                 )}
               </motion.div>
 

@@ -17,7 +17,6 @@ import {
   Loader2,
   Search,
   MapPin,
-  Image as ImageIcon,
   FileText,
   Home,
   Newspaper,
@@ -30,14 +29,9 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { toast } from "sonner";
-import {
-  HERO_COVER_RATIO_OPTIONS,
-  HERO_WHITE_GLASS_STYLE,
-  getHeroCoverImageOpacity,
-  getHeroCoverRatioOption,
-  isHeroLightGlassMode,
-} from "@/lib/websiteHero";
+import { HERO_COVER_RATIO_OPTIONS } from "@/lib/websiteHero";
 import { PROJECT_TEMPLATES, type ProjectTemplateId } from "@/lib/projectTemplates";
+import { HeroBannerAdjuster } from "@/components/website-management/HeroBannerAdjuster";
 import {
   ProjectDesignPreviewModal,
   ProjectTemplateThumb,
@@ -1026,116 +1020,18 @@ export function WebmasterModal({
                   })}
                 </div>
 
-                {/* Image Opacity Control */}
-                {formData.hero?.coverImageUrl && (
-                  <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <label className="font-semibold text-slate-700">
-                        Image Opacity (Transparency)
-                      </label>
-                      <span className="text-blue-700 font-bold">
-                        {typeof formData.hero?.coverImageOpacity === "number"
-                          ? formData.hero.coverImageOpacity
-                          : 100}
-                        %
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      step={5}
-                      value={
-                        typeof formData.hero?.coverImageOpacity === "number"
-                          ? formData.hero.coverImageOpacity
-                          : 100
-                      }
-                      onChange={(e) =>
-                        handleChange(
-                          "hero",
-                          "coverImageOpacity",
-                          Number(e.target.value),
-                        )
-                      }
-                      className="w-full accent-blue-600 cursor-pointer"
-                    />
-                    <div className="flex justify-between text-[10px] text-slate-400">
-                      <span>0% Transparent</span>
-                      <span>100% Solid</span>
-                    </div>
-                  </div>
+                {/* Banner framing: drag / sliders / fit / darkness / text toggle */}
+                {formData.hero?.coverImageUrl ? (
+                  <HeroBannerAdjuster
+                    hero={formData.hero || {}}
+                    accentColor={formData.theme?.accentColor}
+                    onChange={(field, value) => handleChange("hero", field, value)}
+                  />
+                ) : (
+                  <p className="rounded-lg border border-dashed border-slate-300 px-3 py-3 text-center text-[11px] text-slate-500">
+                    Upload a cover banner to adjust its position, zoom and darkness here.
+                  </p>
                 )}
-
-                {/* Live Ratio Preview Box */}
-                {(() => {
-                  const activeRatio = getHeroCoverRatioOption(
-                    formData.hero?.coverAspectRatio,
-                  );
-                  const hasCover = Boolean(formData.hero?.coverImageUrl);
-                  const imageOpacity = getHeroCoverImageOpacity(
-                    formData.hero?.coverImageOpacity,
-                  );
-                  const lightGlass = hasCover && isHeroLightGlassMode(imageOpacity);
-                  const plateColor = formData.theme?.primaryColor || "#0e3b2e";
-                  return (
-                    <div
-                      className={`relative w-full overflow-hidden rounded-xl border-2 ${activeRatio.previewAspectClass} flex items-center px-5 py-4 transition-all`}
-                      style={{
-                        ...(hasCover
-                          ? HERO_WHITE_GLASS_STYLE
-                          : { backgroundColor: plateColor }),
-                        borderColor: formData.theme?.accentColor || "#b5822c",
-                      }}
-                    >
-                      {hasCover ? (
-                        <img
-                          src={formData.hero.coverImageUrl}
-                          alt="Hero Cover Preview"
-                          className="absolute inset-0 w-full h-full object-cover object-center transition-opacity"
-                          style={{ opacity: imageOpacity }}
-                        />
-                      ) : (
-                        <div className="absolute right-4 top-3 flex items-center gap-1.5 text-[10px] font-semibold text-white/75 bg-black/20 px-2.5 py-1 rounded-full">
-                          <ImageIcon className="size-3" />
-                          <span>Solid Theme Plate ({activeRatio.label})</span>
-                        </div>
-                      )}
-
-                      <div
-                        className={`relative z-10 max-w-md space-y-1 ${
-                          lightGlass
-                            ? "text-slate-900"
-                            : "text-white drop-shadow-[0_1px_6px_rgba(0,0,0,0.4)]"
-                        }`}
-                      >
-                        {formData.hero?.eyebrowText?.trim() && (
-                          <div
-                            className="text-[9px] font-bold uppercase tracking-widest"
-                            style={{
-                              color: lightGlass
-                                ? "#9a6b1f"
-                                : formData.theme?.accentColor || "#b5822c",
-                            }}
-                          >
-                            {formData.hero.eyebrowText.trim()}
-                          </div>
-                        )}
-                        {formData.hero?.headline?.trim() && (
-                          <div className="text-sm sm:text-base font-bold leading-snug line-clamp-2">
-                            {formData.hero.headline.trim()}
-                          </div>
-                        )}
-                        <div
-                          className={`text-[10px] ${
-                            lightGlass ? "text-slate-600" : "text-white/80"
-                          }`}
-                        >
-                          Ratio: {activeRatio.label}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })()}
               </div>
             </div>
           )}

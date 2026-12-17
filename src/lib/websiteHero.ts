@@ -1,3 +1,5 @@
+import type React from "react";
+
 export type HeroCoverRatio = "auto" | "21:9" | "16:9" | "16:5" | "3:1";
 
 export interface HeroCoverRatioOption {
@@ -92,4 +94,77 @@ export const HERO_WHITE_GLASS_STYLE = {
 /** Switch hero text to dark ink when the cover image opacity is translucent over white glass. */
 export function isHeroLightGlassMode(imageOpacity: number): boolean {
   return imageOpacity <= 0.65;
+}
+
+/* ------------------------------------------------------------------ */
+/* Cover banner framing (Website Management → Hero & Banners)          */
+/* ------------------------------------------------------------------ */
+
+export type HeroCoverFit = "cover" | "contain";
+
+export interface HeroCoverAdjust {
+  /** cover = fill the banner (may crop); contain = show the whole image */
+  fit: HeroCoverFit;
+  /** focal point, 0–100 (% from left / top) */
+  posX: number;
+  posY: number;
+  /** 100–250 (%) */
+  zoom: number;
+  /** image opacity 0–1 */
+  opacity: number;
+  /** dark readability overlay 0–0.9 */
+  overlay: number;
+  /** show headline / subheadline on top of the banner */
+  showText: boolean;
+}
+
+const clampNum = (value: unknown, min: number, max: number, fallback: number) => {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+};
+
+export const DEFAULT_HERO_COVER_ADJUST = {
+  coverFit: "cover" as HeroCoverFit,
+  coverPositionX: 50,
+  coverPositionY: 50,
+  coverZoom: 100,
+  coverOverlayOpacity: 60,
+  showHeroText: true,
+};
+
+/** Reads framing values saved on settings.hero (all optional, with safe defaults). */
+export function getHeroCoverAdjust(hero?: Record<string, any> | null): HeroCoverAdjust {
+  const h = hero || {};
+  return {
+    fit: h.coverFit === "contain" ? "contain" : "cover",
+    posX: clampNum(h.coverPositionX, 0, 100, 50),
+    posY: clampNum(h.coverPositionY, 0, 100, 50),
+    zoom: clampNum(h.coverZoom, 100, 250, 100),
+    opacity: getHeroCoverImageOpacity(h.coverImageOpacity),
+    overlay: Math.min(0.9, getHeroCoverOverlayAlpha(h.coverOverlayOpacity)),
+    showText: h.showHeroText !== false,
+  };
+}
+
+/** Inline style for the banner <img> honouring position / zoom / fit / opacity. */
+export function heroCoverImageStyle(adjust: HeroCoverAdjust): React.CSSProperties {
+  const origin = `${adjust.posX}% ${adjust.posY}%`;
+  return {
+    objectFit: adjust.fit,
+    objectPosition: origin,
+    transform: adjust.zoom !== 100 ? `scale(${adjust.zoom / 100})` : undefined,
+    transformOrigin: origin,
+    opacity: adjust.opacity,
+  };
+}
+
+/** Left-to-right dark gradient for text readability, scaled by the overlay strength. */
+export function heroCoverOverlayStyle(adjust: HeroCoverAdjust): React.CSSProperties {
+  const a = adjust.overlay;
+  if (a <= 0) return { background: "transparent" };
+  return {
+    background: adjust.showText
+      ? `linear-gradient(90deg, rgba(0,0,0,${a}) 0%, rgba(0,0,0,${(a * 0.6).toFixed(3)}) 50%, rgba(0,0,0,${(a * 0.2).toFixed(3)}) 100%)`
+      : `rgba(0,0,0,${(a * 0.5).toFixed(3)})`,
+  };
 }

@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { appendTenantQuery } from "@/lib/portalUtils";
+import { appendTenantQuery, formatLocationName, uniqueLocationNames } from "@/lib/portalUtils";
 import {
   ArrowUpDown,
   BedDouble,
@@ -62,7 +62,7 @@ export function PublicListingsClient({
   );
   const [category, setCategory] = useState(searchParams.category || "");
   const [city, setCity] = useState(
-    searchParams.city || searchParams.locality || "",
+    formatLocationName(searchParams.city || searchParams.locality || ""),
   );
   const [bedrooms, setBedrooms] = useState(searchParams.bedrooms || "");
   const [sort, setSort] = useState(searchParams.sort || "featured");
@@ -72,17 +72,12 @@ export function PublicListingsClient({
   const activeAgencySlug = agencyBranding?.agencySlug || searchParams.agency;
   const activeAdminId = agencyBranding?.adminId || searchParams.adminId;
 
-  const cityOptions = Array.from(
-    new Set(
-      [
-        ...topLocations.map((loc) => loc?.trim()).filter(Boolean),
-        ...initialProperties
-          .map((p) => p.location?.city?.trim())
-          .filter(Boolean),
-        city.trim(),
-      ].filter((c): c is string => Boolean(c)),
-    ),
-  );
+  // case-insensitive: "NAGPUR" / "Nagpur" / "NAgpur" appear once
+  const cityOptions = uniqueLocationNames([
+    ...topLocations,
+    ...initialProperties.map((p) => p.location?.city),
+    city,
+  ]);
 
   const applyFilters = (overrides: Record<string, string | undefined> = {}) => {
     const query = new URLSearchParams();

@@ -132,3 +132,27 @@ export function resolvePortalTenant(options: {
 
   return adminId ? { adminId } : {};
 }
+
+/** Tidy display form of a city/locality: trims, collapses spaces, Title Cases ("NAgpur" → "Nagpur"). */
+export function formatLocationName(value?: string | null): string {
+  return String(value || "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase()
+    .replace(/(^|[\s\-/(])([a-z])/g, (_m, sep: string, ch: string) => sep + ch.toUpperCase());
+}
+
+/**
+ * De-duplicates location names that differ only in case/spacing
+ * ("NAGPUR", "Nagpur", "NAgpur" → "Nagpur"), keeping the first occurrence's order.
+ */
+export function uniqueLocationNames(values: Array<string | null | undefined>): string[] {
+  const seen = new Map<string, string>();
+  for (const v of values) {
+    const display = formatLocationName(v);
+    if (!display) continue;
+    const key = display.toLowerCase();
+    if (!seen.has(key)) seen.set(key, display);
+  }
+  return Array.from(seen.values());
+}

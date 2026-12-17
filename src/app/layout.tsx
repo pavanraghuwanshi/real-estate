@@ -5,6 +5,7 @@ import './globals.css';
 import { NavigationProgress } from '@/components/ui/NavigationProgress';
 import { NumberInputScrollLock } from '@/components/ui/NumberInputScrollLock';
 import { normalizeHostname } from '@/lib/domains/normalize';
+import { PageVisitTracker } from '@/components/ui/FirstVisitLoader';
 
 const fraunces = Fraunces({
   subsets: ['latin'],
@@ -35,7 +36,13 @@ const PLATFORM_HOSTS = [
 
 // Runs before first paint: on a tenant custom domain, flags <html> and exposes
 // the domain (e.g. "9pillars" + ".com") as CSS variables for HostAwareLoader.
+// Also flags <html data-page-visited> when this page was opened before, so the
+// full-screen loader only appears on a visitor's first visit (FirstVisitLoader).
 const hostScript = `(function(){try{
+var v=JSON.parse(localStorage.getItem(${JSON.stringify("site-visited-pages")})||'[]');
+if(Array.isArray(v)&&v.indexOf(location.pathname)!==-1)document.documentElement.setAttribute('data-page-visited','');
+}catch(e){}})();
+(function(){try{
 var h=location.hostname.toLowerCase().replace(/\\.+$/,'');
 if(!h||${JSON.stringify(PLATFORM_HOSTS)}.indexOf(h)!==-1)return;
 var d=h.replace(/^www\\./,''),i=d.indexOf('.');
@@ -65,6 +72,7 @@ export default function RootLayout({
         <Suspense fallback={null}>
           <NavigationProgress />
         </Suspense>
+        <PageVisitTracker />
         {children}
       </body>
     </html>

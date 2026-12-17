@@ -59,6 +59,11 @@ export interface IWebsiteSettingDocument extends Document {
     coverAspectRatio?: "auto" | "21:9" | "16:9" | "16:5" | "3:1";
     coverImageOpacity?: number;
     coverOverlayOpacity?: number;
+    coverFit?: "cover" | "contain";
+    coverPositionX?: number;
+    coverPositionY?: number;
+    coverZoom?: number;
+    showHeroText?: boolean;
     trustBadges?: Array<{ label: string }>;
   };
   contact: {
@@ -172,6 +177,11 @@ const WebsiteSettingSchema = new Schema<IWebsiteSettingDocument>(
       },
       coverImageOpacity: { type: Number, min: 0, max: 100, default: 100 },
       coverOverlayOpacity: { type: Number, min: 0, max: 100, default: 60 },
+      coverFit: { type: String, enum: ["cover", "contain"], default: "cover" },
+      coverPositionX: { type: Number, min: 0, max: 100, default: 50 },
+      coverPositionY: { type: Number, min: 0, max: 100, default: 50 },
+      coverZoom: { type: Number, min: 100, max: 250, default: 100 },
+      showHeroText: { type: Boolean, default: true },
       trustBadges: [
         {
           label: { type: String, trim: true },

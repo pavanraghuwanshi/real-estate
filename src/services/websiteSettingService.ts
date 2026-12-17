@@ -131,6 +131,11 @@ export async function upsertWebsiteSettings(
     return str.length > max ? str.slice(0, max) : str;
   };
 
+  const clampRange = (val: unknown, min: number, max: number, fallback: number) => {
+    const n = Number(val);
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : fallback;
+  };
+
   const normalizedHero = {
     eyebrowText: clampChars(existingHero.eyebrowText, 30),
     headline: clampChars(existingHero.headline, 30),
@@ -147,6 +152,11 @@ export async function upsertWebsiteSettings(
       typeof existingHero.coverOverlayOpacity === "number"
         ? existingHero.coverOverlayOpacity
         : 60,
+    coverFit: existingHero.coverFit === "contain" ? "contain" : "cover",
+    coverPositionX: clampRange(existingHero.coverPositionX, 0, 100, 50),
+    coverPositionY: clampRange(existingHero.coverPositionY, 0, 100, 50),
+    coverZoom: clampRange(existingHero.coverZoom, 100, 250, 100),
+    showHeroText: existingHero.showHeroText !== false,
     trustBadges: Array.isArray(existingHero.trustBadges)
       ? existingHero.trustBadges
       : [],

@@ -186,15 +186,6 @@ export function PublicFooter({
           className="pointer-events-none absolute -right-32 -top-32 size-[420px] rounded-full blur-3xl opacity-30"
           style={{ background: footerHeadingColor }}
         />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.05]"
-          style={{
-            backgroundImage:
-              "linear-gradient(currentColor 1px, transparent 1px), linear-gradient(90deg, currentColor 1px, transparent 1px)",
-            backgroundSize: "44px 44px",
-          }}
-        />
 
         <div className="relative px-6 sm:px-10 lg:px-14 pt-12 pb-8">
           {/* Top: brand + big statement */}

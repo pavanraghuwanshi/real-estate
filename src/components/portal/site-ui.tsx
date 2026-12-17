@@ -26,6 +26,42 @@ import {
 } from "motion/react";
 import { ArrowUpRight, ChevronRight, Sparkles } from "lucide-react";
 import { FloatingContactDock } from "@/components/portal/FloatingContactDock";
+import { enhanceWhatsAppClick } from "@/lib/whatsappContext";
+import {
+  heroCoverImageStyle,
+  heroCoverOverlayStyle,
+  type HeroCoverAdjust,
+} from "@/lib/websiteHero";
+
+/**
+ * Banner image honouring the admin's framing settings (position, zoom,
+ * fill / show-whole-image, opacity, darkness). "Show whole image" adds a
+ * blurred copy behind so the banner never shows empty bars.
+ */
+export function HeroCoverMedia({
+  src,
+  adjust,
+  alt = "",
+}: {
+  src: string;
+  adjust: HeroCoverAdjust;
+  alt?: string;
+}) {
+  return (
+    <>
+      {adjust.fit === "contain" && (
+        <img
+          src={src}
+          alt=""
+          aria-hidden
+          className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-2xl"
+        />
+      )}
+      <img src={src} alt={alt} className="absolute inset-0 h-full w-full" style={heroCoverImageStyle(adjust)} />
+      <div className="absolute inset-0" style={heroCoverOverlayStyle(adjust)} />
+    </>
+  );
+}
 
 /* ------------------------------------------------------------------ */
 /* Context + shell                                                     */
@@ -61,11 +97,15 @@ export function SiteShell({
   className?: string;
 }) {
   const enable3d = settings?.enable3dEffects !== false;
+  const agencyName: string | undefined = settings?.branding?.companyName?.trim() || undefined;
   return (
     <Site3DContext.Provider value={enable3d}>
       <div
         className={`site-modern min-h-screen flex flex-col justify-between bg-[#f4f5f2] text-slate-900 ${className}`}
         style={buildThemeVars(settings)}
+        // every WhatsApp button: add the property/project name + page link on detail pages
+        onClickCapture={(e) => enhanceWhatsAppClick(e, agencyName)}
+        onAuxClickCapture={(e) => enhanceWhatsAppClick(e, agencyName)}
       >
         {children}
         <FloatingContactDock settings={settings} />
@@ -394,6 +434,8 @@ export function PageHero({
   asideTilt = true,
   compact = false,
   overlapBottom = false,
+  coverAdjust,
+  aspectClass,
 }: {
   eyebrow?: string;
   title: React.ReactNode;
@@ -407,7 +449,12 @@ export function PageHero({
   compact?: boolean;
   /** leave room at the bottom for a card that overlaps the hero (e.g. a filter bar) */
   overlapBottom?: boolean;
+  /** admin framing for the banner image (home page cover) */
+  coverAdjust?: HeroCoverAdjust;
+  /** e.g. "md:aspect-[21/9]" from the chosen cover ratio */
+  aspectClass?: string;
 }) {
+  const hideText = Boolean(coverAdjust && imageUrl && !coverAdjust.showText);
   const is3d = useSite3D();
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
@@ -419,7 +466,9 @@ export function PageHero({
   return (
     <section className="px-3 sm:px-5 pt-4 sm:pt-6">
       <div
-        className="relative mx-auto max-w-[1400px] overflow-hidden rounded-[28px] sm:rounded-[40px] bg-deep-green text-white"
+        className={`relative mx-auto max-w-[1400px] overflow-hidden rounded-[28px] sm:rounded-[40px] bg-deep-green text-white ${
+          aspectClass || ""
+        }`}
         onPointerMove={(e) => {
           if (!is3d || e.pointerType !== "mouse") return;
           const r = e.currentTarget.getBoundingClientRect();
@@ -431,7 +480,9 @@ export function PageHero({
           my.set(0);
         }}
       >
-        {imageUrl ? (
+        {imageUrl && coverAdjust ? (
+          <HeroCoverMedia src={imageUrl} adjust={coverAdjust} />
+        ) : imageUrl ? (
           <>
             <motion.img
               src={imageUrl}
@@ -449,23 +500,13 @@ export function PageHero({
             }}
           />
         )}
-        {/* subtle grid texture */}
-        <div
-          aria-hidden
-          className="absolute inset-0 opacity-[0.07]"
-          style={{
-            backgroundImage:
-              "linear-gradient(white 1px, transparent 1px), linear-gradient(90deg, white 1px, transparent 1px)",
-            backgroundSize: "44px 44px",
-          }}
-        />
 
         <div
           className={`relative z-10 grid lg:grid-cols-12 gap-8 items-center p-6 sm:p-10 lg:p-14 ${
             overlapBottom ? "pb-20 sm:pb-24 lg:pb-24" : ""
           } ${
             compact ? "min-h-[220px]" : "min-h-[320px] lg:min-h-[380px]"
-          }`}
+          } ${aspectClass ? "h-full" : ""}`}
         >
           <motion.div
             className="lg:col-span-7"
@@ -489,12 +530,18 @@ export function PageHero({
                 ))}
               </nav>
             )}
-            {eyebrow && <Eyebrow light>{eyebrow}</Eyebrow>}
-            <h1 className="mt-4 font-sans text-3xl sm:text-5xl lg:text-6xl font-semibold leading-[1.05] tracking-tight">
-              {title}
-            </h1>
-            {subtitle && (
-              <div className="mt-4 max-w-xl text-sm sm:text-base text-white/80">{subtitle}</div>
+            {hideText ? (
+              <h1 className="sr-only">{title}</h1>
+            ) : (
+              <>
+                {eyebrow && <Eyebrow light>{eyebrow}</Eyebrow>}
+                <h1 className="mt-4 font-sans text-3xl sm:text-5xl lg:text-6xl font-semibold leading-[1.05] tracking-tight">
+                  {title}
+                </h1>
+                {subtitle && (
+                  <div className="mt-4 max-w-xl text-sm sm:text-base text-white/80">{subtitle}</div>
+                )}
+              </>
             )}
             {children && <div className="mt-6">{children}</div>}
           </motion.div>

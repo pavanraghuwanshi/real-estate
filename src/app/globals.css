@@ -257,3 +257,92 @@ html[data-custom-domain] .host-loader-platform {
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Branded page loader (CustomDomainLoader)                            */
+/* ------------------------------------------------------------------ */
+.cdl-root {
+  background: #f7f5f0;
+  animation: cdl-fade-in 0.25s ease-out both;
+}
+.cdl-glow {
+  position: absolute;
+  width: 520px;
+  height: 520px;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.35;
+  pointer-events: none;
+}
+.cdl-glow-a {
+  top: -160px;
+  right: -140px;
+  background: color-mix(in srgb, var(--brass) 70%, transparent);
+  animation: cdl-drift 9s ease-in-out infinite alternate;
+}
+.cdl-glow-b {
+  bottom: -180px;
+  left: -160px;
+  background: color-mix(in srgb, var(--ink-green) 55%, transparent);
+  animation: cdl-drift 11s ease-in-out infinite alternate-reverse;
+}
+.cdl-content {
+  animation: cdl-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.cdl-tile {
+  background: linear-gradient(140deg, var(--ink-green), var(--deep-green));
+  box-shadow: 0 25px 50px -18px color-mix(in srgb, var(--ink-green) 70%, transparent);
+  animation: cdl-float 3s ease-in-out infinite;
+}
+.cdl-ring {
+  background: conic-gradient(from 0deg, transparent 0deg, var(--brass) 90deg, transparent 180deg, var(--ink-green) 270deg, transparent 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  animation: cdl-spin 1.6s linear infinite;
+}
+.cdl-pulse {
+  background: color-mix(in srgb, var(--brass) 18%, transparent);
+  animation: cdl-pulse 2s ease-out infinite;
+}
+.cdl-draw {
+  stroke-dasharray: 80;
+  stroke-dashoffset: 80;
+  animation: cdl-draw 2.4s ease-in-out infinite;
+}
+.cdl-draw-2 { animation-delay: 0.25s; }
+.cdl-draw-3 { animation-delay: 0.5s; }
+.cdl-bar {
+  background: linear-gradient(90deg, var(--ink-green), var(--brass));
+  animation: cdl-bar 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+.cdl-dots span {
+  animation: cdl-dot 1.2s ease-in-out infinite;
+}
+.cdl-dots span:nth-child(2) { animation-delay: 0.2s; }
+.cdl-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes cdl-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cdl-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes cdl-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes cdl-spin { to { transform: rotate(360deg); } }
+@keyframes cdl-pulse { 0% { transform: scale(0.85); opacity: 0.9; } 100% { transform: scale(1.25); opacity: 0; } }
+@keyframes cdl-draw {
+  0% { stroke-dashoffset: 80; }
+  45%, 70% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -80; }
+}
+@keyframes cdl-bar { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+@keyframes cdl-dot { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+@keyframes cdl-drift { from { transform: translate(0, 0); } to { transform: translate(-40px, 30px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cdl-root, .cdl-content, .cdl-tile, .cdl-ring, .cdl-pulse, .cdl-bar, .cdl-dots span, .cdl-glow {
+    animation: none !important;
+  }
+  .cdl-draw { animation: none; stroke-dashoffset: 0; }
+}
+
+/* Full-page loader only on the first visit of a page (see FirstVisitLoader) */
+html[data-page-visited] .first-visit-loader {
+  display: none !important;
+}
