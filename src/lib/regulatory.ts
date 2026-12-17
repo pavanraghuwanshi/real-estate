@@ -14,7 +14,8 @@ export interface RegulatorySettings {
  * fixed (not editable) and shown in the footer next to the number.
  */
 export const RERA_VERIFICATION_SITE = {
-  url: "https://maharera.maharashtra.gov.in/",
+  // MahaRERA agent search, where a visitor can look up the agent registration number
+  url: "https://www.maharera.maharashtra.gov.in/agents-search-result",
   label: "maharera.maharashtra.gov.in",
 };
 
