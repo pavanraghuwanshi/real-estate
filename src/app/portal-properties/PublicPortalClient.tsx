@@ -2,16 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import {
-  Search,
-  MapPin,
-  Building,
-  ShieldCheck,
-  SlidersHorizontal,
-  ExternalLink,
-  Newspaper,
-} from "lucide-react";
+import { MapPin, Building, ExternalLink, Newspaper } from "lucide-react";
 import {
   SanitizedPublicProperty,
   SanitizedPublicProject,
@@ -19,7 +10,8 @@ import {
 import { SocialMediaShowcase } from "@/components/portal/SocialMediaShowcase";
 import { DefaultHomeTemplate } from "@/components/portal/DefaultHomeTemplate";
 import { SignatureHomeTemplate } from "@/components/portal/SignatureHomeTemplate";
-import { PageHero } from "@/components/portal/site-ui";
+import { HeroCoverMedia, PageHero } from "@/components/portal/site-ui";
+import { PropertyFilterBar } from "@/components/portal/PropertyFilterBar";
 import {
   extractYouTubeVideoId,
   getInstagramEmbedUrl,
@@ -27,12 +19,7 @@ import {
   normalizeSocialMediaUrls,
 } from "@/lib/socialMediaUtils";
 import { getHeroCoverAdjust, getHeroCoverRatioOption } from "@/lib/websiteHero";
-import {
-  SEARCH_GRID_COLUMNS,
-  createTemplateText,
-  getSearchSelects,
-  getSearchTabs,
-} from "@/lib/templateContent";
+import { createTemplateText } from "@/lib/templateContent";
 
 interface PublicPortalClientProps {
   initialProperties: SanitizedPublicProperty[];
@@ -44,6 +31,8 @@ interface PublicPortalClientProps {
     totalPages: number;
     hasMore: boolean;
   };
+  /** Cities for the filter bar's City dropdown. */
+  topLocations?: string[];
   searchParams: Record<string, string | undefined>;
   agencyBranding?: {
     adminId: string;
@@ -58,22 +47,10 @@ export default function PublicPortalClient({
   initialProperties,
   initialProjects = [],
   initialPagination,
+  topLocations = [],
   searchParams,
   agencyBranding,
 }: PublicPortalClientProps) {
-  const router = useRouter();
-
-  const [search, setSearch] = useState(searchParams.search || "");
-  const [transactionType, setTransactionType] = useState(
-    searchParams.transactionType || "",
-  );
-  const [category, setCategory] = useState(searchParams.category || "");
-  const [city, setCity] = useState(
-    searchParams.city || searchParams.locality || "",
-  );
-  const [bedrooms, setBedrooms] = useState(searchParams.bedrooms || "");
-  const [budget, setBudget] = useState(searchParams.maxPrice || "");
-  const [sort] = useState(searchParams.sort || "featured");
   const [selectedProjectCity, setSelectedProjectCity] = useState<string>("All");
   const [selectedPropertyCity, setSelectedPropertyCity] =
     useState<string>("All");
@@ -81,41 +58,6 @@ export default function PublicPortalClient({
   const activeAgencySlug = agencyBranding?.agencySlug || searchParams.agency;
   const activeAdminId = agencyBranding?.adminId || searchParams.adminId;
   const tenant = { agency: activeAgencySlug, adminId: activeAdminId };
-
-  const applyQuery = (overrides: Record<string, string | undefined> = {}) => {
-    const query = new URLSearchParams();
-    const currentSearch =
-      overrides.search !== undefined ? overrides.search : search;
-    const currentTx =
-      overrides.transactionType !== undefined
-        ? overrides.transactionType
-        : transactionType;
-    const currentCat =
-      overrides.category !== undefined ? overrides.category : category;
-    const currentCity = overrides.city !== undefined ? overrides.city : city;
-    const currentBhk =
-      overrides.bedrooms !== undefined ? overrides.bedrooms : bedrooms;
-    const currentBudget =
-      overrides.budget !== undefined ? overrides.budget : budget;
-    const currentSort = overrides.sort !== undefined ? overrides.sort : sort;
-
-    if (currentSearch) query.set("search", currentSearch);
-    if (currentTx) query.set("transactionType", currentTx);
-    if (currentCat) query.set("category", currentCat);
-    if (currentCity) query.set("city", currentCity);
-    if (currentBhk) query.set("bedrooms", currentBhk);
-    if (currentBudget) query.set("maxPrice", currentBudget);
-    if (currentSort) query.set("sort", currentSort);
-    if (activeAgencySlug) query.set("agency", activeAgencySlug);
-    else if (activeAdminId) query.set("adminId", activeAdminId);
-
-    router.push(`/portal-listings?${query.toString()}`);
-  };
-
-  const handleFilterSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    applyQuery();
-  };
 
   const agencyQuerySuffix = activeAgencySlug
     ? `?agency=${encodeURIComponent(activeAgencySlug)}`
@@ -234,18 +176,34 @@ export default function PublicPortalClient({
       "",
   });
 
-  const searchTabs = getSearchTabs(t, "home");
-  const searchSelects = getSearchSelects(t, "home");
-  const selectIcons = { category: Building, bedrooms: SlidersHorizontal, budget: ShieldCheck };
-  const selectValues = { category, bedrooms, budget };
-  const selectSetters = { category: setCategory, bedrooms: setBedrooms, budget: setBudget };
+  // Template Design 2 (3D) is the default when an agency has not chosen one
+  const homeTemplate: "default" | "template1" | "template2" =
+    agencyBranding?.settings?.homeTemplate === "default" ||
+    agencyBranding?.settings?.homeTemplate === "template1"
+      ? agencyBranding.settings.homeTemplate
+      : "template2";
+
+  // Same filter bar as the Listings page, on every home template
+  const filterBar = (className = "") => (
+    <PropertyFilterBar
+      className={className}
+      tenant={tenant}
+      cities={[...topLocations, ...initialProperties.map((p) => p.location?.city)]}
+      initial={{
+        search: searchParams.search,
+        transactionType: searchParams.transactionType,
+        category: searchParams.category,
+        city: searchParams.city || searchParams.locality,
+        bedrooms: searchParams.bedrooms,
+        sort: searchParams.sort,
+      }}
+    />
+  );
 
   const heroSettings = agencyBranding?.settings?.hero;
   const heroCoverUrl = heroSettings?.coverImageUrl?.trim() || "";
-  const searchSelectCls =
-    "w-full bg-transparent text-sm font-semibold text-slate-900 focus:outline-none appearance-none cursor-pointer truncate";
 
-  if (agencyBranding?.settings?.homeTemplate === "template2") {
+  if (homeTemplate === "template2") {
     return (
       <SignatureHomeTemplate
         properties={initialProperties}
@@ -255,8 +213,7 @@ export default function PublicPortalClient({
         agencyName={agencyBranding?.agencyName}
         adminId={activeAdminId}
         agencyQuerySuffix={agencyQuerySuffix}
-        initialSearch={{ search, transactionType, category, bedrooms, budget }}
-        onSearch={(q) => applyQuery({ ...q })}
+        filterBar={filterBar("shadow-[0_30px_80px_rgba(0,0,0,0.28)] border-white/60")}
         videoItems={topFiveVideoItems}
         youtubeChannelUrl={youtubeChannelUrl}
         newsItems={newsItems}
@@ -265,127 +222,36 @@ export default function PublicPortalClient({
     );
   }
 
-  return (
-    <div className="pb-20">
-      <PageHero
-        eyebrow={heroSettings?.eyebrowText?.trim() || undefined}
-        title={heroSettings?.headline?.trim() || t("home_hero_headline") || undefined}
-        subtitle={
-          heroSettings?.subheadline?.trim() ||
-          agencyBranding?.settings?.branding?.tagline?.trim() ||
-          undefined
-        }
-        imageUrl={
-          heroCoverUrl ||
-          initialProperties.find((p) => p.media?.featuredImage)?.media.featuredImage ||
-          undefined
-        }
-        coverAdjust={heroCoverUrl ? getHeroCoverAdjust(heroSettings) : undefined}
-        aspectClass={
-          heroCoverUrl ? getHeroCoverRatioOption(heroSettings?.coverAspectRatio).sectionAspectClass : undefined
-        }
-      />
+  if (homeTemplate === "default") {
+    return (
+      <div className="pb-20">
+        <PageHero
+          eyebrow={heroSettings?.eyebrowText?.trim() || undefined}
+          title={heroSettings?.headline?.trim() || t("home_hero_headline") || undefined}
+          subtitle={
+            heroSettings?.subheadline?.trim() ||
+            agencyBranding?.settings?.branding?.tagline?.trim() ||
+            undefined
+          }
+          imageUrl={
+            heroCoverUrl ||
+            initialProperties.find((p) => p.media?.featuredImage)?.media.featuredImage ||
+            undefined
+          }
+          coverAdjust={heroCoverUrl ? getHeroCoverAdjust(heroSettings) : undefined}
+          aspectClass={
+            heroCoverUrl
+              ? getHeroCoverRatioOption(heroSettings?.coverAspectRatio).sectionAspectClass
+              : undefined
+          }
+        />
 
-      {/* Floating search bar */}
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 -mt-10 relative z-20">
-        <div className="rounded-[28px] bg-white p-3 sm:p-4 shadow-[0_30px_70px_-30px_rgba(15,23,42,0.45)] border border-slate-200/70">
-          {searchTabs.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 px-1 pb-3">
-            {searchTabs.map((tab) => {
-              const isActive = tab.id === "Projects" ? false : transactionType === tab.id;
-              return (
-                <button
-                  key={tab.id || "ALL"}
-                  type="button"
-                  onClick={() => {
-                    if (tab.id === "Projects") {
-                      const q = new URLSearchParams();
-                      if (activeAgencySlug) q.set("agency", activeAgencySlug);
-                      else if (activeAdminId) q.set("adminId", activeAdminId);
-                      router.push(`/portal-projects?${q.toString()}`);
-                    } else {
-                      setTransactionType(tab.id);
-                      applyQuery({ transactionType: tab.id });
-                    }
-                  }}
-                  className={`rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
-                    isActive
-                      ? "bg-slate-900 text-white shadow-md"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-          )}
-
-          <form
-            onSubmit={handleFilterSubmit}
-            className={`grid grid-cols-1 sm:grid-cols-2 ${SEARCH_GRID_COLUMNS[searchSelects.length]} items-center gap-1 rounded-[22px] bg-slate-50 p-1.5`}
-          >
-            {[
-              {
-                id: "location",
-                label: t("home_search_location_label"),
-                Icon: MapPin,
-                control: (
-                  <input
-                    type="text"
-                    placeholder={t("home_search_location_placeholder")}
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="w-full bg-transparent text-sm font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-medium focus:outline-none"
-                  />
-                ),
-              },
-              ...searchSelects.map((sel) => ({
-                id: sel.id,
-                label: sel.label,
-                Icon: selectIcons[sel.id],
-                control: (
-                  <select
-                    value={selectValues[sel.id]}
-                    onChange={(e) => selectSetters[sel.id](e.target.value)}
-                    className={searchSelectCls}
-                    aria-label={sel.label || undefined}
-                  >
-                    <option value="">{sel.anyLabel}</option>
-                    {sel.options.map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
-                ),
-              })),
-            ].map(({ id, label, Icon, control }) => (
-              <label key={id} className="flex items-center gap-3 rounded-[18px] px-3 py-2 hover:bg-white transition-colors">
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-slate-700 shadow-sm">
-                  <Icon className="size-4" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  {label && <span className="block text-[11px] font-medium text-slate-500">{label}</span>}
-                  {control}
-                </span>
-              </label>
-            ))}
-            <button
-              type="submit"
-              aria-label={t("home_search_button") ? undefined : "Search"}
-              className="sm:col-span-2 lg:col-span-1 inline-flex items-center justify-center gap-2 rounded-[18px] bg-slate-950 px-7 py-3.5 text-sm font-semibold text-white hover:bg-ink-green transition-colors cursor-pointer"
-            >
-              <Search className="size-4" />
-              {t("home_search_button")}
-            </button>
-          </form>
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 -mt-10 relative z-20">
+          {filterBar()}
         </div>
-      </div>
 
-      <div className="h-14" />
+        <div className="h-14" />
 
-      {agencyBranding?.settings?.homeTemplate !== "template1" ? (
         <DefaultHomeTemplate
           initialProperties={initialProperties}
           agencyQuerySuffix={agencyQuerySuffix}
@@ -395,8 +261,79 @@ export default function PublicPortalClient({
           youtubeChannelUrl={youtubeChannelUrl}
           t={t}
         />
-      ) : (
+      </div>
+    );
+  }
+
+  /* ---------------- Template Design 1: classic editorial layout ---------------- */
+  const heroAdjust = heroCoverUrl ? getHeroCoverAdjust(heroSettings) : undefined;
+  const heroRatio = getHeroCoverRatioOption(heroSettings?.coverAspectRatio);
+  const showHeroText = !heroAdjust || heroAdjust.showText;
+  const heroEyebrow = heroSettings?.eyebrowText?.trim() || "";
+  const heroHeadline = heroSettings?.headline?.trim() || t("home_hero_headline");
+  const heroSubheadline = heroSettings?.subheadline?.trim() || "";
+
+  return (
+    <div className="site-classic min-h-screen bg-paper pb-20">
+      {/* Hero: solid ink-green plate, or the agency's cover banner */}
+      <section
+        className={`relative w-full overflow-hidden pt-12 pb-24 border-b-2 border-brass bg-ink-green text-paper ${
+          heroCoverUrl && heroRatio.sectionAspectClass
+            ? `${heroRatio.sectionAspectClass} flex items-center min-h-[380px]`
+            : ""
+        }`}
+      >
+        {heroCoverUrl && heroAdjust && (
+          <HeroCoverMedia
+            src={heroCoverUrl}
+            adjust={heroAdjust}
+            alt={agencyBranding?.agencyName || ""}
+          />
+        )}
+        {showHeroText && (heroEyebrow || heroHeadline || heroSubheadline) && (
+          <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-3xl mx-auto text-center space-y-4">
+              {heroEyebrow && (
+                <span className="text-xs uppercase tracking-[0.14em] font-bold block text-brass">
+                  {heroEyebrow}
+                </span>
+              )}
+              {heroHeadline && (
+                <h1
+                  className={`font-serif text-3xl sm:text-4xl lg:text-[52px] font-bold leading-[1.15] tracking-tight text-paper ${
+                    heroCoverUrl ? "drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]" : ""
+                  }`}
+                >
+                  {heroHeadline}
+                </h1>
+              )}
+              {heroSubheadline && (
+                <p
+                  className={`text-sm sm:text-base leading-relaxed max-w-2xl mx-auto text-center text-paper ${
+                    heroCoverUrl ? "drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)]" : "opacity-90"
+                  }`}
+                >
+                  {heroSubheadline}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+        {!showHeroText && heroHeadline && <h1 className="sr-only">{heroHeadline}</h1>}
+      </section>
+
+      {/* Filter bar overlapping the hero bottom (new form design) */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-16 sm:-mt-20 relative z-20">
+        {filterBar()}
+      </div>
+
+      {/* Blueprint divider */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 my-14">
+        <div className="blueprint-divider" />
+      </div>
+
         <>
+          {/* 6. New Projects        <>
           {/* 6. New Projects (Centered header, city filter pills, 5-col rounded cards) */}
       {initialProjects.length > 0 && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 my-12">
@@ -807,8 +744,6 @@ export default function PublicPortalClient({
         </section>
       )}
         </>
-      )}
-
     </div>
   );
 }

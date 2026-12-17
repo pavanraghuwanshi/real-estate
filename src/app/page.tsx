@@ -79,10 +79,14 @@ export default async function HomePage() {
       notFound();
     }
 
-    const [initialData, topLocations] = await Promise.all([
+    const [initialData, initialProjectsData, topLocations] = await Promise.all([
       getPublicProperties({
         adminId: tenant.adminId,
         limit: 12,
+      }),
+      getPublicProjects({
+        adminId: tenant.adminId,
+        limit: 8,
       }),
       getTopLocationsForTenant(tenant.adminId),
     ]);
@@ -111,7 +115,9 @@ export default async function HomePage() {
         <main className="flex-1">
           <PublicPortalClient
             initialProperties={initialData.properties}
+            initialProjects={initialProjectsData.projects}
             initialPagination={initialData.pagination}
+            topLocations={topLocations}
             searchParams={{}}
             agencyBranding={{
               ...tenant,

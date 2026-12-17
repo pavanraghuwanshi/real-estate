@@ -3,8 +3,8 @@
 /**
  * Template Design 2 — "Signature Showcase"
  *
- * A modern, image-led home layout: rounded full-bleed hero with a floating
- * pill search bar, listing cards, a bento grid for
+ * A modern, image-led home layout: rounded full-bleed hero with the
+ * property filter bar, listing cards, a bento grid for
  * projects, about/journey/testimonial storytelling and a contact CTA band.
  *
  * When `enable3d` is true (and the visitor does not prefer reduced motion)
@@ -22,7 +22,6 @@ import {
   useMotionTemplate,
   useReducedMotion,
 } from "motion/react";
-import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -40,10 +39,8 @@ import {
   Newspaper,
   Phone,
   Quote,
-  Search,
   ShieldCheck,
   Sparkles,
-  Wallet,
 } from "lucide-react";
 import {
   SanitizedPublicProperty,
@@ -57,12 +54,7 @@ import { PropertyInquiryModal } from "@/components/property/PropertyInquiryModal
 import { FadeUp } from "@/components/motion";
 import { HeroCoverMedia, Tilt3D, Tower3D } from "@/components/portal/site-ui";
 import { getHeroCoverAdjust } from "@/lib/websiteHero";
-import {
-  SEARCH_GRID_COLUMNS,
-  createTemplateText,
-  getSearchSelects,
-  getSearchTabs,
-} from "@/lib/templateContent";
+import { createTemplateText } from "@/lib/templateContent";
 import { formatPrice, formatPropertyListingPrice } from "@/lib/portalUtils";
 import { shouldHideResidentialSpecsSection } from "@/lib/propertyFormHelpers";
 import {
@@ -70,14 +62,6 @@ import {
   getInstagramEmbedUrl,
   getSocialPlatformLabel,
 } from "@/lib/socialMediaUtils";
-
-export interface SignatureSearchQuery {
-  search: string;
-  transactionType: string;
-  category: string;
-  bedrooms: string;
-  budget: string;
-}
 
 interface SignatureHomeTemplateProps {
   properties: SanitizedPublicProperty[];
@@ -87,8 +71,8 @@ interface SignatureHomeTemplateProps {
   agencyName?: string;
   adminId?: string;
   agencyQuerySuffix: string;
-  initialSearch: SignatureSearchQuery;
-  onSearch: (query: SignatureSearchQuery) => void;
+  /** The site-wide property filter bar, shown at the bottom of the hero. */
+  filterBar: React.ReactNode;
   videoItems: SocialShowcaseItem[];
   youtubeChannelUrl?: string;
   newsItems: Array<{ title?: string; category?: string; url?: string }>;
@@ -242,31 +226,6 @@ function PillLink({ href, children }: { href: string; children: React.ReactNode 
   );
 }
 
-function SearchField({
-  icon,
-  label,
-  children,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <label className="flex items-center gap-3 rounded-[22px] px-3 py-2.5 hover:bg-slate-50 transition-colors cursor-pointer min-w-0">
-      <span className="grid place-items-center size-11 shrink-0 rounded-full bg-slate-100 text-slate-700">
-        {icon}
-      </span>
-      <span className="min-w-0 flex-1">
-        {label && <span className="block text-[11px] font-medium text-slate-500">{label}</span>}
-        {children}
-      </span>
-    </label>
-  );
-}
-
-const fieldClass =
-  "w-full bg-transparent text-[15px] font-semibold text-slate-900 focus:outline-none appearance-none cursor-pointer truncate placeholder:text-slate-400 placeholder:font-medium";
-
 /* ------------------------------------------------------------------ */
 /* Main template                                                       */
 /* ------------------------------------------------------------------ */
@@ -279,18 +238,15 @@ export function SignatureHomeTemplate({
   agencyName,
   adminId,
   agencyQuerySuffix,
-  initialSearch,
-  onSearch,
+  filterBar,
   videoItems,
   youtubeChannelUrl,
   newsItems,
   enable3d = true,
 }: SignatureHomeTemplateProps) {
-  const router = useRouter();
   const reduceMotion = useReducedMotion();
   const is3d = Boolean(enable3d) && !reduceMotion;
 
-  const [query, setQuery] = useState<SignatureSearchQuery>(initialSearch);
   const [propertyCity, setPropertyCity] = useState("All");
   const [projectCity, setProjectCity] = useState("All");
   const [inquiryProperty, setInquiryProperty] =
@@ -402,21 +358,6 @@ export function SignatureHomeTemplate({
     return qs ? `${path}?${qs}` : path;
   };
 
-  const submitSearch = (overrides: Partial<SignatureSearchQuery> = {}) => {
-    const next = { ...query, ...overrides };
-    setQuery(next);
-    onSearch(next);
-  };
-
-  const tabs = getSearchTabs(t, "sig");
-  const searchSelects = getSearchSelects(t, "sig");
-  const selectIcons = {
-    category: <Home className="size-4" />,
-    bedrooms: <BedDouble className="size-4" />,
-    budget: <Wallet className="size-4" />,
-  };
-  const searchButtonLabel = t("sig_search_button");
-
   return (
     <div className="bg-[#f4f5f2] text-slate-900 pb-24 overflow-x-clip">
       {/* ============================== HERO ============================== */}
@@ -505,83 +446,13 @@ export function SignatureHomeTemplate({
               </div>
             </div>
 
-            {/* Tabs + floating pill search */}
+            {/* Property filter bar (same as the Listings page) */}
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.25, duration: 0.7, ease: "easeOut" }}
-              className="space-y-3"
             >
-              {tabs.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {tabs.map((tab) => {
-                  const active = tab.id !== "Projects" && query.transactionType === tab.id;
-                  return (
-                    <button
-                      key={tab.id || "all"}
-                      type="button"
-                      onClick={() => {
-                        if (tab.id === "Projects") {
-                          router.push(withSuffix("/portal-projects"));
-                          return;
-                        }
-                        setQuery((q) => ({ ...q, transactionType: tab.id }));
-                      }}
-                      className={`rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer backdrop-blur-md border ${
-                        active
-                          ? "bg-white text-slate-900 border-white"
-                          : "bg-white/10 text-white border-white/25 hover:bg-white/25"
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-              )}
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  submitSearch();
-                }}
-                className={`grid grid-cols-1 sm:grid-cols-2 ${SEARCH_GRID_COLUMNS[searchSelects.length]} items-center gap-1 rounded-[28px] bg-white p-2 sm:p-3 shadow-[0_30px_80px_rgba(0,0,0,0.28)]`}
-              >
-                <SearchField icon={<MapPin className="size-4" />} label={t("sig_search_location_label")}>
-                  <input
-                    type="text"
-                    value={query.search}
-                    onChange={(e) => setQuery((q) => ({ ...q, search: e.target.value }))}
-                    placeholder={t("sig_search_location_placeholder")}
-                    className={fieldClass}
-                  />
-                </SearchField>
-                {searchSelects.map((sel) => (
-                  <SearchField key={sel.id} icon={selectIcons[sel.id]} label={sel.label}>
-                    <select
-                      value={query[sel.id]}
-                      onChange={(e) => setQuery((q) => ({ ...q, [sel.id]: e.target.value }))}
-                      className={fieldClass}
-                      aria-label={sel.label || undefined}
-                    >
-                      <option value="">{sel.anyLabel}</option>
-                      {sel.options.map((o) => (
-                        <option key={o.value} value={o.value}>
-                          {o.label}
-                        </option>
-                      ))}
-                    </select>
-                  </SearchField>
-                ))}
-                <button
-                  type="submit"
-                  aria-label={searchButtonLabel ? undefined : "Search"}
-                  className="sm:col-span-2 lg:col-span-1 inline-flex items-center justify-center gap-2 rounded-[22px] bg-slate-950 px-8 py-4 text-sm font-semibold text-white hover:bg-ink-green transition-colors cursor-pointer"
-                >
-                  <Search className="size-4" />
-                  {searchButtonLabel}
-                </button>
-              </form>
+              {filterBar}
             </motion.div>
           </div>
         </div>

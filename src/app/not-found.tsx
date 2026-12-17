@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getServerAuthContext } from "@/lib/auth/session";
 import { isPlatformHost, normalizeHostname } from "@/lib/domains/normalize";
+import { isPublicSitePath } from "@/services/pageLoaderService";
 
 export default async function NotFound() {
   const headerList = await headers();
@@ -16,6 +17,7 @@ export default async function NotFound() {
   const normalizedHost = normalizeHostname(rawHost);
   const isCustomDomain = Boolean(normalizedHost && !isPlatformHost(normalizedHost));
   const requestedPathname = headerList.get("x-pathname") || "";
+  let homeHref = "/";
 
   if (isCustomDomain) {
     // Redirect any non-existent custom-domain path (e.g. /properties1) back to root,
@@ -23,6 +25,18 @@ export default async function NotFound() {
     if (requestedPathname !== "/") {
       redirect("/");
     }
+  } else if (isPublicSitePath(requestedPathname)) {
+    // A missing page on an agency website (/portal-*, /forms) stays on that
+    // website, even for a logged-in CRM user: show the 404 with a link back to
+    // the agency home instead of sending them to the dashboard.
+    const search = headerList.get("x-search") || "";
+    const query = new URLSearchParams(search);
+    const tenant = query.get("agency")
+      ? `?agency=${encodeURIComponent(query.get("agency")!)}`
+      : query.get("adminId")
+        ? `?adminId=${encodeURIComponent(query.get("adminId")!)}`
+        : "";
+    homeHref = `/portal-properties${tenant}`;
   } else {
     const authContext = await getServerAuthContext();
     if (authContext) {
@@ -46,7 +60,7 @@ export default async function NotFound() {
           The page you are looking for does not exist or may have been moved.
         </p>
         <Link
-          href="/"
+          href={homeHref}
           className="inline-flex items-center justify-center px-6 py-3 bg-ink-green text-white text-sm font-semibold tracking-wide hover:bg-mid-green transition-colors border border-ink-green shadow-hard-brass-sm"
         >
           Back to Home

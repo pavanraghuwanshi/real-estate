@@ -12,6 +12,7 @@ import { formatPropertyListingPrice } from "@/lib/portalUtils";
 import { normalizeSocialMediaUrls } from "@/lib/socialMediaUtils";
 import { shouldHideResidentialSpecsSection } from "@/lib/propertyFormHelpers";
 import { createTemplateText, type TemplateText } from "@/lib/templateContent";
+import { StyledSelect } from "@/components/portal/StyledSelect";
 
 interface DefaultHomeTemplateProps {
   initialProperties: SanitizedPublicProperty[];
@@ -296,20 +297,17 @@ export function DefaultHomeTemplate({
                   {t("def_sort_label")}
                 </label>
               )}
-              <select
+              <StyledSelect
                 value={sortOrder}
-                onChange={(e) => setSortOrder(e.target.value)}
-                aria-label={t("def_sort_label") || undefined}
-                className="bg-card-white px-3 py-1.5 text-xs font-semibold text-ink border border-line focus:border-ink-green focus:outline-none"
-              >
-                {/* "featured" is the default order; its option stays even when unnamed */}
-                <option value="featured">{t("def_sort_featured")}</option>
-                {sortOptions.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+                onChange={setSortOrder}
+                ariaLabel={t("def_sort_label") || undefined}
+                className="!w-auto min-w-[11rem] !rounded-full !py-2 text-xs"
+                options={[
+                  // "featured" is the default order; its option stays even when unnamed
+                  { value: "featured", label: t("def_sort_featured") },
+                  ...sortOptions,
+                ]}
+              />
             </div>
           )}
         </div>

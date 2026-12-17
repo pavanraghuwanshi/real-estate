@@ -36,46 +36,14 @@ const f = (
   extra: Partial<Omit<TemplateTextField, "key" | "label">> = {},
 ): TemplateTextField => ({ key, label, ...extra });
 
-/** Search bar labels; the same shape is used by every template with its own key prefix. */
-function searchBarFields(prefix: string): TemplateTextField[] {
-  return [
-    f(`${prefix}_tab_all`, "Tab: All"),
-    f(`${prefix}_tab_buy`, "Tab: Buy"),
-    f(`${prefix}_tab_rent`, "Tab: Rent"),
-    f(`${prefix}_tab_lease`, "Tab: Lease"),
-    f(`${prefix}_tab_projects`, "Tab: Projects"),
-    f(`${prefix}_search_location_label`, "Location field label"),
-    f(`${prefix}_search_location_placeholder`, "Location field placeholder"),
-    f(`${prefix}_search_type_label`, "Property type field label"),
-    f(`${prefix}_search_type_any`, "Property type: any"),
-    f(`${prefix}_search_type_residential`, "Property type: residential"),
-    f(`${prefix}_search_type_commercial`, "Property type: commercial"),
-    f(`${prefix}_search_type_land`, "Property type: land"),
-    f(`${prefix}_search_beds_label`, "Bedrooms field label"),
-    f(`${prefix}_search_beds_any`, "Bedrooms: any"),
-    f(`${prefix}_search_beds_1`, "Bedrooms: 1"),
-    f(`${prefix}_search_beds_2`, "Bedrooms: 2"),
-    f(`${prefix}_search_beds_3`, "Bedrooms: 3"),
-    f(`${prefix}_search_beds_4`, "Bedrooms: 4 or more"),
-    f(`${prefix}_search_budget_label`, "Budget field label"),
-    f(`${prefix}_search_budget_any`, "Budget: any"),
-    f(`${prefix}_search_budget_30l`, "Budget: up to 30 lakh"),
-    f(`${prefix}_search_budget_50l`, "Budget: up to 50 lakh"),
-    f(`${prefix}_search_budget_1cr`, "Budget: up to 1 crore"),
-    f(`${prefix}_search_budget_2_5cr`, "Budget: up to 2.5 crore"),
-    f(`${prefix}_search_button`, "Search button"),
-  ];
-}
-
-/** Hero + search bar shared by the Default template and Template Design 1. */
+/** Hero shared by the Editorial Blueprint template and Template Design 1. */
 const HOME_HERO_GROUP: TemplateTextGroup = {
   id: "home_hero",
-  title: "Hero & search bar",
+  title: "Hero",
   fields: [
     f("home_hero_headline", "Hero headline (used when Hero & Banners headline is empty)", {
       hint: "Shown when the headline in Hero & Banners is empty.",
     }),
-    ...searchBarFields("home"),
   ],
 };
 
@@ -199,7 +167,7 @@ export const TEMPLATE_TEXT_GROUPS: Record<HomeTemplateId, TemplateTextGroup[]> =
   template2: [
     {
       id: "sig_hero",
-      title: "Hero & search bar",
+      title: "Hero",
       fields: [
         f("sig_hero_headline", "Hero headline (used when Hero & Banners headline is empty)", {
           hint: "Shown when the headline in Hero & Banners is empty. The last two words are shown in bold.",
@@ -208,7 +176,6 @@ export const TEMPLATE_TEXT_GROUPS: Record<HomeTemplateId, TemplateTextGroup[]> =
           multiline: true,
           hint: "Shown when both the Hero subheadline and the brand tagline are empty.",
         }),
-        ...searchBarFields("sig"),
       ],
     },
     {
@@ -357,79 +324,3 @@ export function normalizeTemplateContent(raw: unknown): Record<string, string> {
   }
   return out;
 }
-
-/* ------------------------------------------------------------------ */
-/* Search bar helpers (shared by every home template)                  */
-/* ------------------------------------------------------------------ */
-
-export interface SearchTab {
-  /** transactionType filter value, or "Projects" for the projects page. */
-  id: string;
-  label: string;
-}
-
-/** Search tabs that the agency has labelled; unlabelled tabs are hidden. */
-export function getSearchTabs(t: TemplateText, prefix: string): SearchTab[] {
-  return [
-    { id: "", label: t(`${prefix}_tab_all`) },
-    { id: "Sale", label: t(`${prefix}_tab_buy`) },
-    { id: "Rent", label: t(`${prefix}_tab_rent`) },
-    { id: "Lease", label: t(`${prefix}_tab_lease`) },
-    { id: "Projects", label: t(`${prefix}_tab_projects`) },
-  ].filter((tab) => tab.label);
-}
-
-export interface SearchSelect {
-  id: "category" | "bedrooms" | "budget";
-  label: string;
-  /** Text of the "no filter" option; may be empty (a blank option). */
-  anyLabel: string;
-  options: Array<{ value: string; label: string }>;
-}
-
-/**
- * Search dropdowns with the options the agency has labelled. A dropdown with
- * no labelled options is left out entirely. Option values are the filter
- * values the listings page understands.
- */
-export function getSearchSelects(t: TemplateText, prefix: string): SearchSelect[] {
-  const build = (
-    id: SearchSelect["id"],
-    key: string,
-    options: Array<[value: string, key: string]>,
-  ): SearchSelect => ({
-    id,
-    label: t(`${prefix}_search_${key}_label`),
-    anyLabel: t(`${prefix}_search_${key}_any`),
-    options: options
-      .map(([value, optionKey]) => ({ value, label: t(`${prefix}_search_${key}_${optionKey}`) }))
-      .filter((o) => o.label),
-  });
-  return [
-    build("category", "type", [
-      ["Residential", "residential"],
-      ["Commercial", "commercial"],
-      ["Land", "land"],
-    ]),
-    build("bedrooms", "beds", [
-      ["1", "1"],
-      ["2", "2"],
-      ["3", "3"],
-      ["4", "4"],
-    ]),
-    build("budget", "budget", [
-      ["3000000", "30l"],
-      ["5000000", "50l"],
-      ["10000000", "1cr"],
-      ["25000000", "2_5cr"],
-    ]),
-  ].filter((s) => s.options.length > 0);
-}
-
-/** lg grid columns for a search bar with a location field, N dropdowns and the button. */
-export const SEARCH_GRID_COLUMNS = [
-  "lg:grid-cols-[1fr_auto]",
-  "lg:grid-cols-[1.3fr_1fr_auto]",
-  "lg:grid-cols-[1.3fr_1fr_1fr_auto]",
-  "lg:grid-cols-[1.3fr_1fr_1fr_1fr_auto]",
-] as const;

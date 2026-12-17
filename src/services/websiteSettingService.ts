@@ -113,7 +113,7 @@ export async function getWebsiteSettingsByAdminId(adminId: string) {
       testimonials: true,
       contact: true,
     },
-    homeTemplate: "default",
+    homeTemplate: "template2",
     enable3dEffects: true,
     leadPopup: DEFAULT_LEAD_POPUP,
     projectTemplate: "classic",
@@ -243,10 +243,11 @@ export async function upsertWebsiteSettings(
     contact: existingNav.contact !== false,
   };
 
+  // Template Design 2 (3D) is the default when no valid template is chosen
   const normalizedHomeTemplate =
-    payload.homeTemplate === "template1" || payload.homeTemplate === "template2"
+    payload.homeTemplate === "default" || payload.homeTemplate === "template1"
       ? payload.homeTemplate
-      : "default";
+      : "template2";
   const normalizedEnable3dEffects = payload.enable3dEffects !== false;
   const normalizedLeadPopup = normalizeLeadPopup(payload.leadPopup);
   const normalizedProjectTemplate = isProjectTemplateId(payload.projectTemplate)

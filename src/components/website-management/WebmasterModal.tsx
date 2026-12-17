@@ -2938,7 +2938,7 @@ export function WebmasterModal({
           {/* Template Text Tab — every line the home templates render */}
           {activeTab === "texts" && (() => {
             const editingTemplate: HomeTemplateId =
-              textTemplate ?? ((formData.homeTemplate || "default") as HomeTemplateId);
+              textTemplate ?? ((formData.homeTemplate || "template2") as HomeTemplateId);
             const content: Record<string, string> = formData.templateContent || {};
             const setText = (key: string, value: string | undefined) =>
               setFormData((prev: any) => {
@@ -2979,12 +2979,12 @@ export function WebmasterModal({
 
                 <div className="flex flex-wrap items-center gap-2">
                   {([
-                    { id: "default", label: "Default Template" },
+                    { id: "template2", label: "Template Design 2 (3D)" },
                     { id: "template1", label: "Template Design 1" },
-                    { id: "template2", label: "Template Design 2" },
+                    { id: "default", label: "Editorial Blueprint" },
                   ] as const).map((opt) => {
                     const active = editingTemplate === opt.id;
-                    const live = (formData.homeTemplate || "default") === opt.id;
+                    const live = (formData.homeTemplate || "template2") === opt.id;
                     return (
                       <button
                         key={opt.id}
@@ -3275,44 +3275,44 @@ export function WebmasterModal({
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {[
                   {
-                    id: "default" as const,
-                    badge: "Default Template",
-                    title: "Classic Editorial Blueprint",
-                    description:
-                      "Original editorial real estate portal layout featuring Featured Listing spotlight, searchable Curated Property Register, Interactive Floor Blueprint viewer, and Video Showcase.",
-                    highlights: [
-                      "01 — Featured Listing spotlight + companion cards",
-                      "02 — Curated Property Register with sort & pagination",
-                      "03 — Interactive Floor Blueprint & Technical Verification",
-                    ],
-                  },
-                  {
-                    id: "template1" as const,
-                    badge: "Template Design 1",
-                    title: "Modern Showcase Layout",
-                    description:
-                      "Centered New Projects & Listed Properties with top-5 city filter pills, 5-column cards, balanced Property & New Projects video showcase, and Real Estate News in 60 Seconds.",
-                    highlights: [
-                      "New Projects + Listed Properties (5-column single row)",
-                      "Top 5 City Filter Pills & See More buttons",
-                      "Property & New Projects Video Showcase + News in 60s",
-                    ],
-                  },
-                  {
                     id: "template2" as const,
-                    badge: "Template Design 2 · New",
+                    badge: "Template Design 2 · Default (3D)",
                     title: "Signature Showcase (3D Ready)",
                     description:
-                      "Premium image-led layout with a rounded full-bleed hero, floating pill search bar, tilt listing cards, bento project grid, about & client stories and a contact CTA band.",
+                      "Premium image-led layout with a rounded full-bleed hero and the property filter bar, tilt listing cards, bento project grid, about & client stories and a contact CTA band. Used when no template is chosen.",
                     highlights: [
-                      "Full-bleed hero + floating pill search & stats",
+                      "Full-bleed photo hero + property filter bar",
                       "Listing cards + bento New Projects grid with city pills",
                       "About, journey cards, testimonials, videos, news & CTA",
                     ],
                   },
+                  {
+                    id: "template1" as const,
+                    badge: "Template Design 1 · Classic",
+                    title: "Classic Editorial Showcase",
+                    description:
+                      "The original editorial look: solid brand-colour hero with a serif headline and the property filter bar overlapping it, then New Projects & Listed Properties with city pills, video showcase and News in 60 Seconds.",
+                    highlights: [
+                      "Solid colour hero + serif headline + property filter bar",
+                      "New Projects + Listed Properties (5-column cards, city pills)",
+                      "Property & New Projects video showcase + News in 60s",
+                    ],
+                  },
+                  {
+                    id: "default" as const,
+                    badge: "Editorial Blueprint",
+                    title: "Classic Editorial Blueprint",
+                    description:
+                      "Photo hero with the property filter bar, then a Featured Listing spotlight, sortable Curated Property Register, Interactive Floor Blueprint viewer and Video Showcase.",
+                    highlights: [
+                      "01 — Featured Listing spotlight + companion cards",
+                      "02 — Curated Property Register with sort",
+                      "03 — Interactive Floor Blueprint & Technical Verification",
+                    ],
+                  },
                 ].map((tpl) => {
                   const selected =
-                    (formData.homeTemplate || "default") === tpl.id;
+                    (formData.homeTemplate || "template2") === tpl.id;
                   const primaryColor =
                     formData.theme?.primaryColor || "#0e3b2e";
                   const accentColor = formData.theme?.accentColor || "#b5822c";

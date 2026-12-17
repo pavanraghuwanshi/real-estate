@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { FormField } from "@/models/CustomForm";
 import { CheckCircle2, AlertCircle, ArrowRight, Upload } from "lucide-react";
 import { Spinner } from "@/components/ui/Spinner";
+import { StyledSelect } from "@/components/portal/StyledSelect";
 
 interface PublicFormClientProps {
   fields: FormField[];
@@ -97,19 +98,17 @@ export function PublicFormClient({
               className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500"
             />
           ) : field.type === "select" ? (
-            <select
-              required={field.required}
-              value={formData[field.id] || ""}
-              onChange={(e) => handleChange(field.id, e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white"
-            >
-              <option value="">Select option...</option>
-              {(field.options || []).map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <StyledSelect
+                id={`field-${field.id}`}
+                required={field.required}
+                value={formData[field.id] || ""}
+                onChange={(v) => handleChange(field.id, v)}
+                ariaLabel={field.label}
+                placeholder="Select option..."
+                options={(field.options || []).map((opt) => ({ value: opt, label: opt }))}
+              />
+            </div>
           ) : field.type === "checkbox" ? (
             <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer pt-1">
               <input

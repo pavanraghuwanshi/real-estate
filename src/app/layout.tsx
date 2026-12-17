@@ -1,4 +1,5 @@
 import React, { Suspense } from 'react';
+import { InlineScript } from '@/components/ui/InlineScript';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { Fraunces, Inter } from 'next/font/google';
@@ -86,7 +87,7 @@ export default async function RootLayout({
       style={loader?.style}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: hostScript }} />
+        <InlineScript html={hostScript} />
       </head>
       <body className="min-h-screen bg-paper text-ink font-sans antialiased">
         <NumberInputScrollLock />

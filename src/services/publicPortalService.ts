@@ -483,7 +483,7 @@ export function sanitizePublicProject(doc: any): SanitizedPublicProject {
 
 /**
  * SSR Service: Retrieves sanitized public properties matching web search filters.
- * STRICT FILTER: Only returns properties where `publishing.publishOnWebsite === true` AND `status === 'Available'`.
+ * Returns published properties (`publishing.publishOnWebsite === true`) that are not Archived or Deleted.
  */
 export async function getPublicProperties(
   params: PublicPropertyFilterParams = {},
@@ -643,7 +643,9 @@ export async function getPublicPropertyBySlug(
   const candidates = slugLookupCandidates(slugOrId);
   const query: FilterQuery<IPropertyDocument> = {
     "publishing.publishOnWebsite": true,
-    status: "Available",
+    // Same rule as the listings (getPublicProperties): every published property
+    // that a card can link to (including Rented / Sold) must open.
+    status: { $nin: ["Archived", "Deleted"] },
     $or: [
       { "publishing.seo.slug": { $in: candidates } },
       { propertyId: { $in: candidates } },

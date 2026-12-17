@@ -284,7 +284,7 @@ const WebsiteSettingSchema = new Schema<IWebsiteSettingDocument>(
     homeTemplate: {
       type: String,
       enum: ["default", "template1", "template2"],
-      default: "default",
+      default: "template2",
     },
     enable3dEffects: { type: Boolean, default: true },
     projectTemplate: {

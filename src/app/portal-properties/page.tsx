@@ -202,6 +202,7 @@ export default async function PublicPropertiesPage({
           initialProperties={initialData.properties}
           initialProjects={initialProjectsData.projects}
           initialPagination={initialData.pagination}
+          topLocations={topLocations}
           searchParams={clientSearchParams}
           agencyBranding={effectiveAgencyBranding}
         />
