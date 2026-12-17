@@ -1,11 +1,13 @@
 import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { Fraunces, Inter } from 'next/font/google';
 import './globals.css';
 import { NavigationProgress } from '@/components/ui/NavigationProgress';
 import { NumberInputScrollLock } from '@/components/ui/NumberInputScrollLock';
 import { normalizeHostname } from '@/lib/domains/normalize';
 import { PageVisitTracker } from '@/components/ui/FirstVisitLoader';
+import { getPageLoaderPropsForHost } from '@/services/pageLoaderService';
 
 const fraunces = Fraunces({
   subsets: ['latin'],
@@ -53,16 +55,26 @@ r.style.setProperty('--cd-brand',JSON.stringify(b));
 r.style.setProperty('--cd-suffix',JSON.stringify(s));
 }catch(e){}})();`;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // On a tenant custom domain, apply the agency's chosen page-loader style,
+  // texts, logo and colours (Website Management → Page Loader).
+  const requestHeaders = await headers();
+  const host = (requestHeaders.get('x-forwarded-host') || requestHeaders.get('host') || '')
+    .split(',')[0]
+    .trim();
+  const loader = await getPageLoaderPropsForHost(host);
+
   return (
     <html
       lang="en"
       className={`${fraunces.variable} ${inter.variable}`}
       suppressHydrationWarning
+      {...loader?.attrs}
+      style={loader?.style}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: hostScript }} />

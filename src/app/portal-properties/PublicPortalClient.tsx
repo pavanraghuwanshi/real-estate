@@ -27,6 +27,7 @@ import {
   normalizeSocialMediaUrls,
 } from "@/lib/socialMediaUtils";
 import { getHeroCoverAdjust, getHeroCoverRatioOption } from "@/lib/websiteHero";
+import { createTemplateText } from "@/lib/templateContent";
 
 interface PublicPortalClientProps {
   initialProperties: SanitizedPublicProperty[];
@@ -221,6 +222,13 @@ export default function PublicPortalClient({
         .slice(0, 5)
     : [];
 
+  const t = createTemplateText(agencyBranding?.settings, {
+    company:
+      agencyBranding?.settings?.branding?.companyName?.trim() ||
+      agencyBranding?.agencyName?.trim() ||
+      "",
+  });
+
   const heroSettings = agencyBranding?.settings?.hero;
   const heroCoverUrl = heroSettings?.coverImageUrl?.trim() || "";
   const searchSelectCls =
@@ -250,7 +258,7 @@ export default function PublicPortalClient({
     <div className="pb-20">
       <PageHero
         eyebrow={heroSettings?.eyebrowText?.trim() || undefined}
-        title={heroSettings?.headline?.trim() || "Find a place you'll love to live"}
+        title={heroSettings?.headline?.trim() || t("home_hero_headline")}
         subtitle={
           heroSettings?.subheadline?.trim() ||
           agencyBranding?.settings?.branding?.tagline?.trim() ||
@@ -272,11 +280,11 @@ export default function PublicPortalClient({
         <div className="rounded-[28px] bg-white p-3 sm:p-4 shadow-[0_30px_70px_-30px_rgba(15,23,42,0.45)] border border-slate-200/70">
           <div className="flex flex-wrap gap-1.5 px-1 pb-3">
             {[
-              { id: "", label: "All" },
-              { id: "Sale", label: "Buy" },
-              { id: "Rent", label: "Rent" },
-              { id: "Lease", label: "Commercial lease" },
-              { id: "Projects", label: "Projects" },
+              { id: "", label: t("home_tab_all") },
+              { id: "Sale", label: t("home_tab_buy") },
+              { id: "Rent", label: t("home_tab_rent") },
+              { id: "Lease", label: t("home_tab_lease") },
+              { id: "Projects", label: t("home_tab_projects") },
             ].map((tab) => {
               const isActive = tab.id === "Projects" ? false : transactionType === tab.id;
               return (
@@ -312,12 +320,13 @@ export default function PublicPortalClient({
           >
             {[
               {
-                label: "Location",
+                id: "location",
+                label: t("home_search_location_label"),
                 Icon: MapPin,
                 control: (
                   <input
                     type="text"
-                    placeholder="Locality, landmark or title"
+                    placeholder={t("home_search_location_placeholder")}
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     className="w-full bg-transparent text-sm font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-medium focus:outline-none"
@@ -325,45 +334,48 @@ export default function PublicPortalClient({
                 ),
               },
               {
-                label: "Property type",
+                id: "type",
+                label: t("home_search_type_label"),
                 Icon: Building,
                 control: (
                   <select value={category} onChange={(e) => setCategory(e.target.value)} className={searchSelectCls}>
-                    <option value="">All types</option>
-                    <option value="Residential">Residential</option>
-                    <option value="Commercial">Commercial</option>
-                    <option value="Land">Plots / Land</option>
+                    <option value="">{t("home_search_type_any")}</option>
+                    <option value="Residential">{t("home_search_type_residential")}</option>
+                    <option value="Commercial">{t("home_search_type_commercial")}</option>
+                    <option value="Land">{t("home_search_type_land")}</option>
                   </select>
                 ),
               },
               {
-                label: "Bedrooms",
+                id: "beds",
+                label: t("home_search_beds_label"),
                 Icon: SlidersHorizontal,
                 control: (
                   <select value={bedrooms} onChange={(e) => setBedrooms(e.target.value)} className={searchSelectCls}>
-                    <option value="">Any</option>
-                    <option value="1">1 BHK</option>
-                    <option value="2">2 BHK</option>
-                    <option value="3">3 BHK</option>
-                    <option value="4">4+ BHK</option>
+                    <option value="">{t("home_search_beds_any")}</option>
+                    <option value="1">{t("home_search_beds_1")}</option>
+                    <option value="2">{t("home_search_beds_2")}</option>
+                    <option value="3">{t("home_search_beds_3")}</option>
+                    <option value="4">{t("home_search_beds_4")}</option>
                   </select>
                 ),
               },
               {
-                label: "Budget",
+                id: "budget",
+                label: t("home_search_budget_label"),
                 Icon: ShieldCheck,
                 control: (
                   <select value={budget} onChange={(e) => setBudget(e.target.value)} className={searchSelectCls}>
-                    <option value="">Any budget</option>
-                    <option value="3000000">Up to ₹ 30 L</option>
-                    <option value="5000000">Up to ₹ 50 L</option>
-                    <option value="10000000">Up to ₹ 1 Cr</option>
-                    <option value="25000000">Up to ₹ 2.5 Cr</option>
+                    <option value="">{t("home_search_budget_any")}</option>
+                    <option value="3000000">{t("home_search_budget_30l")}</option>
+                    <option value="5000000">{t("home_search_budget_50l")}</option>
+                    <option value="10000000">{t("home_search_budget_1cr")}</option>
+                    <option value="25000000">{t("home_search_budget_2_5cr")}</option>
                   </select>
                 ),
               },
-            ].map(({ label, Icon, control }) => (
-              <label key={label} className="flex items-center gap-3 rounded-[18px] px-3 py-2 hover:bg-white transition-colors">
+            ].map(({ id, label, Icon, control }) => (
+              <label key={id} className="flex items-center gap-3 rounded-[18px] px-3 py-2 hover:bg-white transition-colors">
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-slate-700 shadow-sm">
                   <Icon className="size-4" />
                 </span>
@@ -378,7 +390,7 @@ export default function PublicPortalClient({
               className="sm:col-span-2 lg:col-span-1 inline-flex items-center justify-center gap-2 rounded-[18px] bg-slate-950 px-7 py-3.5 text-sm font-semibold text-white hover:bg-ink-green transition-colors cursor-pointer"
             >
               <Search className="size-4" />
-              Search
+              {t("home_search_button")}
             </button>
           </form>
         </div>
@@ -394,6 +406,7 @@ export default function PublicPortalClient({
           agencySlug={activeAgencySlug}
           adminId={activeAdminId}
           youtubeChannelUrl={youtubeChannelUrl}
+          t={t}
         />
       ) : (
         <>
@@ -402,11 +415,11 @@ export default function PublicPortalClient({
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 my-12">
           <div className="text-center max-w-2xl mx-auto mb-8">
             <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ink-green">
-              New Projects
+              {t("t1_projects_title")}
             </h2>
             <div className="w-10 h-[3px] bg-brass mx-auto my-3 rounded-full" />
             <p className="text-xs sm:text-sm italic text-muted-ink">
-              Discover Your Dream Home With Latest Projects.
+              {t("t1_projects_subtitle")}
             </p>
 
             {projectCities.length > 0 && (
@@ -421,7 +434,7 @@ export default function PublicPortalClient({
                         : "bg-card-white text-ink-green border-brass/50 hover:border-brass"
                     }`}
                   >
-                    All
+                    {t("t1_city_all")}
                   </button>
                 )}
                 {projectCities.map((cityName) => {
@@ -456,7 +469,7 @@ export default function PublicPortalClient({
               const badgeLabel =
                 proj.projectType?.replace(/_/g, " ") ||
                 proj.constructionStatus?.replace(/_/g, " ") ||
-                "Project";
+                t("t1_projects_badge");
               return (
                 <Link
                   key={proj.id}
@@ -496,7 +509,7 @@ export default function PublicPortalClient({
                     </div>
 
                     <span className="text-xs font-semibold text-brass group-hover:text-ink-green inline-flex items-center gap-1 transition-colors">
-                      Read More &rarr;
+                      {t("t1_read_more")}
                     </span>
                   </div>
                 </Link>
@@ -509,7 +522,7 @@ export default function PublicPortalClient({
               href={`/portal-projects${agencyQuerySuffix}`}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-brass hover:bg-brass-hover text-paper text-xs font-bold transition-colors shadow-sm"
             >
-              <span>See More</span>
+              <span>{t("t1_see_more")}</span>
               <span aria-hidden="true">&rarr;</span>
             </Link>
           </div>
@@ -521,11 +534,11 @@ export default function PublicPortalClient({
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 my-12">
           <div className="text-center max-w-2xl mx-auto mb-8">
             <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ink-green">
-              Listed Properties
+              {t("t1_properties_title")}
             </h2>
             <div className="w-10 h-[3px] bg-brass mx-auto my-3 rounded-full" />
             <p className="text-xs sm:text-sm italic text-muted-ink">
-              Handpicked Verified Homes &amp; Investment Properties.
+              {t("t1_properties_subtitle")}
             </p>
 
             {propertyCities.length > 0 && (
@@ -540,7 +553,7 @@ export default function PublicPortalClient({
                         : "bg-card-white text-ink-green border-brass/50 hover:border-brass"
                     }`}
                   >
-                    All
+                    {t("t1_city_all")}
                   </button>
                 )}
                 {propertyCities.map((cityName) => {
@@ -575,7 +588,7 @@ export default function PublicPortalClient({
               const badgeLabel =
                 prop.propertyType?.replace(/_/g, " ") ||
                 prop.propertyCategory ||
-                "Property";
+                t("t1_property_badge");
               return (
                 <Link
                   key={`top5-${prop.id}`}
@@ -615,7 +628,7 @@ export default function PublicPortalClient({
                     </div>
 
                     <span className="text-xs font-semibold text-brass group-hover:text-ink-green inline-flex items-center gap-1 transition-colors">
-                      Read More &rarr;
+                      {t("t1_read_more")}
                     </span>
                   </div>
                 </Link>
@@ -628,7 +641,7 @@ export default function PublicPortalClient({
               href={`/portal-listings${agencyQuerySuffix}`}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-brass hover:bg-brass-hover text-paper text-xs font-bold transition-colors shadow-sm"
             >
-              <span>See More</span>
+              <span>{t("t1_see_more")}</span>
               <span aria-hidden="true">&rarr;</span>
             </Link>
           </div>
@@ -644,8 +657,8 @@ export default function PublicPortalClient({
       <SocialMediaShowcase
         items={topFiveVideoItems}
         channelUrl={youtubeChannelUrl}
-        eyebrow="Video Walkthroughs From Our Site"
-        heading="Property & New Projects"
+        eyebrow={t("t1_videos_eyebrow")}
+        heading={t("t1_videos_heading")}
         columns={5}
       />
 
@@ -656,10 +669,10 @@ export default function PublicPortalClient({
             <div>
               <span className="text-xs font-bold uppercase tracking-[0.14em] text-brass inline-flex items-center gap-1.5">
                 <Newspaper className="size-3.5" />
-                Quick Market Briefings
+                {t("t1_news_eyebrow")}
               </span>
               <h2 className="font-serif text-2xl sm:text-[32px] font-bold text-ink-green mt-1">
-                Real Estate News in 60 Seconds
+                {t("t1_news_title")}
               </h2>
             </div>
           </div>
@@ -715,7 +728,7 @@ export default function PublicPortalClient({
                       rel="noopener noreferrer"
                       className="aspect-video bg-ink-green/5 border-b border-line flex items-center justify-center text-ink-green font-bold text-xs uppercase tracking-wider"
                     >
-                      Watch on {platformLabel}
+                      {t("t1_watch_on", { platform: platformLabel })}
                     </a>
                   )}
 
@@ -727,7 +740,7 @@ export default function PublicPortalClient({
                         </span>
                       )}
                       <h3 className="font-serif text-sm font-bold text-ink-green line-clamp-2">
-                        {news.title?.trim() || "Market Update"}
+                        {news.title?.trim() || t("t1_news_fallback_title")}
                       </h3>
                     </div>
 
@@ -737,7 +750,7 @@ export default function PublicPortalClient({
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brass hover:text-ink-green pt-2 border-t border-line"
                     >
-                      <span>Watch on {platformLabel}</span>
+                      <span>{t("t1_watch_on", { platform: platformLabel })}</span>
                       <ExternalLink className="size-3" />
                     </a>
                   </div>
@@ -754,7 +767,7 @@ export default function PublicPortalClient({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-brass hover:bg-brass-hover text-paper text-xs font-bold transition-colors shadow-sm"
               >
-                <span>Visit YouTube Channel</span>
+                <span>{t("t1_channel_button")}</span>
                 <ExternalLink className="size-3.5" />
               </a>
             </div>

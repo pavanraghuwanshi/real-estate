@@ -27,6 +27,8 @@ import {
   SlidersHorizontal,
   Sparkles,
   RotateCcw,
+  Type,
+  Loader,
 } from "lucide-react";
 import { toast } from "sonner";
 import { HERO_COVER_RATIO_OPTIONS } from "@/lib/websiteHero";
@@ -41,6 +43,19 @@ import {
   LEAD_POPUP_ICONS,
   LEAD_POPUP_MAX_BENEFITS,
 } from "@/lib/leadPopup";
+import {
+  DEFAULT_PAGE_LOADER,
+  PAGE_LOADER_STYLES,
+  PAGE_LOADER_TEXT_MAX,
+  getPageLoaderHtmlProps,
+  type PageLoaderStyle,
+} from "@/lib/pageLoader";
+import { CustomDomainLoader } from "@/components/ui/CustomDomainLoader";
+import {
+  TEMPLATE_TEXT_GROUPS,
+  TEMPLATE_TEXT_MAX_CHARS,
+  type HomeTemplateId,
+} from "@/lib/templateContent";
 
 const LEAD_POPUP_ICON_LABELS: Record<string, string> = {
   calendar: "Calendar",
@@ -156,7 +171,11 @@ export function WebmasterModal({
     | "news"
     | "seo"
     | "popup"
+    | "texts"
+    | "loader"
   >("templates");
+  const [textTemplate, setTextTemplate] = useState<HomeTemplateId | null>(null);
+  const [textFilter, setTextFilter] = useState("");
 
   const [formData, setFormData] = useState<any>(() =>
     withPreloadedTestimonials(initialSettings),
@@ -521,6 +540,8 @@ export function WebmasterModal({
         <div className="flex flex-wrap items-center gap-1.5 px-6 py-2.5 border-b border-slate-200 bg-white shrink-0 text-xs font-medium">
           {[
             { id: "templates", label: "Template Design", Icon: Layout },
+            { id: "texts", label: "Template Text", Icon: Type },
+            { id: "loader", label: "Page Loader", Icon: Loader },
             { id: "navbar", label: "Navbar Control", Icon: SlidersHorizontal },
             { id: "branding", label: "Logo & Brand", Icon: Building },
             { id: "hero", label: "Hero & Banners", Icon: Layout },
@@ -2960,6 +2981,292 @@ export function WebmasterModal({
           )}
 
           {/* 11. Home Template Design Tab */}
+          {/* Template Text Tab — every line the home templates render */}
+          {activeTab === "texts" && (() => {
+            const editingTemplate: HomeTemplateId =
+              textTemplate ?? ((formData.homeTemplate || "default") as HomeTemplateId);
+            const content: Record<string, string> = formData.templateContent || {};
+            const setText = (key: string, value: string | undefined) =>
+              setFormData((prev: any) => {
+                const next = { ...(prev.templateContent || {}) };
+                if (value === undefined) delete next[key];
+                else next[key] = value.slice(0, TEMPLATE_TEXT_MAX_CHARS);
+                return { ...prev, templateContent: next };
+              });
+            const query = textFilter.trim().toLowerCase();
+            const groups = TEMPLATE_TEXT_GROUPS[editingTemplate]
+              .map((group) => ({
+                ...group,
+                fields: query
+                  ? group.fields.filter((fld) =>
+                      [fld.label, fld.default, content[fld.key] || "", group.title]
+                        .join(" ")
+                        .toLowerCase()
+                        .includes(query),
+                    )
+                  : group.fields,
+              }))
+              .filter((group) => group.fields.length > 0);
+            const changedCount = TEMPLATE_TEXT_GROUPS[editingTemplate]
+              .flatMap((g) => g.fields)
+              .filter((fld) => content[fld.key] !== undefined && content[fld.key] !== fld.default).length;
+
+            return (
+              <div className="space-y-4">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Template Text</h3>
+                  <p className="text-xs text-slate-500">
+                    Edit every heading, button and label shown on your Home page. Leave a field
+                    empty to use the template&apos;s default wording. Use{" "}
+                    <code className="px-1 rounded bg-slate-100">{"{company}"}</code> to insert your
+                    company name.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {([
+                    { id: "default", label: "Default Template" },
+                    { id: "template1", label: "Template Design 1" },
+                    { id: "template2", label: "Template Design 2" },
+                  ] as const).map((opt) => {
+                    const active = editingTemplate === opt.id;
+                    const live = (formData.homeTemplate || "default") === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setTextTemplate(opt.id)}
+                        className={`px-3 py-1.5 rounded-lg text-xs border transition cursor-pointer ${
+                          active
+                            ? "bg-blue-50 text-blue-700 border-blue-200 font-bold"
+                            : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                        }`}
+                      >
+                        {opt.label}
+                        {live && (
+                          <span className="ml-1.5 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                            Live
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                  <div className="relative ml-auto">
+                    <Search className="size-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      value={textFilter}
+                      onChange={(e) => setTextFilter(e.target.value)}
+                      placeholder="Find a line…"
+                      className="w-56 pl-8 pr-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-blue-400"
+                    />
+                  </div>
+                </div>
+
+                <p className="text-[11px] text-slate-500">
+                  {changedCount > 0
+                    ? `${changedCount} line${changedCount === 1 ? "" : "s"} changed from the default.`
+                    : "All lines use the default wording."}
+                </p>
+
+                {groups.length === 0 && (
+                  <p className="text-xs text-slate-500">No lines match “{textFilter}”.</p>
+                )}
+
+                {groups.map((group) => (
+                  <details
+                    key={group.id}
+                    open={Boolean(query) || undefined}
+                    className="rounded-xl border border-slate-200 bg-white"
+                  >
+                    <summary className="cursor-pointer select-none px-4 py-3 text-xs font-bold text-slate-800">
+                      {group.title}
+                      <span className="ml-2 font-normal text-slate-400">
+                        {group.fields.length} line{group.fields.length === 1 ? "" : "s"}
+                      </span>
+                    </summary>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3 px-4 pb-4">
+                      {group.fields.map((fld) => {
+                        const saved = content[fld.key];
+                        const value = saved !== undefined ? saved : fld.default;
+                        const changed = saved !== undefined && saved !== fld.default;
+                        const inputCls =
+                          "w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-blue-400";
+                        return (
+                          <div key={fld.key} className={fld.multiline ? "md:col-span-2" : ""}>
+                            <div className="flex items-center justify-between gap-2 mb-1">
+                              <label className="text-[11px] font-semibold text-slate-600">
+                                {fld.label}
+                              </label>
+                              {changed && (
+                                <button
+                                  type="button"
+                                  onClick={() => setText(fld.key, undefined)}
+                                  className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500 hover:text-blue-700 cursor-pointer"
+                                  title={`Reset to “${fld.default}”`}
+                                >
+                                  <RotateCcw className="size-3" /> Reset
+                                </button>
+                              )}
+                            </div>
+                            {fld.multiline ? (
+                              <textarea
+                                rows={2}
+                                value={value}
+                                placeholder={fld.default}
+                                onChange={(e) => setText(fld.key, e.target.value)}
+                                className={inputCls}
+                              />
+                            ) : (
+                              <input
+                                type="text"
+                                value={value}
+                                placeholder={fld.default}
+                                onChange={(e) => setText(fld.key, e.target.value)}
+                                className={inputCls}
+                              />
+                            )}
+                            {fld.hint && (
+                              <p className="mt-1 text-[10px] text-slate-400">{fld.hint}</p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </details>
+                ))}
+              </div>
+            );
+          })()}
+
+          {/* Page Loader Tab */}
+          {activeTab === "loader" && (() => {
+            const pl = { ...DEFAULT_PAGE_LOADER, ...(formData.pageLoader || {}) };
+            const setPl = (patch: Record<string, string>) =>
+              setFormData((prev: any) => ({
+                ...prev,
+                pageLoader: { ...DEFAULT_PAGE_LOADER, ...(prev.pageLoader || {}), ...patch },
+              }));
+            const brandName =
+              formData.branding?.companyName?.trim() || agencySlug || "Your agency";
+            const previewProps = getPageLoaderHtmlProps({
+              ...formData,
+              pageLoader: pl,
+            });
+            const previewStyle = {
+              ...previewProps.style,
+              "--cd-brand": JSON.stringify(brandName),
+              "--cd-suffix": '""',
+            } as React.CSSProperties;
+            const renderPreview = (styleId: string, heightClass: string) => (
+              <div
+                className={`relative overflow-hidden rounded-lg border border-slate-200 bg-slate-100 ${heightClass}`}
+                style={previewStyle}
+                {...(previewProps.attrs["data-loader-logo"] !== undefined
+                  ? { "data-loader-logo": "" }
+                  : {})}
+              >
+                {styleId === "none" ? (
+                  <div className="absolute inset-0 bg-white">
+                    <div className="h-1 w-2/5 bg-blue-500 rounded-r-full" />
+                    <div className="p-4 space-y-2">
+                      <div className="h-3 w-1/2 rounded bg-slate-200" />
+                      <div className="h-3 w-3/4 rounded bg-slate-100" />
+                      <div className="h-3 w-2/3 rounded bg-slate-100" />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="absolute left-0 top-0 h-[250%] w-[250%] origin-top-left scale-[0.4]">
+                    <CustomDomainLoader
+                      variant={styleId as Exclude<PageLoaderStyle, "none">}
+                      preview
+                    />
+                  </div>
+                )}
+              </div>
+            );
+
+            return (
+              <div className="space-y-5">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Page Loader</h3>
+                  <p className="text-xs text-slate-500">
+                    The full-screen animation visitors see while a page of your website opens on
+                    your own domain. It appears the first time a visitor opens each page and uses
+                    your Theme Colors and logo.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                  {PAGE_LOADER_STYLES.map((opt) => {
+                    const selected = pl.style === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setPl({ style: opt.id })}
+                        className={`text-left p-3 rounded-xl border-2 transition-all cursor-pointer flex flex-col gap-3 ${
+                          selected
+                            ? "border-blue-600 bg-blue-50/60 shadow-sm"
+                            : "border-slate-200 bg-white hover:border-slate-300"
+                        }`}
+                      >
+                        {renderPreview(opt.id, "h-40")}
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-slate-900">{opt.name}</span>
+                            {selected && (
+                              <span className="inline-flex items-center gap-1 rounded bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                <CheckCircle2 className="size-3" /> Selected
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-1 text-[11px] leading-snug text-slate-500">
+                            {opt.description}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {pl.style !== "none" && (
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+                    <div className="text-xs font-bold text-slate-800">Loader text</div>
+                    <p className="text-[11px] text-slate-500 -mt-2">
+                      Leave a field empty to use the default wording.
+                      {pl.style === "minimal" && " The Minimal Spinner shows only the loading message."}
+                      {pl.style === "logo" && " Logo Pulse shows the loading message and tagline."}
+                      {pl.style === "logo" && !formData.branding?.logoUrl?.trim() &&
+                        " No logo uploaded yet (Logo & Brand) — the house icon is shown instead."}
+                    </p>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      {([
+                        { key: "eyebrow", label: "Small label above the name" },
+                        { key: "message", label: "Loading message" },
+                        { key: "tagline", label: "Tagline at the bottom" },
+                      ] as const).map(({ key, label }) => (
+                        <div key={key}>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            {label}
+                          </label>
+                          <input
+                            type="text"
+                            maxLength={PAGE_LOADER_TEXT_MAX}
+                            value={formData.pageLoader?.[key] ?? DEFAULT_PAGE_LOADER[key]}
+                            placeholder={DEFAULT_PAGE_LOADER[key]}
+                            onChange={(e) => setPl({ [key]: e.target.value })}
+                            className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-blue-400"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
           {activeTab === "templates" && (
             <div className="space-y-4">
               <div>

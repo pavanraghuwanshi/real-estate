@@ -11,6 +11,7 @@ import { SocialMediaShowcase } from "@/components/portal/SocialMediaShowcase";
 import { formatPropertyListingPrice } from "@/lib/portalUtils";
 import { normalizeSocialMediaUrls } from "@/lib/socialMediaUtils";
 import { shouldHideResidentialSpecsSection } from "@/lib/propertyFormHelpers";
+import { createTemplateText, type TemplateText } from "@/lib/templateContent";
 
 interface DefaultHomeTemplateProps {
   initialProperties: SanitizedPublicProperty[];
@@ -19,6 +20,8 @@ interface DefaultHomeTemplateProps {
   agencySlug?: string;
   adminId?: string;
   youtubeChannelUrl?: string;
+  /** Text lookup from Website Management → Template Text. */
+  t?: TemplateText;
 }
 
 export function DefaultHomeTemplate({
@@ -28,6 +31,7 @@ export function DefaultHomeTemplate({
   agencySlug,
   adminId,
   youtubeChannelUrl,
+  t = createTemplateText(null, { company: agencyName || "" }),
 }: DefaultHomeTemplateProps) {
   const [sortOrder, setSortOrder] = useState<string>("featured");
   const [inquiryProperty, setInquiryProperty] =
@@ -39,20 +43,20 @@ export function DefaultHomeTemplate({
         ? featuredItem.media.floorPlans.map((url, idx) => ({
             floorName:
               featuredItem.media.floorPlans!.length > 1
-                ? `Floor Plan ${idx + 1}`
-                : "Layout Blueprint",
+                ? t("def_floorplan_numbered", { n: idx + 1 })
+                : t("def_floorplan_single"),
             floorNumber: idx + 1,
             planImageUrl: url,
-            roomTitle: featuredItem.title || "Property Blueprint",
+            roomTitle: featuredItem.title || t("def_floorplan_room"),
             status: "Available",
             hotspots: [],
           }))
         : [
             {
-              floorName: "Layout Blueprint",
+              floorName: t("def_floorplan_single"),
               floorNumber: 1,
               planImageUrl: "",
-              roomTitle: featuredItem.title || "Property Blueprint",
+              roomTitle: featuredItem.title || t("def_floorplan_room"),
               status: "Available",
               hotspots: [],
             },
@@ -99,7 +103,7 @@ export function DefaultHomeTemplate({
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 my-10">
           <div className="mb-6">
             <span className="text-xs font-bold uppercase tracking-[0.14em] text-brass block">
-              01 &mdash; Featured Listing
+              {t("def_featured_eyebrow")}
             </span>
             <h2 className="font-serif text-2xl sm:text-[32px] font-bold text-ink-green mt-1">
               {featuredItem.title}
@@ -122,14 +126,14 @@ export function DefaultHomeTemplate({
                       strokeWidth={1.5}
                     />
                     <span className="text-xs font-bold uppercase tracking-wider block mt-2">
-                      Master Layout
+                      {t("def_image_placeholder")}
                     </span>
                   </div>
                 )}
                 <div className="absolute top-2 left-2 bg-ink-green text-paper text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 border border-brass">
                   {featuredItem.transactionType
-                    ? `For ${featuredItem.transactionType}`
-                    : "Featured"}
+                    ? `${t("def_for_prefix")} ${featuredItem.transactionType}`
+                    : t("def_featured_badge")}
                 </div>
               </div>
 
@@ -149,7 +153,7 @@ export function DefaultHomeTemplate({
 
                   <div className="mt-4 pt-3 border-t border-line">
                     <span className="text-[10px] uppercase tracking-wider font-bold text-muted-ink block">
-                      Price / Rent
+                      {t("def_price_label")}
                     </span>
                     <div className="font-serif text-2xl font-bold text-brass mt-0.5">
                       {formatPropertyListingPrice({
@@ -159,11 +163,11 @@ export function DefaultHomeTemplate({
                       })}
                     </div>
                     <div className="text-xs text-muted-ink mt-1">
-                      ID: {featuredItem.propertyId} &bull;{" "}
+                      {t("def_id_label")} {featuredItem.propertyId} &bull;{" "}
                       {!shouldHideResidentialSpecsSection(
                         featuredItem.propertyType,
                       ) && featuredItem.residentialSpecs?.bedrooms
-                        ? `${featuredItem.residentialSpecs.bedrooms} BHK`
+                        ? `${featuredItem.residentialSpecs.bedrooms} ${t("def_bhk_suffix")}`
                         : featuredItem.propertyType?.replace(/_/g, " ")}
                     </div>
                   </div>
@@ -175,13 +179,13 @@ export function DefaultHomeTemplate({
                     onClick={() => setInquiryProperty(featuredItem)}
                     className="py-2 px-4 bg-brass hover:bg-brass-hover text-paper text-xs font-bold uppercase tracking-wider border border-brass shadow-hard-green-sm transition-colors cursor-pointer"
                   >
-                    Enquire now
+                    {t("def_enquire_button")}
                   </button>
                   <Link
                     href={`/portal-properties/${featuredItem.slug || featuredItem.id}${agencyQuerySuffix}`}
                     className="py-2 px-4 bg-card-white text-ink-green text-xs font-bold uppercase tracking-wider border border-ink-green hover:bg-paper transition-colors"
                   >
-                    View Details
+                    {t("def_view_details")}
                   </Link>
                 </div>
               </div>
@@ -195,7 +199,7 @@ export function DefaultHomeTemplate({
                 >
                   <div>
                     <span className="text-[9px] uppercase font-bold tracking-widest text-brass block">
-                      {sideItem.propertyCategory} &bull; For{" "}
+                      {sideItem.propertyCategory} &bull; {t("def_for_prefix")}{" "}
                       {sideItem.transactionType}
                     </span>
                     <h4 className="font-serif text-base font-bold text-ink-green mt-1 line-clamp-1">
@@ -216,7 +220,7 @@ export function DefaultHomeTemplate({
                     href={`/portal-properties/${sideItem.slug || sideItem.id}${agencyQuerySuffix}`}
                     className="mt-3 text-xs font-bold uppercase tracking-wider text-ink-green hover:text-brass flex items-center gap-1"
                   >
-                    <span>Inspect inventory</span>
+                    <span>{t("def_side_link")}</span>
                     <ChevronRight className="size-3" />
                   </Link>
                 </div>
@@ -228,11 +232,10 @@ export function DefaultHomeTemplate({
                     strokeWidth={1.5}
                   />
                   <p className="text-xs font-semibold">
-                    Verified Agency Portfolio
+                    {t("def_portfolio_title")}
                   </p>
                   <p className="text-[11px] mt-1 text-muted-ink">
-                    All listings presented directly by{" "}
-                    {agencyName || "accredited agency"}.
+                    {t("def_portfolio_text")}
                   </p>
                 </div>
               )}
@@ -251,26 +254,26 @@ export function DefaultHomeTemplate({
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 pb-2 border-b border-line">
           <div>
             <span className="text-xs font-bold uppercase tracking-[0.14em] text-brass block">
-              02 &mdash; Latest Verified Listings
+              {t("def_register_eyebrow")}
             </span>
             <h2 className="font-serif text-2xl sm:text-[32px] font-bold text-ink-green mt-1">
-              Curated Property Register
+              {t("def_register_title")}
             </h2>
           </div>
 
           <div className="flex items-center gap-2">
             <label className="text-xs font-bold uppercase tracking-wider text-muted-ink">
-              Sort By:
+              {t("def_sort_label")}
             </label>
             <select
               value={sortOrder}
               onChange={(e) => setSortOrder(e.target.value)}
               className="bg-card-white px-3 py-1.5 text-xs font-semibold text-ink border border-line focus:border-ink-green focus:outline-none"
             >
-              <option value="featured">Featured First</option>
-              <option value="price_asc">Price: Low to High</option>
-              <option value="price_desc">Price: High to Low</option>
-              <option value="newest">Latest Enrolled</option>
+              <option value="featured">{t("def_sort_featured")}</option>
+              <option value="price_asc">{t("def_sort_price_asc")}</option>
+              <option value="price_desc">{t("def_sort_price_desc")}</option>
+              <option value="newest">{t("def_sort_newest")}</option>
             </select>
           </div>
         </div>
@@ -293,7 +296,7 @@ export function DefaultHomeTemplate({
               strokeWidth={1.5}
             />
             <h3 className="font-serif text-lg font-bold text-ink-green">
-              No verified listings available yet
+              {t("def_register_empty")}
             </h3>
           </div>
         )}
@@ -329,14 +332,13 @@ export function DefaultHomeTemplate({
             <div className="lg:col-span-5 space-y-6 pt-2">
               <div>
                 <span className="text-xs font-bold uppercase tracking-[0.14em] text-brass block">
-                  03 &mdash; Technical Verification
+                  {t("def_floor_eyebrow")}
                 </span>
                 <h2 className="font-serif text-2xl sm:text-[32px] font-bold text-ink-green mt-1">
-                  Interactive floor plans and unit details
+                  {t("def_floor_title")}
                 </h2>
                 <p className="text-xs sm:text-sm text-body-muted mt-3 leading-relaxed">
-                  Scrutinize exact carpet dimensions, room orientation, and
-                  structural line plans before reserving a physical site visit.
+                  {t("def_floor_text")}
                 </p>
               </div>
 
@@ -344,18 +346,18 @@ export function DefaultHomeTemplate({
                 {[
                   {
                     step: "01",
-                    title: "Search & Filter",
-                    desc: "Filter by localities, carpet area thresholds, and verified RERA numbers.",
+                    title: t("def_step1_title"),
+                    desc: t("def_step1_desc"),
                   },
                   {
                     step: "02",
-                    title: "Inspect Blueprint",
-                    desc: "Review unit elevations, aspects, and layout diagrams on the interactive viewer.",
+                    title: t("def_step2_title"),
+                    desc: t("def_step2_desc"),
                   },
                   {
                     step: "03",
-                    title: "Enquire & Visit",
-                    desc: "Register a direct inspection request with accredited agency representatives.",
+                    title: t("def_step3_title"),
+                    desc: t("def_step3_desc"),
                   },
                 ].map((s) => (
                   <div
@@ -383,6 +385,8 @@ export function DefaultHomeTemplate({
       <SocialMediaShowcase
         items={videoItems}
         channelUrl={youtubeChannelUrl}
+        eyebrow={t("def_videos_eyebrow")}
+        heading={t("def_videos_heading")}
       />
 
       {/* Inquiry Modal */}

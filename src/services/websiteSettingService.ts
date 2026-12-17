@@ -7,6 +7,8 @@ import { User } from "@/models/User";
 import mongoose from "mongoose";
 import { DEFAULT_LEAD_POPUP, normalizeLeadPopup } from "@/lib/leadPopup";
 import { isProjectTemplateId } from "@/lib/projectTemplates";
+import { normalizeTemplateContent } from "@/lib/templateContent";
+import { DEFAULT_PAGE_LOADER, normalizePageLoader } from "@/lib/pageLoader";
 
 export async function getWebsiteSettingsByAdminId(adminId: string) {
   await connectToDatabase();
@@ -115,6 +117,8 @@ export async function getWebsiteSettingsByAdminId(adminId: string) {
     enable3dEffects: true,
     leadPopup: DEFAULT_LEAD_POPUP,
     projectTemplate: "classic",
+    templateContent: {},
+    pageLoader: DEFAULT_PAGE_LOADER,
   };
 
   return JSON.parse(JSON.stringify(defaultObj));
@@ -262,6 +266,8 @@ export async function upsertWebsiteSettings(
         enable3dEffects: normalizedEnable3dEffects,
         leadPopup: normalizedLeadPopup,
         projectTemplate: normalizedProjectTemplate,
+        templateContent: normalizeTemplateContent(payload.templateContent),
+        pageLoader: normalizePageLoader(payload.pageLoader),
       },
     },
     { new: true, upsert: true, setDefaultsOnInsert: true, strict: false },

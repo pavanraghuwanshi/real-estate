@@ -106,6 +106,30 @@ export function PublicHeader({
   const showTestimonials = navVis.testimonials !== false;
   const showContact = navVis.contact !== false;
 
+  // Clicking a link to the page that is already open does nothing in a
+  // client-side navigation, so visitors think the button is broken. Reload
+  // the page instead (plain left-clicks only; new-tab clicks are untouched).
+  const reloadIfCurrentPage = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+      return;
+    }
+    const target = new URL(e.currentTarget.href, window.location.href);
+    const sortedQuery = (search: string) => {
+      const params = new URLSearchParams(search);
+      params.sort();
+      return params.toString();
+    };
+    if (
+      target.origin === window.location.origin &&
+      target.pathname === window.location.pathname &&
+      sortedQuery(target.search) === sortedQuery(window.location.search)
+    ) {
+      e.preventDefault();
+      setMobileMenuOpen(false);
+      window.location.reload();
+    }
+  };
+
   const navLinkClass = (active: boolean) =>
     `px-3.5 py-2 rounded-full text-[13px] transition-colors whitespace-nowrap ${
       active
@@ -113,8 +137,9 @@ export function PublicHeader({
         : "text-slate-600 font-medium hover:text-slate-900 hover:bg-slate-100"
     }`;
 
-  const dropdownPanel =
-    "absolute top-full left-1/2 -translate-x-1/2 pt-3 z-50";
+  // Left-aligned with the trigger: motion's inline transform (y / rotateX)
+  // would override a Tailwind translate-x centering class.
+  const dropdownPanel = "absolute top-full left-0 pt-1.5 z-50";
   const dropdownInner =
     "w-56 rounded-[20px] bg-white/95 backdrop-blur-xl border border-slate-200/80 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.35)] p-2";
   const dropdownItem =
@@ -156,7 +181,7 @@ export function PublicHeader({
           >
             <div className={dropdownInner}>
               {items.map((item) => (
-                <Link key={item.href} href={item.href} className={dropdownItem}>
+                <Link key={item.href} href={item.href} onClick={reloadIfCurrentPage} className={dropdownItem}>
                   {item.label}
                 </Link>
               ))}
@@ -216,7 +241,7 @@ export function PublicHeader({
           {/* Desktop navigation */}
           <nav className="hidden lg:flex lg:justify-self-center items-center gap-0.5">
             {showHome && (
-              <Link href={homeHref} className={navLinkClass(isHomeActive)}>
+              <Link href={homeHref} onClick={reloadIfCurrentPage} className={navLinkClass(isHomeActive)}>
                 Home
               </Link>
             )}
@@ -232,22 +257,22 @@ export function PublicHeader({
                 { href: appendTenantQuery("/portal-listings?category=Commercial&transactionType=Lease", tenant), label: "Commercial lease" },
               ])}
             {showProperties && (
-              <Link href={appendTenantQuery("/portal-listings", tenant)} className={navLinkClass(isPropertiesActive)}>
+              <Link href={appendTenantQuery("/portal-listings", tenant)} onClick={reloadIfCurrentPage} className={navLinkClass(isPropertiesActive)}>
                 Properties
               </Link>
             )}
             {showProjects && (
-              <Link href={appendTenantQuery("/portal-projects", tenant)} className={navLinkClass(isProjectsActive)}>
+              <Link href={appendTenantQuery("/portal-projects", tenant)} onClick={reloadIfCurrentPage} className={navLinkClass(isProjectsActive)}>
                 Projects
               </Link>
             )}
             {showAbout && (
-              <Link href={appendTenantQuery("/portal-about", tenant)} className={navLinkClass(isAboutActive)}>
+              <Link href={appendTenantQuery("/portal-about", tenant)} onClick={reloadIfCurrentPage} className={navLinkClass(isAboutActive)}>
                 About
               </Link>
             )}
             {showTestimonials && (
-              <Link href={appendTenantQuery("/portal-testimonials", tenant)} className={navLinkClass(isTestimonialsActive)}>
+              <Link href={appendTenantQuery("/portal-testimonials", tenant)} onClick={reloadIfCurrentPage} className={navLinkClass(isTestimonialsActive)}>
                 Reviews
               </Link>
             )}
@@ -276,6 +301,7 @@ export function PublicHeader({
             {showContact ? (
               <Link
                 href={appendTenantQuery("/portal-contact", tenant)}
+                onClick={reloadIfCurrentPage}
                 className="site-shimmer relative inline-flex items-center gap-2 overflow-hidden rounded-full px-4 sm:pl-5 sm:pr-2 py-2 text-[13px] font-semibold text-white shadow-[0_12px_28px_-10px_rgba(15,23,42,0.6)] transition-transform hover:-translate-y-0.5"
                 style={{
                   background: isContactActive
@@ -339,7 +365,10 @@ export function PublicHeader({
                   <Link
                     key={l.label}
                     href={l.href}
-                    onClick={() => setMobileMenuOpen(false)}
+                    onClick={(e) => {
+                      reloadIfCurrentPage(e);
+                      setMobileMenuOpen(false);
+                    }}
                     className={`rounded-[16px] px-4 py-3 text-sm transition-colors ${
                       l.active
                         ? "bg-slate-900 text-white font-semibold"

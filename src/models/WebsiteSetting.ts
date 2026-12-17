@@ -140,6 +140,15 @@ export interface IWebsiteSettingDocument extends Document {
     subtitle?: string;
     benefits?: Array<{ label: string; icon: string }>;
   };
+  /** Per-line wording overrides for the home templates (see lib/templateContent). */
+  templateContent?: Record<string, string>;
+  /** Full-screen loader on custom domains (see lib/pageLoader). */
+  pageLoader?: {
+    style?: "signature" | "minimal" | "logo" | "midnight" | "none";
+    eyebrow?: string;
+    message?: string;
+    tagline?: string;
+  };
   seo?: IWebsiteSeoSettings;
   createdAt: Date;
   updatedAt: Date;
@@ -296,6 +305,17 @@ const WebsiteSettingSchema = new Schema<IWebsiteSettingDocument>(
         ],
         default: undefined,
       },
+    },
+    templateContent: { type: Schema.Types.Mixed, default: {} },
+    pageLoader: {
+      style: {
+        type: String,
+        enum: ["signature", "minimal", "logo", "midnight", "none"],
+        default: "signature",
+      },
+      eyebrow: { type: String, trim: true },
+      message: { type: String, trim: true },
+      tagline: { type: String, trim: true },
     },
     navbarVisibility: {
       home: { type: Boolean, default: true },

@@ -11,6 +11,16 @@ import {
   getWebsiteSettingsByAdminId,
   upsertWebsiteSettings,
 } from "@/services/websiteSettingService";
+import { normalizeTemplateContent } from "@/lib/templateContent";
+import { normalizePageLoader } from "@/lib/pageLoader";
+import { invalidateDomainCache } from "@/services/domainService";
+import { invalidatePageLoaderCache } from "@/services/pageLoaderService";
+
+/** Custom-domain pages read settings through in-memory caches; refresh them after a save. */
+function refreshPublicSiteCaches() {
+  invalidateDomainCache();
+  invalidatePageLoaderCache();
+}
 
 export const dynamic = "force-dynamic";
 
@@ -164,6 +174,7 @@ export async function PUT(request: NextRequest) {
         { new: true, upsert: true, setDefaultsOnInsert: true },
       ).lean();
     }
+    refreshPublicSiteCaches();
 
     return NextResponse.json({
       success: true,
@@ -233,6 +244,12 @@ export async function PATCH(request: NextRequest) {
     if (body?.seo && typeof body.seo === "object") {
       updateFields.seo = normalizeSeo(body.seo);
     }
+    if (body?.templateContent && typeof body.templateContent === "object") {
+      updateFields.templateContent = normalizeTemplateContent(body.templateContent);
+    }
+    if (body?.pageLoader && typeof body.pageLoader === "object") {
+      updateFields.pageLoader = normalizePageLoader(body.pageLoader);
+    }
 
     await connectToDatabase();
     const updated = await WebsiteSetting.findOneAndUpdate(
@@ -240,6 +257,7 @@ export async function PATCH(request: NextRequest) {
       { $set: updateFields },
       { new: true, upsert: true, setDefaultsOnInsert: true },
     ).lean();
+    refreshPublicSiteCaches();
 
     return NextResponse.json({
       success: true,
