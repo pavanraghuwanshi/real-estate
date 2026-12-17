@@ -11,6 +11,7 @@ import { softDeleteConflictResponse } from "@/lib/softDelete";
 import { recordAuditEvent } from "@/services/auditService";
 import { getSsrProjects } from "@/services/projectService";
 import { validateGoogleMapsEmbedInput } from "@/lib/propertyFormHelpers";
+import { normalizeProjectTemplateChoice } from "@/lib/projectTemplates";
 
 export const dynamic = "force-dynamic";
 
@@ -119,6 +120,7 @@ export async function POST(req: NextRequest) {
       media,
       isPublishedOnWebsite,
       featuredOnWebsite,
+      websiteTemplate,
       seo,
     } = body;
 
@@ -207,6 +209,7 @@ export async function POST(req: NextRequest) {
       soldUnits: 0,
       isPublishedOnWebsite: Boolean(isPublishedOnWebsite),
       featuredOnWebsite: Boolean(featuredOnWebsite),
+      websiteTemplate: normalizeProjectTemplateChoice(websiteTemplate),
       seo: seo || { slug: buildUrlSafeSlug(name) },
       createdById: new mongoose.Types.ObjectId(authContext.user._id),
     });

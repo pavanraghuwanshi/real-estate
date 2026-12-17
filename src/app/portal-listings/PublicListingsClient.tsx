@@ -5,12 +5,18 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { appendTenantQuery } from "@/lib/portalUtils";
 import {
+  ArrowUpDown,
+  BedDouble,
   Building,
+  ChevronLeft,
+  ChevronRight,
+  Home,
   Search,
   MapPin,
   SlidersHorizontal,
   RotateCcw,
 } from "lucide-react";
+import { GlassStat, PageHero, Reveal } from "@/components/portal/site-ui";
 import { SanitizedPublicProperty } from "@/services/publicPortalService";
 import { PropertyCard } from "@/components/property/PropertyCard";
 import { PropertyInquiryModal } from "@/components/property/PropertyInquiryModal";
@@ -125,269 +131,306 @@ export function PublicListingsClient({
     });
   };
 
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      {/* Header Banner */}
-      <div className="bg-ink-green text-paper p-8 sm:p-10 border-2 border-brass shadow-hard-brass">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div className="space-y-3">
-            <span className="text-xs uppercase font-bold tracking-[0.14em] text-brass block">
-              Verified Property Directory &bull; Buy, Rent &amp; Lease
-            </span>
-            <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-paper">
-              {agencyBranding
-                ? `${agencyBranding.agencyName} Properties`
-                : "All Verified Properties"}
-            </h1>
-            <p className="text-sm text-line/80 max-w-2xl leading-relaxed">
-              Explore residential homes, commercial spaces, and plots for sale,
-              rent, or lease. Filter by city, category, and configuration.
-            </p>
-          </div>
+  const tenantQ = { agency: activeAgencySlug, adminId: activeAdminId };
+  const selectCls =
+    "w-full bg-transparent text-sm font-semibold text-slate-900 focus:outline-none appearance-none cursor-pointer truncate";
+  const heroTitle =
+    transactionType === "Sale"
+      ? "Homes for sale"
+      : transactionType === "Rent"
+        ? "Homes for rent"
+        : transactionType === "Lease"
+          ? "Spaces for lease"
+          : "Find your perfect property";
+  const pageNumbers = Array.from(
+    { length: initialPagination.totalPages },
+    (_, i) => i + 1,
+  ).filter(
+    (n) =>
+      n === 1 ||
+      n === initialPagination.totalPages ||
+      Math.abs(n - initialPagination.page) <= 1,
+  );
 
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-brass text-paper border border-brass">
-              Properties Directory
-            </span>
-            <Link
-              href={appendTenantQuery("/portal-projects", {
-                agency: activeAgencySlug,
-                adminId: activeAdminId,
+  return (
+    <div className="pb-10">
+      <PageHero
+        compact
+        overlapBottom
+        crumbs={[
+          { label: "Home", href: appendTenantQuery("/portal-properties", tenantQ) },
+          { label: "Properties" },
+        ]}
+        eyebrow={agencyBranding?.agencyName ? `${agencyBranding.agencyName} listings` : "Verified listings"}
+        title={heroTitle}
+        subtitle="Explore residential homes, commercial spaces and plots — filter by city, type and budget."
+        aside={
+          <div className="flex flex-col items-end gap-3">
+            <GlassStat value={initialPagination.total} label="Properties available" />
+            {cityOptions.length > 0 && (
+              <GlassStat value={cityOptions.length} label="Cities & localities" />
+            )}
+          </div>
+        }
+      />
+
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Floating filter bar */}
+        <div className="relative z-20 -mt-12 sm:-mt-16 rounded-[28px] bg-white p-3 sm:p-4 shadow-[0_30px_70px_-30px_rgba(15,23,42,0.45)] border border-slate-200/70">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-1 pb-3">
+            <div className="flex flex-wrap gap-1.5">
+              {TRANSACTION_TABS.map((tab) => {
+                const isActive =
+                  transactionType.toLowerCase() === tab.value.toLowerCase();
+                return (
+                  <button
+                    key={tab.label}
+                    type="button"
+                    onClick={() => {
+                      setTransactionType(tab.value);
+                      applyFilters({ transactionType: tab.value, page: undefined });
+                    }}
+                    className={`rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
+                      isActive
+                        ? "bg-slate-900 text-white shadow-md"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
               })}
-              className="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-card-white text-ink-green border border-line hover:border-ink-green"
+            </div>
+            <Link
+              href={appendTenantQuery("/portal-projects", tenantQ)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:border-slate-900 transition-colors"
             >
-              Projects Register
+              <Building className="size-3.5" /> New projects
             </Link>
           </div>
-        </div>
-      </div>
 
-      {/* Filter Bar */}
-      <div className="bg-card-white border border-line p-5 space-y-4 shadow-xs">
-        {/* Transaction Type Tabs (All / Sale / Rent / Lease) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-line">
-          <div className="flex flex-wrap items-center gap-2">
-            {TRANSACTION_TABS.map((tab) => {
-              const isActive =
-                transactionType.toLowerCase() === tab.value.toLowerCase();
-              return (
-                <button
-                  key={tab.label}
-                  type="button"
-                  onClick={() => {
-                    setTransactionType(tab.value);
-                    applyFilters({ transactionType: tab.value, page: undefined });
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              applyFilters({ page: undefined });
+            }}
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr_auto] items-center gap-1 rounded-[22px] bg-slate-50 p-1.5"
+          >
+            <label className="flex items-center gap-3 rounded-[18px] px-3 py-2 hover:bg-white transition-colors">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-slate-700 shadow-sm">
+                <Search className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-medium text-slate-500">Keyword</span>
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Title, locality, landmark"
+                  className="w-full bg-transparent text-sm font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-medium focus:outline-none"
+                />
+              </span>
+            </label>
+
+            <label className="flex items-center gap-3 rounded-[18px] px-3 py-2 hover:bg-white transition-colors">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-slate-700 shadow-sm">
+                <MapPin className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-medium text-slate-500">City</span>
+                <select
+                  value={city}
+                  onChange={(e) => {
+                    setCity(e.target.value);
+                    applyFilters({ city: e.target.value, page: undefined });
                   }}
-                  className={`px-4 py-2 text-xs font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
-                    isActive
-                      ? "bg-ink-green text-paper border-ink-green"
-                      : "bg-paper text-ink-green border-line hover:border-ink-green"
-                  }`}
+                  className={selectCls}
                 >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
+                  <option value="">All cities</option>
+                  {cityOptions.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </span>
+            </label>
 
-          <div className="text-xs font-semibold text-muted-ink">
-            Showing {initialProperties.length} of {initialPagination.total}{" "}
-            properties
-          </div>
+            <label className="flex items-center gap-3 rounded-[18px] px-3 py-2 hover:bg-white transition-colors">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-slate-700 shadow-sm">
+                <Home className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-medium text-slate-500">Category</span>
+                <select
+                  value={category}
+                  onChange={(e) => {
+                    setCategory(e.target.value);
+                    applyFilters({ category: e.target.value, page: undefined });
+                  }}
+                  className={selectCls}
+                >
+                  <option value="">All types</option>
+                  <option value="Residential">Residential</option>
+                  <option value="Commercial">Commercial</option>
+                  <option value="Plot">Plot / Land</option>
+                </select>
+              </span>
+            </label>
+
+            <label className="flex items-center gap-3 rounded-[18px] px-3 py-2 hover:bg-white transition-colors">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-slate-700 shadow-sm">
+                <BedDouble className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-medium text-slate-500">Bedrooms</span>
+                <select
+                  value={bedrooms}
+                  onChange={(e) => {
+                    setBedrooms(e.target.value);
+                    applyFilters({ bedrooms: e.target.value, page: undefined });
+                  }}
+                  className={selectCls}
+                >
+                  <option value="">Any</option>
+                  <option value="1">1 BHK</option>
+                  <option value="2">2 BHK</option>
+                  <option value="3">3 BHK</option>
+                  <option value="4">4+ BHK</option>
+                </select>
+              </span>
+            </label>
+
+            <label className="flex items-center gap-3 rounded-[18px] px-3 py-2 hover:bg-white transition-colors">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-slate-700 shadow-sm">
+                <ArrowUpDown className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-medium text-slate-500">Sort by</span>
+                <select
+                  value={sort}
+                  onChange={(e) => {
+                    setSort(e.target.value);
+                    applyFilters({ sort: e.target.value, page: undefined });
+                  }}
+                  className={selectCls}
+                >
+                  <option value="featured">Featured</option>
+                  <option value="price_asc">Price: low to high</option>
+                  <option value="price_desc">Price: high to low</option>
+                  <option value="newest">Newest</option>
+                </select>
+              </span>
+            </label>
+
+            <div className="flex gap-1.5 sm:col-span-2 lg:col-span-1">
+              <button
+                type="submit"
+                className="flex-1 inline-flex items-center justify-center gap-2 rounded-[18px] bg-slate-950 px-6 py-3.5 text-sm font-semibold text-white hover:bg-ink-green transition-colors cursor-pointer"
+              >
+                <SlidersHorizontal className="size-4" />
+                Search
+              </button>
+              <button
+                type="button"
+                onClick={handleReset}
+                title="Reset filters"
+                aria-label="Reset filters"
+                className="grid w-12 place-items-center rounded-[18px] bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-400 transition-colors cursor-pointer"
+              >
+                <RotateCcw className="size-4" />
+              </button>
+            </div>
+          </form>
         </div>
 
-        {/* Search + City + Category + Bedrooms + Sort */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            applyFilters({ page: undefined });
-          }}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end"
-        >
-          <div className="lg:col-span-2">
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-muted-ink mb-1">
-              Search Keyword
-            </label>
-            <div className="relative">
-              <Search className="size-4 text-muted-ink absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Title, locality, landmark..."
-                className="w-full pl-9 pr-3 py-2 text-xs bg-paper border border-line focus:border-ink-green focus:outline-none"
-              />
-            </div>
-          </div>
+        <div className="mt-10 mb-6 flex items-center justify-between">
+          <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
+            {initialPagination.total} {initialPagination.total === 1 ? "property" : "properties"}
+          </h2>
+          <span className="text-sm text-slate-500">
+            Showing {initialProperties.length} on this page
+          </span>
+        </div>
 
-          <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-muted-ink mb-1">
-              Location / City
-            </label>
-            <div className="relative">
-              <MapPin className="size-3.5 text-brass absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <select
-                value={city}
-                onChange={(e) => {
-                  setCity(e.target.value);
-                  applyFilters({ city: e.target.value, page: undefined });
-                }}
-                className="w-full pl-8 pr-2 py-2 text-xs bg-paper border border-line focus:border-ink-green focus:outline-none"
-              >
-                <option value="">All Cities</option>
-                {cityOptions.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
+        {/* Results grid */}
+        {initialProperties.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {initialProperties.map((prop, idx) => (
+              <Reveal key={prop.id} delay={Math.min(idx, 6) * 0.05}>
+                <PropertyCard
+                  property={prop}
+                  agencySlug={activeAgencySlug}
+                  onEnquireClick={(p) => setInquiryProperty(p)}
+                />
+              </Reveal>
+            ))}
           </div>
-
-          <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-muted-ink mb-1">
-              Category
-            </label>
-            <select
-              value={category}
-              onChange={(e) => {
-                setCategory(e.target.value);
-                applyFilters({ category: e.target.value, page: undefined });
-              }}
-              className="w-full px-2.5 py-2 text-xs bg-paper border border-line focus:border-ink-green focus:outline-none"
-            >
-              <option value="">All Categories</option>
-              <option value="Residential">Residential</option>
-              <option value="Commercial">Commercial</option>
-              <option value="Plot">Plot / Land</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-muted-ink mb-1">
-              Bedrooms / Sort
-            </label>
-            <div className="grid grid-cols-2 gap-1.5">
-              <select
-                value={bedrooms}
-                onChange={(e) => {
-                  setBedrooms(e.target.value);
-                  applyFilters({ bedrooms: e.target.value, page: undefined });
-                }}
-                className="w-full px-2 py-2 text-xs bg-paper border border-line focus:border-ink-green focus:outline-none"
-              >
-                <option value="">BHK</option>
-                <option value="1">1 BHK</option>
-                <option value="2">2 BHK</option>
-                <option value="3">3 BHK</option>
-                <option value="4">4+ BHK</option>
-              </select>
-              <select
-                value={sort}
-                onChange={(e) => {
-                  setSort(e.target.value);
-                  applyFilters({ sort: e.target.value, page: undefined });
-                }}
-                className="w-full px-2 py-2 text-xs bg-paper border border-line focus:border-ink-green focus:outline-none"
-              >
-                <option value="featured">Featured</option>
-                <option value="price_asc">Price ↑</option>
-                <option value="price_desc">Price ↓</option>
-                <option value="newest">Newest</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="flex gap-2">
-            <button
-              type="submit"
-              className="flex-1 py-2 px-3 bg-brass hover:bg-brass-hover text-paper text-xs font-bold uppercase tracking-wider border border-brass transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <SlidersHorizontal className="size-3.5" />
-              <span>Filter</span>
-            </button>
+        ) : (
+          <div className="rounded-[32px] bg-white border border-dashed border-slate-300 p-12 text-center">
+            <span className="mx-auto grid size-16 place-items-center rounded-full bg-slate-100">
+              <Building className="size-7 text-slate-500" strokeWidth={1.5} />
+            </span>
+            <h3 className="mt-4 text-lg font-semibold text-slate-900">
+              No properties match your filters
+            </h3>
+            <p className="mt-1 text-sm text-slate-500">
+              Try a different city, type or transaction filter.
+            </p>
             <button
               type="button"
               onClick={handleReset}
-              title="Reset Filters"
-              className="py-2 px-2.5 bg-paper hover:bg-card-white text-ink-green border border-line hover:border-ink-green transition-colors cursor-pointer"
+              className="mt-5 inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-ink-green cursor-pointer"
             >
-              <RotateCcw className="size-3.5" />
+              <RotateCcw className="size-4" /> Reset all filters
             </button>
           </div>
-        </form>
+        )}
+
+        {/* Pagination */}
+        {initialPagination.totalPages > 1 && (
+          <nav className="mt-12 flex items-center justify-center gap-1.5" aria-label="Pagination">
+            <button
+              type="button"
+              disabled={initialPagination.page <= 1}
+              onClick={() => applyFilters({ page: String(initialPagination.page - 1) })}
+              className="grid size-11 place-items-center rounded-full bg-white border border-slate-200 text-slate-700 hover:border-slate-900 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+              aria-label="Previous page"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+            {pageNumbers.map((n, i) => (
+              <React.Fragment key={n}>
+                {i > 0 && n - pageNumbers[i - 1] > 1 && (
+                  <span className="px-1 text-slate-400">…</span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => applyFilters({ page: String(n) })}
+                  className={`grid size-11 place-items-center rounded-full text-sm font-semibold transition-colors cursor-pointer ${
+                    n === initialPagination.page
+                      ? "bg-slate-900 text-white"
+                      : "bg-white border border-slate-200 text-slate-700 hover:border-slate-900"
+                  }`}
+                  aria-current={n === initialPagination.page ? "page" : undefined}
+                >
+                  {n}
+                </button>
+              </React.Fragment>
+            ))}
+            <button
+              type="button"
+              disabled={!initialPagination.hasMore}
+              onClick={() => applyFilters({ page: String(initialPagination.page + 1) })}
+              className="grid size-11 place-items-center rounded-full bg-white border border-slate-200 text-slate-700 hover:border-slate-900 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+              aria-label="Next page"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          </nav>
+        )}
       </div>
 
-      {/* Results Grid */}
-      {initialProperties.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {initialProperties.map((prop) => (
-            <PropertyCard
-              key={prop.id}
-              property={prop}
-              agencySlug={activeAgencySlug}
-              onEnquireClick={(p) => setInquiryProperty(p)}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="p-12 text-center bg-card-white border-2 border-dashed border-line">
-          <Building
-            className="size-12 mx-auto text-brass mb-3"
-            strokeWidth={1.5}
-          />
-          <h3 className="font-serif text-lg font-bold text-ink-green">
-            No properties match your selected filters
-          </h3>
-          <p className="text-xs text-muted-ink mt-1">
-            Try changing the transaction type (Sale / Rent / Lease) or city
-            filter.
-          </p>
-          <button
-            type="button"
-            onClick={handleReset}
-            className="mt-4 px-4 py-2 bg-ink-green text-paper text-xs font-bold uppercase tracking-wider border border-ink-green cursor-pointer"
-          >
-            Reset All Filters
-          </button>
-        </div>
-      )}
-
-      {/* Pagination */}
-      {initialPagination.totalPages > 1 && (
-        <div className="pt-4 border-t border-line flex items-center justify-between text-xs text-muted-ink">
-          <span>
-            Page {initialPagination.page} of {initialPagination.totalPages}{" "}
-            &bull; Total {initialPagination.total} listings
-          </span>
-          <div className="flex gap-2">
-            {initialPagination.page > 1 && (
-              <button
-                type="button"
-                onClick={() =>
-                  applyFilters({ page: String(initialPagination.page - 1) })
-                }
-                className="px-3 py-1.5 bg-card-white border border-line hover:border-ink-green font-bold text-ink cursor-pointer"
-              >
-                Previous
-              </button>
-            )}
-            {initialPagination.hasMore && (
-              <button
-                type="button"
-                onClick={() =>
-                  applyFilters({ page: String(initialPagination.page + 1) })
-                }
-                className="px-3 py-1.5 bg-card-white border border-line hover:border-ink-green font-bold text-ink cursor-pointer"
-              >
-                Next
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Inquiry Modal */}
       <PropertyInquiryModal
         isOpen={Boolean(inquiryProperty)}
         onClose={() => setInquiryProperty(null)}

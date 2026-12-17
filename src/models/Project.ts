@@ -50,6 +50,8 @@ export interface IProjectDocument extends Document {
   soldUnits: number;
   isPublishedOnWebsite: boolean;
   featuredOnWebsite: boolean;
+  /** Public page design for this project; "inherit" = website default. */
+  websiteTemplate?: "inherit" | "classic" | "launchpad" | "metro" | "skyline" | "prestige";
   towers?: string[];
   seo?: {
     metaTitle?: string;
@@ -146,6 +148,11 @@ const ProjectSchema = new Schema<IProjectDocument>(
     soldUnits: { type: Number, default: 0 },
     isPublishedOnWebsite: { type: Boolean, default: false, index: true },
     featuredOnWebsite: { type: Boolean, default: false },
+    websiteTemplate: {
+      type: String,
+      enum: ["inherit", "classic", "launchpad", "metro", "skyline", "prestige"],
+      default: "inherit",
+    },
     towers: [{ type: String, trim: true }],
     seo: {
       metaTitle: { type: String },

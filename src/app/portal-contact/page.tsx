@@ -14,6 +14,7 @@ import {
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { PublicFooter } from "@/components/layout/PublicFooter";
 import { PortalContactClient } from "./PortalContactClient";
+import { SiteShell } from "@/components/portal/site-ui";
 
 export async function generateMetadata({
   searchParams,
@@ -87,27 +88,7 @@ export default async function PortalContactPage({
   });
 
   return (
-    <div
-      className="min-h-screen bg-paper text-ink flex flex-col justify-between"
-      style={
-        {
-          ...(agencyBranding?.settings?.theme?.primaryColor
-            ? {
-                "--ink-green": agencyBranding.settings.theme.primaryColor,
-              }
-            : {}),
-          ...(agencyBranding?.settings?.theme?.deepColor
-            ? { "--deep-green": agencyBranding.settings.theme.deepColor }
-            : {}),
-          ...(agencyBranding?.settings?.theme?.accentColor
-            ? { "--brass": agencyBranding.settings.theme.accentColor }
-            : {}),
-          ...(agencyBranding?.settings?.theme?.paperColor
-            ? { "--paper": agencyBranding.settings.theme.paperColor }
-            : {}),
-        } as React.CSSProperties
-      }
-    >
+    <SiteShell settings={agencyBranding?.settings}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
@@ -128,6 +109,6 @@ export default async function PortalContactPage({
         topLocations={topLocations}
         settings={agencyBranding?.settings}
       />
-    </div>
+    </SiteShell>
   );
 }

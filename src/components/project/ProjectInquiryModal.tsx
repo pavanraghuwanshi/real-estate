@@ -3,7 +3,21 @@
 import React, { useState } from "react";
 import Swal from "sweetalert2";
 import { AnimatePresence, motion } from "motion/react";
-import { X, ShieldCheck } from "lucide-react";
+import {
+  AtSign,
+  Loader2,
+  MessageSquare,
+  Phone,
+  Send,
+  ShieldCheck,
+  User,
+  X,
+} from "lucide-react";
+import {
+  FieldShell,
+  siteInputClass,
+  sitePrimaryButtonClass,
+} from "@/components/portal/site-ui";
 import { withDownloadQuery } from "@/lib/uploadWithProgress";
 
 interface ProjectInquiryModalProps {
@@ -112,116 +126,127 @@ export function ProjectInquiryModal({
   return (
     <AnimatePresence>
       {isOpen && project && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 sm:p-4" style={{ perspective: 1400 }}>
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#0b2d22]/80"
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm"
           />
 
+          {/* Panel flips in like a card */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.96 }}
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="relative z-10 w-full max-w-lg bg-card-white border-2 border-ink-green shadow-hard-brass p-6 sm:p-8"
+            initial={{ opacity: 0, rotateX: 18, y: 40, scale: 0.96 }}
+            animate={{ opacity: 1, rotateX: 0, y: 0, scale: 1 }}
+            exit={{ opacity: 0, rotateX: 12, y: 30, scale: 0.97 }}
+            transition={{ type: "spring", stiffness: 260, damping: 26 }}
+            style={{ transformOrigin: "bottom center" }}
+            className="relative z-10 w-full max-w-lg overflow-hidden rounded-[32px] bg-white shadow-[0_40px_100px_-30px_rgba(0,0,0,0.6)]"
+            role="dialog"
+            aria-modal="true"
           >
-            <div className="flex items-start justify-between pb-4 border-b border-line">
-              <div>
-                <span className="text-[10px] uppercase font-bold tracking-widest text-brass block">
-                  New Launch Inquiry &bull; Master Plan Desk
+            {/* Header band */}
+            <div
+              className="relative px-6 sm:px-7 pt-6 pb-5 text-white"
+              style={{
+                background:
+                  "radial-gradient(ellipse at 90% 0%, color-mix(in srgb, var(--brass) 55%, transparent), transparent 60%), linear-gradient(135deg, var(--deep-green), var(--ink-green))",
+              }}
+            >
+              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">
+                Enquire about
+              </span>
+              <h3 className="mt-1 pr-10 text-xl font-semibold tracking-tight line-clamp-2">
+                {project.name}
+              </h3>
+              <p className="mt-1.5 flex items-center gap-1.5 text-xs text-white/75">
+                <ShieldCheck className="size-3.5" strokeWidth={1.8} />
+                <span>
+                  {project.projectCode || "New project"}
+                  {project.location?.city ? ` · ${project.location.city}` : ""}
                 </span>
-                <h3 className="font-serif text-xl font-bold text-ink-green mt-1">
-                  {project.name}
-                </h3>
-                <p className="text-xs text-muted-ink flex items-center gap-1 mt-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-brass" strokeWidth={1.5} />
-                  <span>{project.projectCode ? `Code: ${project.projectCode} &bull; ` : ""}{project.location?.city || "Nagpur"}</span>
-                </p>
-              </div>
+              </p>
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1.5 text-muted-ink hover:text-ink border border-line hover:border-ink-green"
+                aria-label="Close"
+                className="absolute right-5 top-5 grid size-9 place-items-center rounded-full bg-white/15 hover:bg-white/30 transition-colors cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="size-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-              <div>
-                <label className="block text-[11px] uppercase tracking-wider font-bold text-ink mb-1">
-                  Full Name *
-                </label>
+            <form onSubmit={handleSubmit} className="space-y-3 p-6 sm:p-7">
+              <FieldShell label="Full name" icon={<User className="size-3.5" />} required>
                 <input
                   type="text"
                   required
+                  autoFocus
+                  autoComplete="name"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="e.g. Adv. Nitin Gadge"
-                  className="w-full bg-paper px-3 py-2 text-sm text-ink border-b-2 border-ink-green focus:border-brass focus:outline-none"
+                  placeholder="e.g. Rahul Sharma"
+                  className={siteInputClass}
                 />
-              </div>
+              </FieldShell>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[11px] uppercase tracking-wider font-bold text-ink mb-1">
-                    Mobile Number *
-                  </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <FieldShell label="Mobile" icon={<Phone className="size-3.5" />} required>
                   <input
                     type="tel"
                     required
+                    inputMode="tel"
+                    autoComplete="tel"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     placeholder="10-digit number"
-                    className="w-full bg-paper px-3 py-2 text-sm text-ink border-b-2 border-ink-green focus:border-brass focus:outline-none"
+                    className={siteInputClass}
                   />
-                </div>
-                <div>
-                  <label className="block text-[11px] uppercase tracking-wider font-bold text-ink mb-1">
-                    Email Address
-                  </label>
+                </FieldShell>
+                <FieldShell label="Email" icon={<AtSign className="size-3.5" />}>
                   <input
                     type="email"
+                    autoComplete="email"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="name@domain.com"
-                    className="w-full bg-paper px-3 py-2 text-sm text-ink border-b-2 border-ink-green focus:border-brass focus:outline-none"
+                    placeholder="you@example.com"
+                    className={siteInputClass}
                   />
-                </div>
+                </FieldShell>
               </div>
 
-              <div>
-                <label className="block text-[11px] uppercase tracking-wider font-bold text-ink mb-1">
-                  Specific Units or Phasing Questions
-                </label>
+              <FieldShell label="Message" icon={<MessageSquare className="size-3.5" />}>
                 <textarea
                   rows={3}
                   value={formData.message}
                   onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                  placeholder="Requesting inventory status, payment schedule, and bank approval status for Phase 1..."
-                  className="w-full bg-paper px-3 py-2 text-sm text-ink border-b-2 border-ink-green focus:border-brass focus:outline-none resize-none"
+                  placeholder="I'd like to know about available units, pricing and a site visit..."
+                  className={`${siteInputClass} resize-none`}
                 />
-              </div>
+              </FieldShell>
 
-              <div className="pt-2 flex items-center justify-end gap-3">
+              <div className="flex items-center gap-2 pt-2">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 text-xs font-bold uppercase tracking-wider text-muted-ink hover:text-ink border border-line"
+                  className="rounded-full border border-slate-200 px-5 py-3.5 text-sm font-semibold text-slate-600 hover:border-slate-400 hover:text-slate-900 transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
-                <button
+                <motion.button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2.5 bg-brass hover:bg-brass-hover text-paper text-xs font-bold uppercase tracking-wider border border-brass shadow-hard-green-sm disabled:opacity-50"
+                  whileTap={{ scale: 0.97 }}
+                  className={`${sitePrimaryButtonClass} flex-1`}
                 >
-                  {submitting ? "Transmitting..." : "Request Developer Dossier"}
-                </button>
+                  {submitting ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+                  {submitting ? "Sending..." : "Send enquiry"}
+                </motion.button>
               </div>
+              <p className="text-center text-[11px] text-slate-500">
+                Your details are shared only with the listing agent.
+              </p>
             </form>
           </motion.div>
         </div>

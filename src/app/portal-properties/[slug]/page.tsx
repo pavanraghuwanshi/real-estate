@@ -24,7 +24,16 @@ import {
   formatFloorOrdinal,
 } from "@/lib/portalUtils";
 import { shouldHideResidentialSpecsSection } from "@/lib/propertyFormHelpers";
-import { MapPin, ShieldCheck, Check, ArrowLeft, Building } from "lucide-react";
+import {
+  MapPin,
+  ShieldCheck,
+  Check,
+  ArrowLeft,
+  Building,
+  Phone,
+  MessageCircle,
+} from "lucide-react";
+import { Reveal, SiteShell } from "@/components/portal/site-ui";
 
 interface PublicPropertyDetailPageProps {
   params: Promise<{
@@ -189,7 +198,6 @@ export default async function PublicPropertyDetailPage({
   const showAmenitiesSection =
     !hideResidentialSpecs &&
     Boolean(property.amenities && property.amenities.length > 0);
-  const floorPlanSectionNumber = showAmenitiesSection ? "04" : "03";
 
   const proto =
     (headerList.get("x-forwarded-proto") || "").split(",")[0].trim() ||
@@ -206,26 +214,25 @@ export default async function PublicPropertyDetailPage({
     url: pageUrl,
   });
 
+  const officeNumber =
+    agencyBranding?.settings?.contact?.phone ||
+    property.agency?.phone ||
+    agencyBranding?.settings?.contact?.alternatePhone ||
+    undefined;
+  const whatsapp = String(
+    agencyBranding?.settings?.contact?.whatsappNumber || "",
+  ).replace(/[^\d]/g, "");
+  const unitRate =
+    property.areaDetails?.carpetArea && property.pricing.price
+      ? `₹ ${Math.round(property.pricing.price / property.areaDetails.carpetArea).toLocaleString("en-IN")} / ${property.areaDetails.areaUnit || "Sq. Ft."}`
+      : "";
+  const pretty = (v?: string) => (v || "").replace(/_/g, " ");
+  const sectionTitle = "text-xl sm:text-2xl font-semibold tracking-tight text-slate-900";
+  const sectionCard =
+    "rounded-[28px] bg-white border border-slate-200/70 p-6 sm:p-8";
+
   return (
-    <div
-      className="min-h-screen bg-paper text-ink flex flex-col justify-between"
-      style={
-        {
-          ...(agencyBranding?.settings?.theme?.primaryColor
-            ? { "--ink-green": agencyBranding.settings.theme.primaryColor }
-            : {}),
-          ...(agencyBranding?.settings?.theme?.deepColor
-            ? { "--deep-green": agencyBranding.settings.theme.deepColor }
-            : {}),
-          ...(agencyBranding?.settings?.theme?.accentColor
-            ? { "--brass": agencyBranding.settings.theme.accentColor }
-            : {}),
-          ...(agencyBranding?.settings?.theme?.paperColor
-            ? { "--paper": agencyBranding.settings.theme.paperColor }
-            : {}),
-        } as React.CSSProperties
-      }
-    >
+    <SiteShell settings={agencyBranding?.settings}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
@@ -238,96 +245,100 @@ export default async function PublicPropertyDetailPage({
         isCustomDomain={isCustomDomain}
       />
 
-      <main className="flex-1 py-8 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto space-y-8">
+      <main className="flex-1 px-3 sm:px-5 pt-6 pb-6">
+        <div className="mx-auto max-w-[1400px] space-y-8">
           {/* Breadcrumb row */}
-          <div className="flex items-center justify-between text-xs pb-3 border-b border-line text-muted-ink">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0 text-sm">
               <Link
                 href={backToListingsHref}
-                className="font-bold uppercase tracking-wider text-ink-green hover:text-brass flex items-center gap-1"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white border border-slate-200 px-4 py-2 font-semibold text-slate-900 hover:bg-slate-900 hover:text-white transition-colors"
               >
-                <ArrowLeft className="size-3.5" />
-                <span>Back to Listings</span>
+                <ArrowLeft className="size-4" />
+                Back
               </Link>
-              <span>/</span>
-              <span className="font-semibold text-ink truncate max-w-xs sm:max-w-md">
-                {property.title}
-              </span>
+              <span className="text-slate-400">/</span>
+              <span className="truncate text-slate-500 max-w-[50vw]">{property.title}</span>
             </div>
-
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-card-white border border-line text-muted-ink">
+              <span className="rounded-full bg-white border border-slate-200 px-3 py-1.5 text-[11px] font-semibold text-slate-600">
                 ID: {property.propertyId}
               </span>
-              <span className="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-ink-green text-paper border border-brass">
+              <span className="rounded-full bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white">
                 For {property.transactionType}
               </span>
             </div>
           </div>
 
-          {/* Main 2-column layout: Left details (8 cols) + Right sticky inquiry (4 cols) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Left 8 columns */}
-            <div className="lg:col-span-8 space-y-8">
-              {/* Header card with Fraunces title and large brass price */}
-              <div className="bg-card-white border-2 border-ink-green shadow-hard-brass p-6 sm:p-8">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                  <span className="text-xs font-bold uppercase tracking-[0.14em] text-brass">
-                    {property.propertyCategory} &bull; {property.propertyType}
+          {/* Title + price */}
+          <Reveal>
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <div className="max-w-3xl">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className="rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em]"
+                    style={{
+                      background: "color-mix(in srgb, var(--brass) 12%, transparent)",
+                      color: "var(--brass)",
+                    }}
+                  >
+                    {pretty(property.propertyCategory)} · {pretty(property.propertyType)}
                   </span>
-                  <span className="text-xs font-mono text-muted-ink flex items-center gap-1">
-                    <ShieldCheck className="size-3.5 text-brass" strokeWidth={1.5} />
-                    Verified Title
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">
+                    <ShieldCheck className="size-3.5" strokeWidth={1.8} />
+                    Verified listing
                   </span>
                 </div>
-
-                <h1 className="font-serif text-3xl sm:text-4xl font-bold text-ink-green tracking-tight">
+                <h1 className="mt-4 text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-slate-900 leading-[1.02]">
                   {property.title}
                 </h1>
-
-                <p className="mt-2 text-xs sm:text-sm text-muted-ink flex items-center gap-1.5">
-                  <MapPin className="size-4 text-brass shrink-0" strokeWidth={1.5} />
-                  <span>{property.location.city}</span>
+                <p className="mt-3 flex items-center gap-2 text-base text-slate-500">
+                  <MapPin className="size-4 shrink-0" strokeWidth={1.8} />
+                  <span>
+                    {[property.location.landmark, property.location.city, property.location.state]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </span>
                 </p>
-
-                <div className="mt-6 pt-6 border-t border-line flex flex-wrap items-baseline justify-between gap-4">
-                  <div>
-                    <span className="text-[10px] uppercase font-bold tracking-widest text-muted-ink block">
-                      Asking Consideration
-                    </span>
-                    <div className="font-serif text-3xl sm:text-4xl font-bold text-brass mt-1">
-                      {displayPrice}
-                    </div>
-                  </div>
-
-                  {property.areaDetails?.carpetArea && property.pricing.price && (
-                    <div className="text-right">
-                      <span className="text-[10px] uppercase font-bold tracking-widest text-muted-ink block">
-                        Unit Rate
-                      </span>
-                      <div className="font-mono text-xs sm:text-sm font-bold text-ink-green mt-1">
-                        ₹ {Math.round(property.pricing.price / property.areaDetails.carpetArea).toLocaleString("en-IN")} / {property.areaDetails.areaUnit || "Sq. Ft."}
-                      </div>
-                    </div>
-                  )}
-                </div>
               </div>
+              <div className="lg:text-right">
+                <div className="text-xs font-medium text-slate-500">
+                  {property.transactionType === "Rent" ? "Monthly rent" : "Asking price"}
+                </div>
+                <div className="text-4xl sm:text-5xl font-semibold tracking-tight text-slate-900">
+                  {displayPrice}
+                </div>
+                {(unitRate || property.pricing.isNegotiable) && (
+                  <div className="mt-1 flex flex-wrap lg:justify-end gap-2 text-xs text-slate-500">
+                    {unitRate && <span>{unitRate}</span>}
+                    {property.pricing.isNegotiable && (
+                      <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-700">
+                        Negotiable
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </Reveal>
 
-              {/* Gallery with interactive left/right slider, fullscreen preview & thumbnail strip */}
-              {uniqueImages.length > 0 && (
+          {/* Main layout */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-8 space-y-8 min-w-0">
+              {uniqueImages.length > 0 ? (
                 <GalleryImageSlider
                   images={uniqueImages}
                   title={property.title}
-                  badgeText="Featured View"
+                  badgeText={property.featuredProperty ? "Featured" : `For ${property.transactionType}`}
                 />
+              ) : (
+                <div className="grid aspect-[16/10] place-items-center rounded-[32px] bg-gradient-to-br from-slate-200 to-slate-100">
+                  <Building className="size-16 text-slate-400" strokeWidth={1.2} />
+                </div>
               )}
 
-              {/* Specs as a ruled grid (PropertyOverviewSpecs) */}
-              <div>
-                <span className="text-xs font-bold uppercase tracking-[0.14em] text-brass block mb-2">
-                  01 &mdash; Unit Specifications
-                </span>
+              <Reveal>
+                <h2 className={`${sectionTitle} mb-4`}>Property overview</h2>
                 <PropertyOverviewSpecs
                   carpetArea={property.areaDetails?.carpetArea}
                   areaUnit={property.areaDetails?.areaUnit}
@@ -352,24 +363,43 @@ export default async function PublicPropertyDetailPage({
                   totalFloors={property.residentialSpecs?.totalFloors}
                   propertyType={property.propertyType}
                   propertyCategory={property.propertyCategory}
-                  officeNumber={
-                    agencyBranding?.settings?.contact?.phone ||
-                    property.agency?.phone ||
-                    agencyBranding?.settings?.contact?.alternatePhone ||
-                    undefined
-                  }
+                  officeNumber={officeNumber}
                 />
-              </div>
+              </Reveal>
 
               {property.areaDetails?.areaDescription && (
-                <div className="bg-card-white border border-line p-6 space-y-2">
-                  <span className="text-xs font-bold uppercase tracking-[0.14em] text-brass block">
-                    Area Description
-                  </span>
-                  <p className="text-sm sm:text-base font-medium text-ink leading-relaxed whitespace-pre-wrap break-words">
-                    {property.areaDetails.areaDescription}
-                  </p>
-                </div>
+                <Reveal>
+                  <div className={sectionCard}>
+                    <h2 className={sectionTitle}>About this space</h2>
+                    <p className="mt-3 text-[15px] leading-relaxed text-slate-600 whitespace-pre-wrap break-words">
+                      {property.areaDetails.areaDescription}
+                    </p>
+                  </div>
+                </Reveal>
+              )}
+
+              {showAmenitiesSection && (
+                <Reveal>
+                  <div className={sectionCard}>
+                    <h2 className={sectionTitle}>Amenities</h2>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Facilities available in and around this property.
+                    </p>
+                    <div className="mt-5 flex flex-wrap gap-2">
+                      {property.amenities.map((amenity, idx) => (
+                        <span
+                          key={idx}
+                          className="inline-flex items-center gap-2 rounded-full bg-slate-50 border border-slate-200 py-1.5 pl-1.5 pr-4 text-sm font-medium text-slate-700"
+                        >
+                          <span className="grid size-6 place-items-center rounded-full bg-slate-900 text-white">
+                            <Check className="size-3.5" strokeWidth={2.4} />
+                          </span>
+                          {amenity}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </Reveal>
               )}
 
               {(() => {
@@ -381,7 +411,7 @@ export default async function PublicPropertyDetailPage({
                 return (
                   <SocialMediaShowcase
                     compactSingle={socialUrls.length === 1}
-                    heading="Property Walkthroughs &amp; Social Highlights"
+                    heading="Video walkthroughs"
                     items={socialUrls.map((url, idx) => ({
                       id: `${property.id}-social-${idx}`,
                       title: property.title,
@@ -394,33 +424,10 @@ export default async function PublicPropertyDetailPage({
                   />
                 );
               })()}
-
-              {/* Amenities as square outlined chips with check icon */}
-              {showAmenitiesSection && (
-                <div className="bg-card-white border border-line p-6 space-y-4">
-                  <span className="text-xs font-bold uppercase tracking-[0.14em] text-brass block">
-                    03 &mdash; Sanctioned Amenities
-                  </span>
-                  <h3 className="font-serif text-lg font-bold text-ink-green">
-                    Infrastructure &amp; Society Provisions
-                  </h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {property.amenities.map((amenity, idx) => (
-                      <div
-                        key={idx}
-                        className="p-2.5 bg-paper border border-line flex items-center gap-2 text-xs font-semibold text-ink"
-                      >
-                        <Check className="size-3.5 text-brass shrink-0" strokeWidth={2} />
-                        <span className="truncate">{amenity}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
 
-            {/* Right 4 columns: sticky inquiry card */}
-            <div className="lg:col-span-4 space-y-6">
+            {/* Sticky sidebar */}
+            <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
               <PropertyDetailInquiryForm
                 propertyId={property.id}
                 propertyTitle={property.title}
@@ -428,40 +435,65 @@ export default async function PublicPropertyDetailPage({
                 adminId={targetAdminId}
                 brochureUrl={property.media?.brochureUrl}
               />
-            </div>
+              {(officeNumber || whatsapp) && (
+                <div className="grid grid-cols-2 gap-2">
+                  {officeNumber && (
+                    <a
+                      href={`tel:${officeNumber.replace(/\s+/g, "")}`}
+                      className="inline-flex items-center justify-center gap-2 rounded-full bg-white border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-900 hover:border-slate-900 transition-colors"
+                    >
+                      <Phone className="size-4" /> Call
+                    </a>
+                  )}
+                  {whatsapp && (
+                    <a
+                      href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hi, I'm interested in ${property.title} (${property.propertyId})`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`inline-flex items-center justify-center gap-2 rounded-full bg-emerald-600 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-700 transition-colors ${officeNumber ? "" : "col-span-2"}`}
+                    >
+                      <MessageCircle className="size-4" /> WhatsApp
+                    </a>
+                  )}
+                </div>
+              )}
+            </aside>
           </div>
 
-          {/* Blueprint Divider */}
-          <div className="blueprint-divider my-10" />
-
-          {/* Interactive Floor Map Viewer full-width below */}
+          {/* Floor plans */}
           {resolvedFloorPlans.length > 0 && (
-            <div className="space-y-4">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-[0.14em] text-brass block">
-                  {floorPlanSectionNumber} &mdash; Architectural Floor Plans
-                </span>
-                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-ink-green mt-1">
-                  Blueprint Examination &amp; Spatial Inspection
-                </h2>
-              </div>
-
-              <InteractiveFloorMapViewer
-                floorPlans={resolvedFloorPlans}
-                defaultPropertyTitle={property.title}
-                propertyCategory={property.propertyCategory}
-                propertyType={property.propertyType}
-                carpetArea={property.areaDetails?.carpetArea}
-                areaUnit={property.areaDetails?.areaUnit}
-                bedrooms={property.residentialSpecs?.bedrooms}
-                bathrooms={property.residentialSpecs?.bathrooms}
-                furnishing={property.residentialSpecs?.furnishing}
-                facing={property.residentialSpecs?.facing}
-                city={property.location.city}
-                amenities={property.amenities}
-                propertyImages={property.media.images}
-              />
-            </div>
+            <Reveal>
+              <section className="pt-6 space-y-5">
+                <div>
+                  <span
+                    className="text-[11px] font-semibold uppercase tracking-[0.16em]"
+                    style={{ color: "var(--brass)" }}
+                  >
+                    Floor plans
+                  </span>
+                  <h2 className="mt-2 text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900">
+                    Explore the layout
+                  </h2>
+                </div>
+                <div>
+                  <InteractiveFloorMapViewer
+                    floorPlans={resolvedFloorPlans}
+                    defaultPropertyTitle={property.title}
+                    propertyCategory={property.propertyCategory}
+                    propertyType={property.propertyType}
+                    carpetArea={property.areaDetails?.carpetArea}
+                    areaUnit={property.areaDetails?.areaUnit}
+                    bedrooms={property.residentialSpecs?.bedrooms}
+                    bathrooms={property.residentialSpecs?.bathrooms}
+                    furnishing={property.residentialSpecs?.furnishing}
+                    facing={property.residentialSpecs?.facing}
+                    city={property.location.city}
+                    amenities={property.amenities}
+                    propertyImages={property.media.images}
+                  />
+                </div>
+              </section>
+            </Reveal>
           )}
         </div>
       </main>
@@ -473,6 +505,6 @@ export default async function PublicPropertyDetailPage({
         settings={agencyBranding?.settings}
         isCustomDomain={isCustomDomain}
       />
-    </div>
+    </SiteShell>
   );
 }

@@ -37,6 +37,7 @@ import { ProjectCard } from "@/components/project/ProjectCard";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { PublicFooter } from "@/components/layout/PublicFooter";
 import PublicPortalClient from "./portal-properties/PublicPortalClient";
+import { SiteShell } from "@/components/portal/site-ui";
 
 export const dynamic = "force-dynamic";
 
@@ -95,25 +96,7 @@ export default async function HomePage() {
     });
 
     return (
-      <div
-        className="min-h-screen bg-paper text-ink flex flex-col justify-between"
-        style={
-          {
-            ...(tenant.settings?.theme?.primaryColor
-              ? { "--ink-green": tenant.settings.theme.primaryColor }
-              : {}),
-            ...(tenant.settings?.theme?.deepColor
-              ? { "--deep-green": tenant.settings.theme.deepColor }
-              : {}),
-            ...(tenant.settings?.theme?.accentColor
-              ? { "--brass": tenant.settings.theme.accentColor }
-              : {}),
-            ...(tenant.settings?.theme?.paperColor
-              ? { "--paper": tenant.settings.theme.paperColor }
-              : {}),
-          } as React.CSSProperties
-        }
-      >
+      <SiteShell settings={tenant.settings}>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
@@ -144,7 +127,7 @@ export default async function HomePage() {
           settings={tenant.settings}
           isCustomDomain={true}
         />
-      </div>
+      </SiteShell>
     );
   }
 

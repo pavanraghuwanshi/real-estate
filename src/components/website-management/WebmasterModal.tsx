@@ -26,6 +26,8 @@ import {
   Eye,
   Quote,
   SlidersHorizontal,
+  Sparkles,
+  RotateCcw,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -35,6 +37,27 @@ import {
   getHeroCoverRatioOption,
   isHeroLightGlassMode,
 } from "@/lib/websiteHero";
+import { PROJECT_TEMPLATES, type ProjectTemplateId } from "@/lib/projectTemplates";
+import {
+  ProjectDesignPreviewModal,
+  ProjectTemplateThumb,
+} from "@/components/website-management/ProjectDesignPreviewModal";
+import {
+  DEFAULT_LEAD_POPUP,
+  LEAD_POPUP_ICONS,
+  LEAD_POPUP_MAX_BENEFITS,
+} from "@/lib/leadPopup";
+
+const LEAD_POPUP_ICON_LABELS: Record<string, string> = {
+  calendar: "Calendar",
+  badge: "Badge / tick",
+  phone: "Phone",
+  home: "Home",
+  key: "Key",
+  shield: "Shield",
+  wallet: "Wallet / price",
+  star: "Star",
+};
 
 interface WebmasterModalProps {
   isOpen: boolean;
@@ -138,11 +161,35 @@ export function WebmasterModal({
     | "footer"
     | "news"
     | "seo"
+    | "popup"
   >("templates");
 
   const [formData, setFormData] = useState<any>(() =>
     withPreloadedTestimonials(initialSettings),
   );
+  const [projectPreview, setProjectPreview] = useState<{
+    url: string | null;
+    name?: string;
+    template: ProjectTemplateId;
+  } | null>(null);
+
+  // Live preview of a project page design inside the CRM (uses the first published project)
+  const openProjectDesignPreview = async (template: ProjectTemplateId) => {
+    try {
+      const res = await fetch(`/api/public/projects?agency=${encodeURIComponent(agencySlug)}&limit=1`);
+      const json = await res.json();
+      const first = Array.isArray(json?.data) ? json.data[0] : null;
+      setProjectPreview({
+        url: first
+          ? `/portal-projects/${first.slug || first.id}?agency=${encodeURIComponent(agencySlug)}`
+          : null,
+        name: first?.name,
+        template,
+      });
+    } catch {
+      toast.error("Could not open the preview.");
+    }
+  };
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -157,7 +204,7 @@ export function WebmasterModal({
   const [geoResults, setGeoResults] = useState<any[]>([]);
   const [geoError, setGeoError] = useState("");
   const [previewTemplateModal, setPreviewTemplateModal] = useState<
-    "template1" | "default" | null
+    "template1" | "template2" | "default" | null
   >(null);
 
   const MAPTILER_KEY = "CWVeoDxzhkO07kO693u0";
@@ -492,6 +539,7 @@ export function WebmasterModal({
             { id: "footer", label: "Footer Section", Icon: Layout },
             { id: "news", label: "News (60s)", Icon: Newspaper },
             { id: "seo", label: "SEO & Metadata", Icon: Search },
+            { id: "popup", label: "Suggestion Pop-up", Icon: Sparkles },
           ].map(({ id, label, Icon }) => {
             const isActive = activeTab === id;
             return (
@@ -1982,6 +2030,214 @@ export function WebmasterModal({
             </div>
           )}
 
+          {/* Property suggestion pop-up */}
+          {activeTab === "popup" && (() => {
+            const lp: any = { ...DEFAULT_LEAD_POPUP, ...(formData.leadPopup || {}) };
+            const benefits: Array<{ label: string; icon: string }> = Array.isArray(lp.benefits)
+              ? lp.benefits
+              : DEFAULT_LEAD_POPUP.benefits;
+            const setLp = (patch: Record<string, unknown>) =>
+              setFormData((prev: any) => ({
+                ...prev,
+                leadPopup: { ...DEFAULT_LEAD_POPUP, ...(prev.leadPopup || {}), ...patch },
+              }));
+            const setBenefit = (index: number, patch: Record<string, string>) =>
+              setLp({ benefits: benefits.map((b, i) => (i === index ? { ...b, ...patch } : b)) });
+            const inputCls =
+              "w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500";
+
+            return (
+              <div className="space-y-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">Property Suggestion Pop-up</h3>
+                    <p className="text-xs text-slate-500">
+                      A card that slides in after a visitor stays on a page and recommends one of
+                      your properties: the best match for their filters, a similar listing on a
+                      property page, or a random listing. Clicking it opens that property.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setLp({ ...DEFAULT_LEAD_POPUP, enabled: lp.enabled !== false })}
+                    className="shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
+                  >
+                    <RotateCcw className="size-3.5" /> Reset texts
+                  </button>
+                </div>
+
+                <label className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-white px-4 py-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={lp.enabled !== false}
+                    onChange={(e) => setLp({ enabled: e.target.checked })}
+                    className="mt-0.5 size-4 accent-emerald-600 cursor-pointer"
+                  />
+                  <span>
+                    <span className="block text-xs font-bold text-emerald-900">
+                      Show the property suggestion pop-up on my website
+                    </span>
+                    <span className="block text-[11px] text-emerald-700/80 leading-snug mt-0.5">
+                      Appears once per page per visit and never while the visitor is typing.
+                    </span>
+                  </span>
+                </label>
+
+                <div className={`space-y-5 ${lp.enabled === false ? "opacity-50 pointer-events-none" : ""}`}>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <span className="block text-xs font-semibold text-slate-700 mb-1.5">
+                        Slide in from
+                      </span>
+                      <div className="grid grid-cols-2 gap-2">
+                        {(["left", "right"] as const).map((side) => {
+                          const active = (lp.position === "left" ? "left" : "right") === side;
+                          return (
+                            <button
+                              key={side}
+                              type="button"
+                              onClick={() => setLp({ position: side })}
+                              className={`rounded-xl border p-2 text-left transition ${
+                                active
+                                  ? "border-blue-500 bg-blue-50 ring-2 ring-blue-500/20"
+                                  : "border-slate-200 hover:border-slate-300"
+                              }`}
+                            >
+                              <div className={`flex h-12 rounded-md bg-slate-100 p-1.5 ${side === "left" ? "justify-start" : "justify-end"}`}>
+                                <div className={`h-full w-1/3 rounded ${active ? "bg-blue-500" : "bg-slate-300"}`} />
+                              </div>
+                              <span className="mt-1.5 block text-[11px] font-semibold capitalize text-slate-700">
+                                {side} side
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                        Show after (seconds on a page)
+                      </label>
+                      <input
+                        type="number"
+                        min={3}
+                        max={120}
+                        value={lp.delaySeconds ?? 10}
+                        onChange={(e) => setLp({ delaySeconds: e.target.value === "" ? "" : Number(e.target.value) })}
+                        className={inputCls}
+                      />
+                      <p className="mt-1 text-[11px] text-slate-400">Between 3 and 120 seconds. Default 10.</p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Badge text</label>
+                      <input
+                        type="text"
+                        maxLength={30}
+                        value={lp.badgeText ?? ""}
+                        onChange={(e) => setLp({ badgeText: e.target.value })}
+                        placeholder="e.g. It's the right time"
+                        className={inputCls}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Headline</label>
+                      <input
+                        type="text"
+                        maxLength={40}
+                        value={lp.headline ?? ""}
+                        onChange={(e) => setLp({ headline: e.target.value })}
+                        placeholder="e.g. Your dream home is"
+                        className={inputCls}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Highlighted words <span className="font-normal text-slate-400">(shown in gold)</span>
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={30}
+                        value={lp.highlightText ?? ""}
+                        onChange={(e) => setLp({ highlightText: e.target.value })}
+                        placeholder="e.g. one visit away."
+                        className={inputCls}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Short message</label>
+                      <input
+                        type="text"
+                        maxLength={120}
+                        value={lp.subtitle ?? ""}
+                        onChange={(e) => setLp({ subtitle: e.target.value })}
+                        placeholder="e.g. Good properties don't wait."
+                        className={inputCls}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="block text-xs font-semibold text-slate-700">
+                        Benefits <span className="font-normal text-slate-400">(up to {LEAD_POPUP_MAX_BENEFITS}, leave empty to hide)</span>
+                      </span>
+                      {benefits.length < LEAD_POPUP_MAX_BENEFITS && (
+                        <button
+                          type="button"
+                          onClick={() => setLp({ benefits: [...benefits, { label: "", icon: "star" }] })}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:text-blue-700"
+                        >
+                          <Plus className="size-3.5" /> Add benefit
+                        </button>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      {benefits.length === 0 && (
+                        <p className="rounded-lg border border-dashed border-slate-300 px-3 py-3 text-center text-[11px] text-slate-400">
+                          No benefits. The pop-up will show only the headline and the property.
+                        </p>
+                      )}
+                      {benefits.map((b, i) => (
+                        <div key={i} className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            maxLength={28}
+                            value={b.label}
+                            onChange={(e) => setBenefit(i, { label: e.target.value })}
+                            placeholder="e.g. Free site visit"
+                            className={inputCls}
+                          />
+                          <select
+                            value={b.icon}
+                            onChange={(e) => setBenefit(i, { icon: e.target.value })}
+                            className="w-36 shrink-0 px-2 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                          >
+                            {LEAD_POPUP_ICONS.map((icon) => (
+                              <option key={icon} value={icon}>
+                                {LEAD_POPUP_ICON_LABELS[icon] || icon}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() => setLp({ benefits: benefits.filter((_, j) => j !== i) })}
+                            aria-label="Remove benefit"
+                            className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Trash2 className="size-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* 7. Footer Tab */}
           {activeTab === "footer" && (
             <div className="space-y-4">
@@ -2819,7 +3075,32 @@ export function WebmasterModal({
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <label className="flex items-start gap-3 rounded-xl border border-violet-200 bg-gradient-to-r from-violet-50 to-white px-4 py-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={formData.enable3dEffects !== false}
+                  onChange={(e) =>
+                    setFormData((prev: any) => ({
+                      ...prev,
+                      enable3dEffects: e.target.checked,
+                    }))
+                  }
+                  className="mt-0.5 size-4 accent-violet-600 cursor-pointer"
+                />
+                <span>
+                  <span className="block text-xs font-bold text-violet-900">
+                    Enable 3D interactive effects across the whole website
+                  </span>
+                  <span className="block text-[11px] text-violet-700/80 leading-snug mt-0.5">
+                    Depth-parallax banners, 3D tilt cards, flip-in sections and a rotating 3D
+                    building on every public page (home, listings, property &amp; project
+                    details, about, contact, testimonials). Automatically turned off for
+                    visitors who prefer reduced motion.
+                  </span>
+                </span>
+              </label>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {[
                   {
                     id: "default" as const,
@@ -2843,6 +3124,18 @@ export function WebmasterModal({
                       "New Projects + Listed Properties (5-column single row)",
                       "Top 5 City Filter Pills & See More buttons",
                       "Property & New Projects Video Showcase + News in 60s",
+                    ],
+                  },
+                  {
+                    id: "template2" as const,
+                    badge: "Template Design 2 · New",
+                    title: "Signature Showcase (3D Ready)",
+                    description:
+                      "Premium image-led layout with a rounded full-bleed hero, floating pill search bar, tilt listing cards, bento project grid, about & client stories and a contact CTA band.",
+                    highlights: [
+                      "Full-bleed hero + floating pill search & stats",
+                      "Listing cards + bento New Projects grid with city pills",
+                      "About, journey cards, testimonials, videos, news & CTA",
                     ],
                   },
                 ].map((tpl) => {
@@ -2903,7 +3196,40 @@ export function WebmasterModal({
                             />
                           </div>
 
-                          {tpl.id === "template1" ? (
+                          {tpl.id === "template2" ? (
+                            <div className="space-y-1.5">
+                              <div
+                                className="relative h-12 rounded-[10px] overflow-hidden"
+                                style={{
+                                  background: `linear-gradient(135deg, ${primaryColor}, ${accentColor})`,
+                                }}
+                              >
+                                <span className="absolute left-2 top-2 w-14 h-1.5 rounded-full bg-white/90" />
+                                <span className="absolute left-2 top-5 w-9 h-1.5 rounded-full bg-white/60" />
+                                <span className="absolute left-2 right-2 bottom-1.5 h-3 rounded-full bg-white shadow-sm" />
+                              </div>
+                              <div className="grid grid-cols-3 gap-1">
+                                {[1, 2, 3].map((n) => (
+                                  <div
+                                    key={n}
+                                    className="h-6 rounded-[6px] bg-white border border-slate-200"
+                                  />
+                                ))}
+                              </div>
+                              <div className="grid grid-cols-4 grid-rows-2 gap-1 h-8">
+                                <div
+                                  className="col-span-2 row-span-2 rounded-[6px]"
+                                  style={{ backgroundColor: primaryColor }}
+                                />
+                                {[1, 2, 3, 4].map((n) => (
+                                  <div
+                                    key={n}
+                                    className="rounded-[4px] bg-slate-300"
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          ) : tpl.id === "template1" ? (
                             <div className="space-y-1.5">
                               <div className="flex justify-center gap-1">
                                 {[1, 2, 3, 4].map((n) => (
@@ -3012,6 +3338,58 @@ export function WebmasterModal({
                   );
                 })}
               </div>
+
+              {/* Project page design */}
+              <div className="mt-8 border-t border-slate-200 pt-6">
+                <h3 className="text-sm font-bold text-slate-900">Project Page Design</h3>
+                <p className="text-xs text-slate-500">
+                  Default design for every project detail page on your website. You can still give a
+                  single project its own design from <b>Projects → Edit → Website page design</b>.
+                </p>
+                <div className="mt-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                  {PROJECT_TEMPLATES.map((tpl) => {
+                    const selected = (formData.projectTemplate || "classic") === tpl.id;
+                    return (
+                      <div
+                        key={tpl.id}
+                        onClick={() =>
+                          setFormData((prev: any) => ({ ...prev, projectTemplate: tpl.id }))
+                        }
+                        className={`cursor-pointer rounded-xl border-2 p-3 transition ${
+                          selected
+                            ? "border-blue-600 bg-blue-50/40 ring-2 ring-blue-500/20"
+                            : "border-slate-200 hover:border-slate-300"
+                        }`}
+                      >
+                        <ProjectTemplateThumb id={tpl.id} className="h-28" />
+                        <div className="mt-3 flex items-center justify-between gap-2">
+                          <h4 className="text-xs font-bold text-slate-900">{tpl.name}</h4>
+                          {selected && (
+                            <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                              Default
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[10px] font-semibold uppercase tracking-wide text-blue-700">
+                          {tpl.tagline}
+                        </div>
+                        <p className="mt-1 text-[11px] leading-snug text-slate-500">{tpl.description}</p>
+                        <button
+                          type="button"
+                          onClick={async (e) => {
+                            e.stopPropagation();
+                            await openProjectDesignPreview(tpl.id);
+                          }}
+                          className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-700 bg-white border border-slate-300 hover:border-blue-500 hover:text-blue-700 rounded-lg transition cursor-pointer"
+                        >
+                          <Eye className="size-3.5" />
+                          <span>Live preview</span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           )}
         </div>
@@ -3052,6 +3430,21 @@ export function WebmasterModal({
         </div>
       </div>
 
+      {projectPreview && (
+      <ProjectDesignPreviewModal
+        key={`${projectPreview.url}-${projectPreview.template}`}
+        open
+        onClose={() => setProjectPreview(null)}
+        projectUrl={projectPreview.url}
+        projectName={projectPreview.name}
+        initialTemplate={projectPreview.template}
+        selected={formData.projectTemplate || "classic"}
+        onSelect={(id) =>
+          setFormData((prev: any) => ({ ...prev, projectTemplate: id === "inherit" ? "classic" : id }))
+        }
+      />
+      )}
+
       {/* Live Template Preview Demo Modal */}
       {previewTemplateModal && (
         <div className="fixed inset-0 z-[70] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
@@ -3062,9 +3455,11 @@ export function WebmasterModal({
                 <div>
                   <h4 className="text-sm font-bold text-slate-900">
                     Live Preview Demo &mdash;{" "}
-                    {previewTemplateModal === "template1"
-                      ? "Template Design 1 (Modern Showcase)"
-                      : "Default Template (Classic Editorial)"}
+                    {previewTemplateModal === "template2"
+                      ? "Template Design 2 (Signature Showcase)"
+                      : previewTemplateModal === "template1"
+                        ? "Template Design 1 (Modern Showcase)"
+                        : "Default Template (Classic Editorial)"}
                   </h4>
                   <p className="text-[11px] text-slate-500">
                     Interactive live preview using your agency&apos;s real listings, projects, and branding.
@@ -3080,7 +3475,7 @@ export function WebmasterModal({
                       : adminId
                         ? `adminId=${encodeURIComponent(adminId)}&`
                         : ""
-                  }previewTemplate=${previewTemplateModal}`}
+                  }previewTemplate=${previewTemplateModal}&preview3d=${formData.enable3dEffects !== false ? "1" : "0"}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 transition"
@@ -3121,7 +3516,7 @@ export function WebmasterModal({
                     : adminId
                       ? `adminId=${encodeURIComponent(adminId)}&`
                       : ""
-                }previewTemplate=${previewTemplateModal}`}
+                }previewTemplate=${previewTemplateModal}&preview3d=${formData.enable3dEffects !== false ? "1" : "0"}`}
                 title="Template Preview Demo"
                 className="w-full h-full border-0"
               />

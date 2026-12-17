@@ -9,6 +9,7 @@ import { jsonResponse, errorResponse } from "@/lib/apiResponse";
 import { recordAuditEvent } from "@/services/auditService";
 import { getProjectStructureTree, recalculateProjectCounters } from "@/services/projectService";
 import { validateGoogleMapsEmbedInput } from "@/lib/propertyFormHelpers";
+import { normalizeProjectTemplateChoice } from "@/lib/projectTemplates";
 
 export const dynamic = "force-dynamic";
 
@@ -148,6 +149,9 @@ export async function PATCH(
     if (typeof body.aboutUs === "string") updateFields.aboutUs = body.aboutUs.trim();
     if (body.isPublishedOnWebsite !== undefined) updateFields.isPublishedOnWebsite = body.isPublishedOnWebsite;
     if (body.featuredOnWebsite !== undefined) updateFields.featuredOnWebsite = body.featuredOnWebsite;
+    if (body.websiteTemplate !== undefined) {
+      updateFields.websiteTemplate = normalizeProjectTemplateChoice(body.websiteTemplate);
+    }
     if (body.location) {
       const embedInput =
         body.location.googleMapsEmbedUrl !== undefined

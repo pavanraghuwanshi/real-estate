@@ -4,10 +4,11 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
+  ArrowUpRight,
+  Layers,
   MapPin,
-  Check,
-  Eye,
   Mail,
+  Maximize2,
   ShieldCheck,
   Phone,
   Building2,
@@ -15,7 +16,7 @@ import {
 import { SanitizedPublicProject } from "@/services/publicPortalService";
 import { appendTenantQuery, formatPrice, resolvePortalTenant } from "@/lib/portalUtils";
 import { isPlatformHost } from "@/lib/domains/normalize";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 
 interface ProjectCardProps {
   project: SanitizedPublicProject;
@@ -30,7 +31,6 @@ export function ProjectCard({
   isCustomDomain,
   onEnquireClick,
 }: ProjectCardProps) {
-  const shouldReduceMotion = useReducedMotion();
   const [onCustomDomain, setOnCustomDomain] = React.useState(
     Boolean(isCustomDomain),
   );
@@ -55,177 +55,148 @@ export function ProjectCard({
     tenant,
   );
 
-  const priceDisplay = "Price on Request";
+  const priceDisplay =
+    project.pricingMode === "per_sqft" && project.pricePerUnitArea
+      ? `₹ ${project.pricePerUnitArea.toLocaleString("en-IN")} / sq.ft`
+      : project.price
+        ? `From ${formatPrice(project.price)}`
+        : "Price on request";
+  const pretty = (v?: string) => (v || "").replace(/_/g, " ");
 
   return (
-    <motion.article
-      whileHover={shouldReduceMotion ? {} : { y: -4 }}
-      transition={{ duration: 0.18, ease: "easeOut" }}
-      className="group relative bg-card-white border border-line hover:border-ink-green hover:shadow-hard-green transition-shadow flex flex-col justify-between"
-    >
-      {/* 170px Image Area */}
-      <div className="relative h-[170px] w-full overflow-hidden bg-paper border-b border-line">
-        <Link href={projectUrl} className="block w-full h-full">
+    <div className="h-full">
+      <motion.article
+        className="group relative h-full flex flex-col overflow-hidden rounded-[28px] bg-white border border-slate-200/70"
+      >
+        {/* Image with overlay title */}
+        <Link
+          href={projectUrl}
+          className="relative m-2 block aspect-[4/3] overflow-hidden rounded-[22px] bg-deep-green"
+        >
           {project.media?.coverImage ? (
-            <div className="relative w-full h-full overflow-hidden">
-              <motion.div
-                whileHover={shouldReduceMotion ? {} : { scale: 1.04 }}
-                transition={{ duration: 0.25, ease: "easeOut" }}
-                className="w-full h-full"
-              >
-                <Image
-                  src={project.media.coverImage}
-                  alt={project.name}
-                  fill
-                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                  className="object-cover"
-                  unoptimized
-                />
-              </motion.div>
-            </div>
+            <Image
+              src={project.media.coverImage}
+              alt={project.name}
+              fill
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+              className="object-cover"
+              unoptimized
+            />
           ) : (
-            <div className="w-full h-full bg-[#14503d]/10 flex flex-col items-center justify-center p-4 text-center">
-              <svg width="60" height="60" viewBox="0 0 64 64" fill="none" className="text-ink-green opacity-70">
-                <rect x="8" y="24" width="20" height="34" fill="#0e3b2e" />
-                <rect x="24" y="14" width="20" height="44" fill="#14503d" />
-                <rect x="40" y="8" width="16" height="50" fill="#0b2d22" />
-                <circle cx="50" cy="4" r="3" fill="#b5822c" />
-              </svg>
-              <span className="text-[10px] font-bold text-ink-green uppercase tracking-wider mt-1">
-                Master Plan Development
-              </span>
+            <div className="grid h-full w-full place-items-center">
+              <Building2 className="size-14 text-white/30" strokeWidth={1.2} />
             </div>
           )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+
+          <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+            <span className="rounded-full bg-white/90 backdrop-blur px-3 py-1 text-[11px] font-semibold capitalize text-slate-900">
+              {pretty(project.constructionStatus) || "New launch"}
+            </span>
+            {project.reraNumber && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/90 px-2.5 py-1 text-[10px] font-semibold text-white">
+                <ShieldCheck className="size-3" /> RERA
+              </span>
+            )}
+          </div>
+          <span className="absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-white/15 backdrop-blur-md border border-white/30 text-white transition-transform group-hover:rotate-45">
+            <ArrowUpRight className="size-4" />
+          </span>
+
+          <div className="absolute inset-x-0 bottom-0 p-4 text-white">
+            {project.developerName && (
+              <div className="text-[10px] font-medium uppercase tracking-[0.14em] text-white/70">
+                {project.developerName}
+              </div>
+            )}
+            <h3 className="text-lg font-semibold leading-snug line-clamp-1">{project.name}</h3>
+            <p className="mt-0.5 flex items-center gap-1 text-xs text-white/80 line-clamp-1">
+              <MapPin className="size-3.5 shrink-0" strokeWidth={1.8} />
+              {[project.location?.landmark, project.location?.city].filter(Boolean).join(", ")}
+            </p>
+          </div>
         </Link>
 
-        {/* Top-left ribbon */}
-        <div className="absolute top-2 left-2 z-10">
-          <span className="px-2.5 py-0.5 bg-ink-green text-paper text-[10px] font-bold uppercase tracking-wider border border-brass">
-            {project.projectType || "Residential"}
-          </span>
-        </div>
+        {/* Body */}
+        <div className="flex flex-1 flex-col px-5 pb-5 pt-3">
+          <div className="flex flex-wrap gap-2 text-xs">
+            {project.projectType && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 font-medium capitalize text-slate-600">
+                <Building2 className="size-3.5" /> {pretty(project.projectType)}
+              </span>
+            )}
+            {project.totalUnits ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 font-medium text-slate-600">
+                <Layers className="size-3.5" /> {project.totalUnits} units
+              </span>
+            ) : null}
+            {project.carpetArea ? (
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 font-medium text-slate-600"
+                title={project.areaDescription || undefined}
+              >
+                <Maximize2 className="size-3.5" /> {project.carpetArea.toLocaleString("en-IN")} sq.ft
+              </span>
+            ) : null}
+          </div>
 
-        {/* Top-right Status stamp */}
-        <div className="absolute top-2 right-2 z-10 flex items-center gap-1">
-          <span className="px-2.5 py-1 bg-white/95 text-slate-900 text-[10px] font-bold uppercase tracking-wider border border-slate-300 shadow-xs flex items-center gap-1 backdrop-blur-xs">
-            <Check className="size-3 text-emerald-600 stroke-[3]" />
-            {project.constructionStatus || "New Launch"}
-          </span>
-        </div>
-      </div>
+          {(project.agency?.agencyName || project.agency?.phone) && (
+            <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
+              <span className="flex min-w-0 items-center gap-1.5 truncate">
+                <Building2 className="size-3.5 shrink-0" strokeWidth={1.6} />
+                <span className="truncate font-medium text-slate-700">
+                  {project.agency?.agencyName || "Verified agency"}
+                </span>
+              </span>
+              {project.agency?.phone ? (
+                <a
+                  href={`tel:${project.agency.phone}`}
+                  className="flex shrink-0 items-center gap-1 font-semibold text-slate-700 hover:text-ink-green"
+                >
+                  <Phone className="size-3.5" strokeWidth={1.8} />
+                  {project.agency.phone}
+                </a>
+              ) : project.agency?.email ? (
+                <a
+                  href={`mailto:${project.agency.email}`}
+                  className="flex shrink-0 items-center gap-1 font-medium text-slate-700 hover:text-ink-green truncate max-w-[140px]"
+                >
+                  <Mail className="size-3.5 shrink-0" strokeWidth={1.8} />
+                  <span className="truncate">{project.agency.email}</span>
+                </a>
+              ) : null}
+            </div>
+          )}
 
-      {/* Body */}
-      <div className="p-4 flex-1 flex flex-col justify-between">
-        <div>
-          {/* Price row */}
-          <div className="mb-1.5">
-            <span className="text-[10px] uppercase font-bold text-brass tracking-wider block">
-              Investment Tier
-            </span>
-            <div className="font-serif text-[20px] font-bold text-ink-green leading-none mt-0.5">
+          <div className="mt-auto pt-5 flex items-end justify-between gap-3">
+            <div className="text-lg font-semibold tracking-tight text-slate-900 truncate">
               {priceDisplay}
             </div>
-          </div>
-
-          {/* Project Name */}
-          <h3 className="font-semibold text-[15px] text-ink leading-snug line-clamp-1 group-hover:text-ink-green transition-colors">
-            <Link href={projectUrl}>{project.name}</Link>
-          </h3>
-
-          {/* City */}
-          <p className="text-xs text-muted-ink mt-1 flex items-center gap-1 line-clamp-1">
-            <MapPin className="size-3 text-brass shrink-0" strokeWidth={1.5} />
-            <span>{project.location?.city || "Nagpur"}</span>
-          </p>
-
-          {/* RERA & Area Strip */}
-          <div className="mt-3 py-1.5 px-2 bg-paper border border-line text-[11px] flex items-center justify-between text-muted-ink">
-            <span className="flex items-center gap-1 font-medium truncate">
-              <ShieldCheck className="size-3.5 text-brass shrink-0" strokeWidth={1.5} />
-              <span className="truncate">RERA: {project.reraNumber || "Approved Phase I"}</span>
-            </span>
-            <div className="flex items-center gap-2 shrink-0">
-              {project.carpetArea ? (
-                <span className="font-semibold text-ink-green">
-                  {project.carpetArea.toLocaleString()} <span className="font-normal text-[10px] text-muted-ink">Sq. Ft.</span>
-                </span>
-              ) : null}
-              <span className="font-bold text-ink-green">
-                {project.totalUnits ? `${project.totalUnits} Units` : "Master Plan"}
-              </span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  if (onEnquireClick) {
+                    onEnquireClick(project);
+                  } else {
+                    window.location.href = `${projectUrl}#enquire`;
+                  }
+                }}
+                className="rounded-full border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-slate-900 hover:text-slate-900 transition-colors cursor-pointer"
+              >
+                Enquire
+              </button>
+              <Link
+                href={projectUrl}
+                aria-label={`View ${project.name}`}
+                className="grid size-9 place-items-center rounded-full bg-slate-900 text-white hover:bg-ink-green transition-colors"
+              >
+                <ArrowUpRight className="size-4" />
+              </Link>
             </div>
           </div>
-
-          {project.areaDescription && (
-            <p
-              className="mt-1.5 text-[11px] text-muted-ink truncate"
-              title={project.areaDescription}
-            >
-              <span className="font-semibold text-ink">Area:</span> {project.areaDescription}
-            </p>
-          )}
-
-          {/* Admin Agency Contact Details */}
-          {(project.agency?.agencyName || project.agency?.phone || project.agency?.email) && (
-            <div className="mt-2.5 pt-2 border-t border-line/60 flex items-center justify-between gap-2 text-[11px] text-muted-ink">
-              <div className="flex items-center gap-1 min-w-0 truncate">
-                <Building2 className="size-3 text-brass shrink-0" strokeWidth={1.5} />
-                <span className="font-semibold text-ink truncate">
-                  {project.agency.agencyName || "Agency Verified"}
-                </span>
-              </div>
-              <div className="flex items-center gap-2.5 shrink-0">
-                {project.agency.phone && (
-                  <a
-                    href={`tel:${project.agency.phone}`}
-                    className="flex items-center gap-1 text-ink-green hover:text-brass font-bold transition-colors"
-                    title={`Call: ${project.agency.phone}`}
-                  >
-                    <Phone className="size-3 shrink-0" strokeWidth={1.5} />
-                    <span className="font-mono text-[11px]">{project.agency.phone}</span>
-                  </a>
-                )}
-                {project.agency.email && !project.agency.phone && (
-                  <a
-                    href={`mailto:${project.agency.email}`}
-                    className="flex items-center gap-1 text-ink-green hover:text-brass font-medium transition-colors truncate max-w-[140px]"
-                    title={`Email: ${project.agency.email}`}
-                  >
-                    <Mail className="size-3 shrink-0" strokeWidth={1.5} />
-                    <span className="truncate">{project.agency.email}</span>
-                  </a>
-                )}
-              </div>
-            </div>
-          )}
         </div>
-
-        {/* Buttons */}
-        <div className="mt-4 pt-2 flex items-center gap-2">
-          <Link
-            href={projectUrl}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-bold uppercase tracking-wider text-ink-green bg-card-white border border-ink-green hover:bg-paper transition-colors"
-          >
-            <Eye className="size-3.5" strokeWidth={1.5} />
-            Master plan
-          </Link>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (onEnquireClick) {
-                onEnquireClick(project);
-              } else {
-                window.location.href = `${projectUrl}#enquire`;
-              }
-            }}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-bold uppercase tracking-wider text-paper bg-brass hover:bg-brass-hover transition-colors shadow-hard-green-sm"
-          >
-            <Mail className="size-3.5" strokeWidth={1.5} />
-            Enquire
-          </button>
-        </div>
-      </div>
-    </motion.article>
+      </motion.article>
+    </div>
   );
 }

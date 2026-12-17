@@ -119,7 +119,22 @@ export interface IWebsiteSettingDocument extends Document {
   }>;
   testimonials?: IWebsiteTestimonialItem[];
   navbarVisibility?: IWebsiteNavbarVisibility;
-  homeTemplate?: "default" | "template1";
+  homeTemplate?: "default" | "template1" | "template2";
+  /** Interactive 3D effects for template2 (treated as enabled unless false). */
+  enable3dEffects?: boolean;
+  /** Default design for project detail pages (projects may override). */
+  projectTemplate?: "classic" | "launchpad" | "metro" | "skyline" | "prestige";
+  /** Property-suggestion pop-up shown after a visitor stays on a page. */
+  leadPopup?: {
+    enabled?: boolean;
+    position?: "right" | "left";
+    delaySeconds?: number;
+    badgeText?: string;
+    headline?: string;
+    highlightText?: string;
+    subtitle?: string;
+    benefits?: Array<{ label: string; icon: string }>;
+  };
   seo?: IWebsiteSeoSettings;
   createdAt: Date;
   updatedAt: Date;
@@ -244,8 +259,33 @@ const WebsiteSettingSchema = new Schema<IWebsiteSettingDocument>(
     ],
     homeTemplate: {
       type: String,
-      enum: ["default", "template1"],
+      enum: ["default", "template1", "template2"],
       default: "default",
+    },
+    enable3dEffects: { type: Boolean, default: true },
+    projectTemplate: {
+      type: String,
+      enum: ["classic", "launchpad", "metro", "skyline", "prestige"],
+      default: "classic",
+    },
+    leadPopup: {
+      enabled: { type: Boolean, default: true },
+      position: { type: String, enum: ["right", "left"], default: "right" },
+      delaySeconds: { type: Number, default: 10, min: 3, max: 120 },
+      badgeText: { type: String, trim: true },
+      headline: { type: String, trim: true },
+      highlightText: { type: String, trim: true },
+      subtitle: { type: String, trim: true },
+      benefits: {
+        type: [
+          {
+            _id: false,
+            label: { type: String, trim: true },
+            icon: { type: String, trim: true },
+          },
+        ],
+        default: undefined,
+      },
     },
     navbarVisibility: {
       home: { type: Boolean, default: true },

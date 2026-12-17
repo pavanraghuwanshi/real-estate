@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "motion/react";
 import {
   Search,
   MapPin,
@@ -19,13 +18,8 @@ import {
 } from "@/services/publicPortalService";
 import { SocialMediaShowcase } from "@/components/portal/SocialMediaShowcase";
 import { DefaultHomeTemplate } from "@/components/portal/DefaultHomeTemplate";
-import { FadeUp } from "@/components/motion";
-import {
-  HERO_WHITE_GLASS_STYLE,
-  getHeroCoverImageOpacity,
-  getHeroCoverRatioOption,
-  isHeroLightGlassMode,
-} from "@/lib/websiteHero";
+import { SignatureHomeTemplate } from "@/components/portal/SignatureHomeTemplate";
+import { PageHero } from "@/components/portal/site-ui";
 import {
   extractYouTubeVideoId,
   getInstagramEmbedUrl,
@@ -56,6 +50,7 @@ interface PublicPortalClientProps {
 export default function PublicPortalClient({
   initialProperties,
   initialProjects = [],
+  initialPagination,
   searchParams,
   agencyBranding,
 }: PublicPortalClientProps) {
@@ -227,92 +222,58 @@ export default function PublicPortalClient({
 
   const heroSettings = agencyBranding?.settings?.hero;
   const heroCoverUrl = heroSettings?.coverImageUrl?.trim() || "";
-  const heroRatio = getHeroCoverRatioOption(heroSettings?.coverAspectRatio);
-  const heroImageOpacity = getHeroCoverImageOpacity(
-    heroSettings?.coverImageOpacity,
-  );
-  const isLightGlass = Boolean(heroCoverUrl) && isHeroLightGlassMode(heroImageOpacity);
+  const searchSelectCls =
+    "w-full bg-transparent text-sm font-semibold text-slate-900 focus:outline-none appearance-none cursor-pointer truncate";
+
+  if (agencyBranding?.settings?.homeTemplate === "template2") {
+    return (
+      <SignatureHomeTemplate
+        properties={initialProperties}
+        projects={initialProjects}
+        totalListings={initialPagination?.total}
+        settings={agencyBranding?.settings}
+        agencyName={agencyBranding?.agencyName}
+        adminId={activeAdminId}
+        agencyQuerySuffix={agencyQuerySuffix}
+        initialSearch={{ search, transactionType, category, bedrooms, budget }}
+        onSearch={(q) => applyQuery({ ...q })}
+        videoItems={topFiveVideoItems}
+        youtubeChannelUrl={youtubeChannelUrl}
+        newsItems={newsItems}
+        enable3d={agencyBranding?.settings?.enable3dEffects !== false}
+      />
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-paper pb-20">
-      {/* 3. Hero (solid ink-green background or frosted white-glass custom cover banner) */}
-      <section
-        className={`relative w-full overflow-hidden pt-12 pb-24 border-b-2 border-brass ${
-          heroCoverUrl ? "text-slate-900" : "bg-ink-green text-paper"
-        } ${
-          heroCoverUrl && heroRatio.sectionAspectClass
-            ? `${heroRatio.sectionAspectClass} flex items-center min-h-[380px]`
-            : ""
-        }`}
-        style={heroCoverUrl ? HERO_WHITE_GLASS_STYLE : undefined}
-      >
-        {heroCoverUrl && (
-          <img
-            src={heroCoverUrl}
-            alt={
-              agencyBranding?.agencyName
-                ? `${agencyBranding.agencyName} Cover Banner`
-                : "Agency Cover Banner"
-            }
-            className="absolute inset-0 w-full h-full object-cover object-center"
-            style={{ opacity: heroImageOpacity }}
-          />
-        )}
-        <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl mx-auto text-center space-y-4">
-            {heroSettings?.eyebrowText?.trim() && (
-              <span
-                className={`text-xs uppercase tracking-[0.14em] font-bold block ${
-                  isLightGlass ? "text-amber-800" : "text-brass"
-                }`}
-              >
-                {heroSettings.eyebrowText.trim()}
-              </span>
-            )}
-            {heroSettings?.headline?.trim() && (
-              <h1
-                className={`font-serif text-3xl sm:text-4xl lg:text-[52px] font-bold leading-[1.15] tracking-tight ${
-                  isLightGlass
-                    ? "text-slate-900"
-                    : heroCoverUrl
-                      ? "text-paper drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]"
-                      : "text-paper"
-                }`}
-              >
-                {heroSettings.headline.trim()}
-              </h1>
-            )}
-            {heroSettings?.subheadline?.trim() && (
-              <p
-                className={`text-sm sm:text-base leading-relaxed max-w-2xl mx-auto text-center ${
-                  isLightGlass
-                    ? "text-slate-800"
-                    : heroCoverUrl
-                      ? "text-paper drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)]"
-                      : "text-paper opacity-90"
-                }`}
-              >
-                {heroSettings.subheadline.trim()}
-              </p>
-            )}
-          </div>
-        </div>
-      </section>
+    <div className="pb-20">
+      <PageHero
+        eyebrow={heroSettings?.eyebrowText?.trim() || undefined}
+        title={heroSettings?.headline?.trim() || "Find a place you'll love to live"}
+        subtitle={
+          heroSettings?.subheadline?.trim() ||
+          agencyBranding?.settings?.branding?.tagline?.trim() ||
+          undefined
+        }
+        imageUrl={
+          heroCoverUrl ||
+          initialProperties.find((p) => p.media?.featuredImage)?.media.featuredImage ||
+          undefined
+        }
+      />
 
-      {/* 4. Search panel overlapping the hero bottom */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-16 sm:-mt-20 relative z-20">
-        <div className="rounded-[15px] bg-white/80 backdrop-blur-xl border border-white/70 ring-1 ring-ink-green/10 shadow-[0_20px_50px_rgba(14,59,46,0.14)] p-5 sm:p-7">
-          {/* Tab row on top */}
-          <div className="flex flex-wrap items-center gap-1.5 border-b border-ink-green/10 pb-3.5 mb-5">
+      {/* Floating search bar */}
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 -mt-10 relative z-20">
+        <div className="rounded-[28px] bg-white p-3 sm:p-4 shadow-[0_30px_70px_-30px_rgba(15,23,42,0.45)] border border-slate-200/70">
+          <div className="flex flex-wrap gap-1.5 px-1 pb-3">
             {[
               { id: "", label: "All" },
               { id: "Sale", label: "Buy" },
               { id: "Rent", label: "Rent" },
-              { id: "Lease", label: "Commercial Lease" },
+              { id: "Lease", label: "Commercial lease" },
               { id: "Projects", label: "Projects" },
             ].map((tab) => {
-              const isActive =
-                tab.id === "Projects" ? false : transactionType === tab.id;
+              const isActive = tab.id === "Projects" ? false : transactionType === tab.id;
               return (
                 <button
                   key={tab.id || "ALL"}
@@ -328,10 +289,10 @@ export default function PublicPortalClient({
                       applyQuery({ transactionType: tab.id });
                     }
                   }}
-                  className={`relative rounded-[5px] px-4 py-2 text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
+                  className={`rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
                     isActive
-                      ? "bg-ink-green text-paper shadow-sm border-b-2 border-brass"
-                      : "text-ink/80 hover:text-ink-green hover:bg-white/75"
+                      ? "bg-slate-900 text-white shadow-md"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                   }`}
                 >
                   {tab.label}
@@ -340,95 +301,85 @@ export default function PublicPortalClient({
             })}
           </div>
 
-          {/* Search Inputs */}
           <form
             onSubmit={handleFilterSubmit}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_auto] items-center gap-1 rounded-[22px] bg-slate-50 p-1.5"
           >
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-muted-ink mb-1.5">
-                Search Term
+            {[
+              {
+                label: "Location",
+                Icon: MapPin,
+                control: (
+                  <input
+                    type="text"
+                    placeholder="Locality, landmark or title"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="w-full bg-transparent text-sm font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-medium focus:outline-none"
+                  />
+                ),
+              },
+              {
+                label: "Property type",
+                Icon: Building,
+                control: (
+                  <select value={category} onChange={(e) => setCategory(e.target.value)} className={searchSelectCls}>
+                    <option value="">All types</option>
+                    <option value="Residential">Residential</option>
+                    <option value="Commercial">Commercial</option>
+                    <option value="Land">Plots / Land</option>
+                  </select>
+                ),
+              },
+              {
+                label: "Bedrooms",
+                Icon: SlidersHorizontal,
+                control: (
+                  <select value={bedrooms} onChange={(e) => setBedrooms(e.target.value)} className={searchSelectCls}>
+                    <option value="">Any</option>
+                    <option value="1">1 BHK</option>
+                    <option value="2">2 BHK</option>
+                    <option value="3">3 BHK</option>
+                    <option value="4">4+ BHK</option>
+                  </select>
+                ),
+              },
+              {
+                label: "Budget",
+                Icon: ShieldCheck,
+                control: (
+                  <select value={budget} onChange={(e) => setBudget(e.target.value)} className={searchSelectCls}>
+                    <option value="">Any budget</option>
+                    <option value="3000000">Up to ₹ 30 L</option>
+                    <option value="5000000">Up to ₹ 50 L</option>
+                    <option value="10000000">Up to ₹ 1 Cr</option>
+                    <option value="25000000">Up to ₹ 2.5 Cr</option>
+                  </select>
+                ),
+              },
+            ].map(({ label, Icon, control }) => (
+              <label key={label} className="flex items-center gap-3 rounded-[18px] px-3 py-2 hover:bg-white transition-colors">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-slate-700 shadow-sm">
+                  <Icon className="size-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[11px] font-medium text-slate-500">{label}</span>
+                  {control}
+                </span>
               </label>
-              <input
-                type="text"
-                placeholder="Locality, Landmark or Title..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full rounded-[5px] bg-white/75 backdrop-blur-xs px-3.5 py-2.5 text-sm text-ink border border-ink-green/15 focus:border-brass focus:ring-2 focus:ring-brass/20 focus:bg-white focus:outline-none transition-all"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-muted-ink mb-1.5">
-                Category
-              </label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="w-full rounded-[5px] bg-white/75 backdrop-blur-xs px-3.5 py-2.5 text-sm text-ink border border-ink-green/15 focus:border-brass focus:ring-2 focus:ring-brass/20 focus:bg-white focus:outline-none transition-all cursor-pointer"
-              >
-                <option value="">All Typologies</option>
-                <option value="Residential">
-                  Residential Flats &amp; Villas
-                </option>
-                <option value="Commercial">
-                  Commercial Offices &amp; Shops
-                </option>
-                <option value="Land">Sanctioned Plots / NA Land</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-muted-ink mb-1.5">
-                Bedrooms
-              </label>
-              <select
-                value={bedrooms}
-                onChange={(e) => setBedrooms(e.target.value)}
-                className="w-full rounded-[5px] bg-white/75 backdrop-blur-xs px-3.5 py-2.5 text-sm text-ink border border-ink-green/15 focus:border-brass focus:ring-2 focus:ring-brass/20 focus:bg-white focus:outline-none transition-all cursor-pointer"
-              >
-                <option value="">Any Configuration</option>
-                <option value="1">1 BHK</option>
-                <option value="2">2 BHK</option>
-                <option value="3">3 BHK</option>
-                <option value="4">4+ BHK Penthouses</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-muted-ink mb-1.5">
-                Max Budget
-              </label>
-              <select
-                value={budget}
-                onChange={(e) => setBudget(e.target.value)}
-                className="w-full rounded-[5px] bg-white/75 backdrop-blur-xs px-3.5 py-2.5 text-sm text-ink border border-ink-green/15 focus:border-brass focus:ring-2 focus:ring-brass/20 focus:bg-white focus:outline-none transition-all cursor-pointer"
-              >
-                <option value="">Any Budget</option>
-                <option value="3000000">Up to ₹ 30 Lakh</option>
-                <option value="5000000">Up to ₹ 50 Lakh</option>
-                <option value="10000000">Up to ₹ 1.00 Crore</option>
-                <option value="25000000">Up to ₹ 2.50 Crore</option>
-              </select>
-            </div>
-
-            <div>
-              <button
-                type="submit"
-                className="w-full py-2.5 px-5 rounded-[5px] bg-brass hover:bg-brass-hover text-paper text-xs font-bold uppercase tracking-wider shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Search className="size-4" strokeWidth={2} />
-                <span>Search Portal</span>
-              </button>
-            </div>
+            ))}
+            <button
+              type="submit"
+              className="sm:col-span-2 lg:col-span-1 inline-flex items-center justify-center gap-2 rounded-[18px] bg-slate-950 px-7 py-3.5 text-sm font-semibold text-white hover:bg-ink-green transition-colors cursor-pointer"
+            >
+              <Search className="size-4" />
+              Search
+            </button>
           </form>
         </div>
       </div>
 
-      {/* Blueprint divider */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 my-14">
-        <div className="blueprint-divider" />
-      </div>
+      <div className="h-14" />
 
       {agencyBranding?.settings?.homeTemplate !== "template1" ? (
         <DefaultHomeTemplate
@@ -512,7 +463,7 @@ export default function PublicPortalClient({
                       <img
                         src={coverImg}
                         alt={proj.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        className="w-full h-full object-cover"
                       />
                     ) : (
                       <Building
@@ -631,7 +582,7 @@ export default function PublicPortalClient({
                       <img
                         src={coverImg}
                         alt={prop.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        className="w-full h-full object-cover"
                       />
                     ) : (
                       <Building

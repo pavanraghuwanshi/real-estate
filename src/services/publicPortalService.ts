@@ -176,6 +176,9 @@ export interface SanitizedPublicProject {
   price?: number;
   pricePerUnitArea?: number;
   featuredOnWebsite: boolean;
+  priceNote?: string;
+  aboutUs?: string;
+  websiteTemplate?: string;
   agency?: {
     adminId: string;
     agencySlug: string;
@@ -453,6 +456,9 @@ export function sanitizePublicProject(doc: any): SanitizedPublicProject {
       ? Number(project.pricePerUnitArea)
       : undefined,
     featuredOnWebsite: Boolean(project.featuredOnWebsite),
+    priceNote: typeof project.priceNote === "string" ? project.priceNote : "",
+    aboutUs: typeof project.aboutUs === "string" ? project.aboutUs : "",
+    websiteTemplate: project.websiteTemplate || "inherit",
     agency: project.adminId && typeof project.adminId === "object"
       ? {
           adminId: project.adminId._id ? project.adminId._id.toString() : project.adminId.toString(),

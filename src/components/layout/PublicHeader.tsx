@@ -9,8 +9,8 @@ import {
   X,
   ChevronDown,
   Building,
-  CheckCircle2,
   Phone,
+  ArrowRight,
 } from "lucide-react";
 import { appendTenantQuery, resolvePortalTenant } from "@/lib/portalUtils";
 import { isPlatformHost } from "@/lib/domains/normalize";
@@ -107,21 +107,86 @@ export function PublicHeader({
   const showContact = navVis.contact !== false;
 
   const navLinkClass = (active: boolean) =>
-    `px-3.5 h-full flex items-center border-b-2 transition-colors ${
+    `px-3.5 py-2 rounded-full text-[13px] transition-colors whitespace-nowrap ${
       active
-        ? "border-brass text-brass font-bold"
-        : "border-transparent text-ink hover:border-brass hover:text-ink-green"
+        ? "bg-slate-900 text-white font-semibold"
+        : "text-slate-600 font-medium hover:text-slate-900 hover:bg-slate-100"
     }`;
 
+  const dropdownPanel =
+    "absolute top-full left-1/2 -translate-x-1/2 pt-3 z-50";
+  const dropdownInner =
+    "w-56 rounded-[20px] bg-white/95 backdrop-blur-xl border border-slate-200/80 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.35)] p-2";
+  const dropdownItem =
+    "block rounded-[14px] px-3.5 py-2.5 text-[13px] font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors";
+
+  const renderDropdown = (
+    label: string,
+    open: boolean,
+    setOpen: (v: boolean) => void,
+    active: boolean,
+    items: Array<{ href: string; label: string }>,
+  ) => (
+    <div
+      className="relative"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+    >
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className={`flex items-center gap-1 ${navLinkClass(active || open)}`}
+        aria-expanded={open}
+      >
+        <span>{label}</span>
+        <ChevronDown
+          className={`size-3.5 transition-transform ${open ? "rotate-180" : ""}`}
+          strokeWidth={2}
+        />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: 8, rotateX: -12 }}
+            animate={{ opacity: 1, y: 0, rotateX: 0 }}
+            exit={{ opacity: 0, y: 8, rotateX: -12 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+            style={{ transformPerspective: 800, transformOrigin: "top center" }}
+            className={dropdownPanel}
+          >
+            <div className={dropdownInner}>
+              {items.map((item) => (
+                <Link key={item.href} href={item.href} className={dropdownItem}>
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+
+  const mobileLinks: Array<{ show: boolean; href: string; label: string; active: boolean }> = [
+    { show: showHome, href: homeHref, label: "Home", active: isHomeActive },
+    { show: showProperties, href: appendTenantQuery("/portal-listings", tenant), label: "All Properties", active: isPropertiesActive },
+    { show: showBuy, href: appendTenantQuery("/portal-listings?transactionType=Sale", tenant), label: "Buy Properties", active: isBuyActive },
+    { show: showRent, href: appendTenantQuery("/portal-listings?transactionType=Rent", tenant), label: "Rent Properties", active: isRentActive },
+    { show: showProjects, href: appendTenantQuery("/portal-projects", tenant), label: "New Projects", active: isProjectsActive },
+    { show: showBuy || showRent || showProperties, href: appendTenantQuery("/portal-listings?category=Commercial", tenant), label: "Commercial Spaces", active: false },
+    { show: showAbout, href: appendTenantQuery("/portal-about", tenant), label: "About Us", active: isAboutActive },
+    { show: showTestimonials, href: appendTenantQuery("/portal-testimonials", tenant), label: "Testimonials", active: isTestimonialsActive },
+    { show: showContact, href: appendTenantQuery("/portal-contact", tenant), label: "Contact", active: isContactActive },
+  ];
+
   return (
-    <>
-      {/* PublicHeader (white, bottom border, sticky) */}
-      <header className="sticky top-0 z-40 bg-card-white border-b border-line shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 md:grid md:grid-cols-[1fr_auto_1fr]">
-          {/* Logo or Brand */}
+    <header className="sticky top-0 z-40 px-3 sm:px-5 pt-3">
+      <div className="mx-auto max-w-[1400px] rounded-full bg-white/80 backdrop-blur-xl border border-white shadow-[0_10px_40px_-15px_rgba(15,23,42,0.25)] ring-1 ring-slate-200/60">
+        <div className="h-16 pl-3 pr-2 sm:pl-4 flex items-center justify-between gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+          {/* Logo / brand */}
           <Link
             href={homeHref}
-            className="flex items-center gap-2.5 min-w-0 md:justify-self-start group focus-visible:outline-2"
+            className="flex items-center gap-2.5 min-w-0 lg:justify-self-start group"
           >
             {logoUrl ? (
               <div className="h-10 max-w-[140px] flex items-center">
@@ -132,322 +197,170 @@ export function PublicHeader({
                 />
               </div>
             ) : (
-              <div className="size-9 bg-ink-green text-paper flex items-center justify-center border border-brass">
-                <Building className="size-5 text-brass" strokeWidth={1.5} />
+              <div className="grid size-10 place-items-center rounded-full bg-slate-900 text-white transition-transform group-hover:rotate-12">
+                <Building className="size-5" strokeWidth={1.6} />
               </div>
             )}
-            <div>
-              <span className="font-serif text-xl font-bold tracking-tight text-ink-green block leading-tight">
+            <div className="min-w-0">
+              <span className="block truncate text-base sm:text-lg font-semibold tracking-tight text-slate-900 leading-tight">
                 {displayName}
               </span>
               {displayTagline && (
-                <div className="text-[9px] uppercase tracking-widest text-muted-ink font-semibold mt-0.5">
+                <span className="hidden sm:block truncate text-[10px] font-medium text-slate-500">
                   {displayTagline}
-                </div>
+                </span>
               )}
             </div>
           </Link>
 
-          {/* Desktop Navigation (centered) */}
-          <nav className="hidden md:flex md:justify-self-center items-center justify-center gap-1 text-sm font-semibold text-ink h-16">
-            {/* Home Link */}
+          {/* Desktop navigation */}
+          <nav className="hidden lg:flex lg:justify-self-center items-center gap-0.5">
             {showHome && (
-              <Link
-                href={homeHref}
-                className={navLinkClass(isHomeActive)}
-              >
+              <Link href={homeHref} className={navLinkClass(isHomeActive)}>
                 Home
               </Link>
             )}
-
-            {/* Buy Dropdown */}
-            {showBuy && (
-              <div
-                className="relative h-full flex items-center"
-                onMouseEnter={() => setBuyDropdownOpen(true)}
-                onMouseLeave={() => setBuyDropdownOpen(false)}
-              >
-              <button
-                type="button"
-                className={`flex items-center gap-1 px-3.5 h-full transition-colors border-b-2 ${
-                  isBuyActive || buyDropdownOpen
-                    ? "border-brass text-brass font-bold"
-                    : "border-transparent text-ink hover:text-ink-green hover:border-brass"
-                }`}
-                aria-expanded={buyDropdownOpen}
-              >
-                <span>Buy</span>
-                <ChevronDown className="w-4 h-4 text-muted-ink" strokeWidth={1.5} />
-              </button>
-
-              <AnimatePresence>
-                {buyDropdownOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 6 }}
-                    transition={{ duration: 0.18, ease: "easeOut" }}
-                    className="absolute top-full left-0 w-48 bg-card-white border border-line shadow-hard-green py-2 z-50"
-                  >
-                    <Link
-                      href={appendTenantQuery("/portal-listings?transactionType=Sale", tenant)}
-                      className="block px-4 py-2 text-xs font-medium text-ink hover:bg-paper hover:text-ink-green"
-                    >
-                      For Sale
-                    </Link>
-                    <Link
-                      href={appendTenantQuery("/portal-projects", tenant)}
-                      className="block px-4 py-2 text-xs font-medium text-ink hover:bg-paper hover:text-ink-green"
-                    >
-                      New Projects
-                    </Link>
-                    <Link
-                      href={appendTenantQuery("/portal-listings?category=Commercial&transactionType=Sale", tenant)}
-                      className="block px-4 py-2 text-xs font-medium text-ink hover:bg-paper hover:text-ink-green"
-                    >
-                      Commercial Buy
-                    </Link>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-              </div>
-            )}
-
-            {/* Rent Dropdown */}
-            {showRent && (
-              <div
-                className="relative h-full flex items-center"
-                onMouseEnter={() => setRentDropdownOpen(true)}
-                onMouseLeave={() => setRentDropdownOpen(false)}
-              >
-              <button
-                type="button"
-                className={`flex items-center gap-1 px-3.5 h-full transition-colors border-b-2 ${
-                  isRentActive || rentDropdownOpen
-                    ? "border-brass text-brass font-bold"
-                    : "border-transparent text-ink hover:text-ink-green hover:border-brass"
-                }`}
-                aria-expanded={rentDropdownOpen}
-              >
-                <span>Rent</span>
-                <ChevronDown className="w-4 h-4 text-muted-ink" strokeWidth={1.5} />
-              </button>
-
-              <AnimatePresence>
-                {rentDropdownOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 6 }}
-                    transition={{ duration: 0.18, ease: "easeOut" }}
-                    className="absolute top-full left-0 w-48 bg-card-white border border-line shadow-hard-green py-2 z-50"
-                  >
-                    <Link
-                      href={appendTenantQuery("/portal-listings?transactionType=Rent", tenant)}
-                      className="block px-4 py-2 text-xs font-medium text-ink hover:bg-paper hover:text-ink-green"
-                    >
-                      Rental Homes &amp; Villas
-                    </Link>
-                    <Link
-                      href={appendTenantQuery("/portal-listings?category=Commercial&transactionType=Lease", tenant)}
-                      className="block px-4 py-2 text-xs font-medium text-ink hover:bg-paper hover:text-ink-green"
-                    >
-                      Commercial Lease
-                    </Link>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-              </div>
-            )}
-
-            {/* Properties Link */}
+            {showBuy &&
+              renderDropdown("Buy", buyDropdownOpen, setBuyDropdownOpen, isBuyActive, [
+                { href: appendTenantQuery("/portal-listings?transactionType=Sale", tenant), label: "Homes for sale" },
+                { href: appendTenantQuery("/portal-projects", tenant), label: "New projects" },
+                { href: appendTenantQuery("/portal-listings?category=Commercial&transactionType=Sale", tenant), label: "Commercial for sale" },
+              ])}
+            {showRent &&
+              renderDropdown("Rent", rentDropdownOpen, setRentDropdownOpen, isRentActive, [
+                { href: appendTenantQuery("/portal-listings?transactionType=Rent", tenant), label: "Rental homes & villas" },
+                { href: appendTenantQuery("/portal-listings?category=Commercial&transactionType=Lease", tenant), label: "Commercial lease" },
+              ])}
             {showProperties && (
-              <Link
-                href={appendTenantQuery("/portal-listings", tenant)}
-                className={navLinkClass(isPropertiesActive)}
-              >
+              <Link href={appendTenantQuery("/portal-listings", tenant)} className={navLinkClass(isPropertiesActive)}>
                 Properties
               </Link>
             )}
-
-            {/* Projects Link */}
             {showProjects && (
-              <Link
-                href={appendTenantQuery("/portal-projects", tenant)}
-                className={navLinkClass(isProjectsActive)}
-              >
+              <Link href={appendTenantQuery("/portal-projects", tenant)} className={navLinkClass(isProjectsActive)}>
                 Projects
               </Link>
             )}
-
-            {/* About Us Link */}
             {showAbout && (
-              <Link
-                href={appendTenantQuery("/portal-about", tenant)}
-                className={navLinkClass(isAboutActive)}
-              >
-                About Us
+              <Link href={appendTenantQuery("/portal-about", tenant)} className={navLinkClass(isAboutActive)}>
+                About
               </Link>
             )}
-
-            {/* Testimonials Link */}
             {showTestimonials && (
-              <Link
-                href={appendTenantQuery("/portal-testimonials", tenant)}
-                className={navLinkClass(isTestimonialsActive)}
-              >
-                Testimonials
-              </Link>
-            )}
-
-            {/* Contact - Points to dedicated page */}
-            {showContact && (
-              <Link
-                href={appendTenantQuery("/portal-contact", tenant)}
-                className={navLinkClass(isContactActive)}
-              >
-                Contact
+              <Link href={appendTenantQuery("/portal-testimonials", tenant)} className={navLinkClass(isTestimonialsActive)}>
+                Reviews
               </Link>
             )}
           </nav>
 
-          {/* Right Column: Office Contact Number & Mobile Hamburger */}
-          <div className="flex items-center justify-end gap-2.5 md:justify-self-end">
+          {/* Right: phone + contact CTA + mobile toggle */}
+          <div className="flex items-center justify-end gap-2 lg:justify-self-end">
             {officePhone && (
               <a
                 href={`tel:${officePhone}`}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] bg-ink-green text-paper hover:bg-deep-green border border-brass/60 text-xs font-bold whitespace-nowrap transition shadow-2xs"
+                className="group hidden xl:inline-flex items-center gap-2.5 rounded-full border border-emerald-200/80 bg-emerald-50/70 py-1.5 pl-1.5 pr-4 transition-colors hover:border-emerald-300 hover:bg-emerald-50"
                 title={`Call ${displayName}: ${officePhone}`}
               >
-                <Phone className="size-3.5 text-brass shrink-0" strokeWidth={2} />
-                <span className="hidden sm:inline">{officePhone}</span>
-                <span className="sm:hidden">Call</span>
+                <span className="relative grid size-8 place-items-center rounded-full bg-emerald-500 text-white shadow-[0_6px_14px_-4px_rgba(16,185,129,0.7)]">
+                  <span className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-40 motion-reduce:hidden" />
+                  <Phone className="relative size-3.5 site-ring motion-reduce:animate-none" strokeWidth={2.25} />
+                </span>
+                <span className="flex flex-col leading-tight">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-700">
+                    Call us now
+                  </span>
+                  <span className="text-[13px] font-bold text-slate-900">{officePhone}</span>
+                </span>
               </a>
+            )}
+            {showContact ? (
+              <Link
+                href={appendTenantQuery("/portal-contact", tenant)}
+                className="site-shimmer relative inline-flex items-center gap-2 overflow-hidden rounded-full px-4 sm:pl-5 sm:pr-2 py-2 text-[13px] font-semibold text-white shadow-[0_12px_28px_-10px_rgba(15,23,42,0.6)] transition-transform hover:-translate-y-0.5"
+                style={{
+                  background: isContactActive
+                    ? "var(--ink-green)"
+                    : "linear-gradient(135deg, var(--ink-green), color-mix(in srgb, var(--ink-green) 55%, var(--brass)))",
+                }}
+              >
+                <span className="relative hidden sm:inline-flex items-center gap-1.5">
+                  <span className="relative flex size-2">
+                    <span className="absolute inset-0 rounded-full bg-emerald-300 animate-ping motion-reduce:hidden" />
+                    <span className="relative size-2 rounded-full bg-emerald-300" />
+                  </span>
+                  Talk to an expert
+                </span>
+                <span className="relative hidden sm:grid size-7 place-items-center rounded-full bg-white/20">
+                  <ArrowRight className="size-3.5" />
+                </span>
+                <Phone className="relative size-3.5 sm:hidden" />
+                <span className="relative sm:hidden">Contact</span>
+              </Link>
+            ) : (
+              officePhone && (
+                <a
+                  href={`tel:${officePhone}`}
+                  className="site-shimmer relative inline-flex items-center gap-2 overflow-hidden rounded-full px-4 py-2.5 text-[13px] font-semibold text-white"
+                  style={{
+                    background:
+                      "linear-gradient(135deg, var(--ink-green), color-mix(in srgb, var(--ink-green) 55%, var(--brass)))",
+                  }}
+                >
+                  <Phone className="relative size-3.5" /> <span className="relative">Call now</span>
+                </a>
+              )
             )}
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="md:hidden p-2 text-ink hover:bg-paper border border-line"
+              className="lg:hidden grid size-10 place-items-center rounded-full bg-slate-100 text-slate-900 hover:bg-slate-200 cursor-pointer"
               aria-label="Toggle navigation"
             >
               {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
             </button>
           </div>
         </div>
+      </div>
 
-        {/* Mobile Slide-down Panel */}
-        <AnimatePresence>
-          {mobileMenuOpen && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="md:hidden border-t border-line bg-card-white overflow-hidden"
-            >
-              <div className="p-4 space-y-3">
-                {showHome && (
+      {/* Mobile panel */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -10, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.98 }}
+            transition={{ duration: 0.2 }}
+            className="lg:hidden mx-auto mt-2 max-w-[1400px] rounded-[28px] bg-white/95 backdrop-blur-xl border border-slate-200 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.35)] p-3"
+          >
+            <div className="grid gap-1">
+              {mobileLinks
+                .filter((l) => l.show)
+                .map((l) => (
                   <Link
-                    href={homeHref}
+                    key={l.label}
+                    href={l.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`block py-2 text-sm border-b border-soft-line ${
-                      isHomeActive ? "text-brass font-bold" : "font-semibold text-ink"
+                    className={`rounded-[16px] px-4 py-3 text-sm transition-colors ${
+                      l.active
+                        ? "bg-slate-900 text-white font-semibold"
+                        : "text-slate-700 font-medium hover:bg-slate-100"
                     }`}
                   >
-                    Home
+                    {l.label}
                   </Link>
-                )}
-                {showProperties && (
-                  <Link
-                    href={appendTenantQuery("/portal-listings", tenant)}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`block py-2 text-sm border-b border-soft-line ${
-                      isPropertiesActive ? "text-brass font-bold" : "font-semibold text-ink"
-                    }`}
-                  >
-                    All Properties
-                  </Link>
-                )}
-                {showBuy && (
-                  <Link
-                    href={appendTenantQuery("/portal-listings?transactionType=Sale", tenant)}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`block py-2 text-sm border-b border-soft-line ${
-                      isBuyActive ? "text-brass font-bold" : "font-semibold text-ink"
-                    }`}
-                  >
-                    Buy Properties
-                  </Link>
-                )}
-                {showRent && (
-                  <Link
-                    href={appendTenantQuery("/portal-listings?transactionType=Rent", tenant)}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`block py-2 text-sm border-b border-soft-line ${
-                      isRentActive ? "text-brass font-bold" : "font-semibold text-ink"
-                    }`}
-                  >
-                    Rent Properties
-                  </Link>
-                )}
-                {showProjects && (
-                  <Link
-                    href={appendTenantQuery("/portal-projects", tenant)}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`block py-2 text-sm border-b border-soft-line ${
-                      isProjectsActive ? "text-brass font-bold" : "font-semibold text-ink"
-                    }`}
-                  >
-                    New Projects
-                  </Link>
-                )}
-                {(showBuy || showRent || showProperties) && (
-                  <Link
-                    href={appendTenantQuery("/portal-listings?category=Commercial", tenant)}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block py-2 text-sm font-semibold text-ink border-b border-soft-line"
-                  >
-                    Commercial Spaces
-                  </Link>
-                )}
-                {showAbout && (
-                  <Link
-                    href={appendTenantQuery("/portal-about", tenant)}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`block py-2 text-sm border-b border-soft-line ${
-                      isAboutActive ? "text-brass font-bold" : "font-semibold text-ink"
-                    }`}
-                  >
-                    About Us
-                  </Link>
-                )}
-                {showTestimonials && (
-                  <Link
-                    href={appendTenantQuery("/portal-testimonials", tenant)}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`block py-2 text-sm border-b border-soft-line ${
-                      isTestimonialsActive ? "text-brass font-bold" : "font-semibold text-ink"
-                    }`}
-                  >
-                    Testimonials
-                  </Link>
-                )}
-                {showContact && (
-                  <Link
-                    href={appendTenantQuery("/portal-contact", tenant)}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`block py-2 text-sm border-b border-soft-line ${
-                      isContactActive ? "text-brass font-bold" : "font-semibold text-ink"
-                    }`}
-                  >
-                    Contact
-                  </Link>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </header>
-    </>
+                ))}
+              {officePhone && (
+                <a
+                  href={`tel:${officePhone}`}
+                  className="mt-1 flex items-center justify-center gap-2 rounded-[16px] bg-ink-green px-4 py-3 text-sm font-semibold text-white"
+                >
+                  <Phone className="size-4" /> Call {officePhone}
+                </a>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </header>
   );
 }

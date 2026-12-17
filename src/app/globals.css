@@ -180,3 +180,80 @@ html[data-custom-domain] .host-loader-platform {
 .cd-suffix::before {
   content: var(--cd-suffix, "");
 }
+
+/* ------------------------------------------------------------------ */
+/* Public website modern skin                                          */
+/* Applied by <SiteShell> (src/components/portal/site-ui.tsx) to every */
+/* public agency page. Scoped so the dashboard keeps its own look.     */
+/* tailwind.config forces rounded-* to 2px; we restore real radii here.*/
+/* ------------------------------------------------------------------ */
+.site-modern {
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+.site-modern .font-serif {
+  font-family: var(--font-inter), system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+.site-modern .rounded,
+.site-modern .rounded-sm,
+.site-modern .rounded-md {
+  border-radius: 10px;
+}
+.site-modern .rounded-lg {
+  border-radius: 14px;
+}
+.site-modern .rounded-xl {
+  border-radius: 18px;
+}
+.site-modern .rounded-2xl {
+  border-radius: 22px;
+}
+.site-modern .rounded-3xl {
+  border-radius: 28px;
+}
+.site-modern [class*="shadow-hard-"] {
+  box-shadow: 0 24px 50px -24px rgba(15, 23, 42, 0.28) !important;
+}
+.site-modern .border-2 {
+  border-width: 1px;
+}
+.site-modern .blueprint-divider {
+  border-top: 1px solid rgb(226 232 240);
+}
+.site-modern ::selection {
+  background: color-mix(in srgb, var(--brass) 30%, transparent);
+}
+
+/* Attention-grabbing CTA helpers (public website) */
+.site-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -60%;
+  width: 45%;
+  transform: skewX(-15deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  animation: site-shimmer 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes site-shimmer {
+  0%, 55% { left: -60%; }
+  85%, 100% { left: 130%; }
+}
+.site-ring {
+  animation: site-ring 3s ease-in-out infinite;
+  transform-origin: 50% 50%;
+}
+@keyframes site-ring {
+  0%, 70%, 100% { transform: rotate(0deg); }
+  74% { transform: rotate(-18deg); }
+  78% { transform: rotate(16deg); }
+  82% { transform: rotate(-12deg); }
+  86% { transform: rotate(8deg); }
+  90% { transform: rotate(0deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-shimmer::after,
+  .site-ring {
+    animation: none;
+  }
+}

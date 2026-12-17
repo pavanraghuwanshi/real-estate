@@ -73,6 +73,11 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { hasPermission } from "@/policies/permissionPolicy";
 import { RestorePromptModal } from "@/components/ui/RestorePromptModal";
 import { useRestorePrompt } from "@/hooks/useRestorePrompt";
+import { PROJECT_TEMPLATES, type ProjectTemplateChoice } from "@/lib/projectTemplates";
+import {
+  ProjectDesignPreviewModal,
+  ProjectTemplateThumb,
+} from "@/components/website-management/ProjectDesignPreviewModal";
 
 interface ProjectsClientProps {
   initialProjects: SsrProjectItem[];
@@ -252,6 +257,9 @@ export function ProjectsClient({
   // Edit Project Modal State
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
+  // public page URL of the project being edited (for design previews)
+  const [editPreview, setEditPreview] = useState<{ url: string; published: boolean } | null>(null);
+  const [designPreviewTemplate, setDesignPreviewTemplate] = useState<ProjectTemplateChoice | null>(null);
   const [editFormData, setEditFormData] = useState({
     name: "",
     developerName: "",
@@ -272,6 +280,7 @@ export function ProjectsClient({
     furnishing: "Unfurnished",
     amenities: [] as string[],
     isPublishedOnWebsite: true,
+    websiteTemplate: "inherit" as string,
   });
   const [editCoverImage, setEditCoverImage] = useState<string>("");
   const [editCoverShowOnWebsite, setEditCoverShowOnWebsite] = useState<boolean>(true);
@@ -492,6 +501,20 @@ export function ProjectsClient({
 
   const handleOpenEdit = (p: SsrProjectItem) => {
     setEditingProjectId(p._id);
+    {
+      const tenantAgency = p.agencySlug || currentUser?.agencySlug || currentUser?.username;
+      const tenantQuery = tenantAgency
+        ? `agency=${encodeURIComponent(tenantAgency)}`
+        : p.adminId
+          ? `adminId=${p.adminId}`
+          : currentUser?._id
+            ? `adminId=${currentUser._id}`
+            : "";
+      setEditPreview({
+        url: `/portal-projects/${p.slug || p.projectId.toLowerCase()}${tenantQuery ? `?${tenantQuery}` : ""}`,
+        published: Boolean(p.isPublishedOnWebsite),
+      });
+    }
     setEditFormData({
       name: p.name,
       developerName: p.developerName,
@@ -521,6 +544,7 @@ export function ProjectsClient({
       furnishing: (p as any).furnishing || "Unfurnished",
       amenities: Array.isArray(p.amenities) ? p.amenities : [],
       isPublishedOnWebsite: p.isPublishedOnWebsite,
+      websiteTemplate: (p as any).websiteTemplate || "inherit",
     });
     const imgs = p.images || [];
     const singleCover = p.coverImage || imgs[0] || "";
@@ -647,6 +671,7 @@ export function ProjectsClient({
           amenities: editFormData.amenities,
           furnishing: editFormData.furnishing,
           isPublishedOnWebsite: editFormData.isPublishedOnWebsite,
+          websiteTemplate: editFormData.websiteTemplate || "inherit",
           location: {
             city: editFormData.city,
             address: editFormData.address,
@@ -3253,6 +3278,83 @@ export function ProjectsClient({
                   </div>
                 )}
               </div>
+
+              <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="block text-xs font-semibold text-slate-700">Website page design</span>
+                    <span className="block text-[11px] text-slate-500">
+                      Pick how this project&apos;s public page looks. Use Preview to see it before saving.
+                    </span>
+                  </div>
+                </div>
+                {editPreview && !editPreview.published && (
+                  <p className="mt-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-700">
+                    Preview works once this project is published on the website (tick the box below and save).
+                  </p>
+                )}
+                <div className="mt-2.5 grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {[
+                    { id: "inherit", name: "Website default", tagline: "Follows Template Design setting" },
+                    ...PROJECT_TEMPLATES,
+                  ].map((tpl) => {
+                    const selected = (editFormData.websiteTemplate || "inherit") === tpl.id;
+                    return (
+                      <div
+                        key={tpl.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setEditFormData({ ...editFormData, websiteTemplate: tpl.id })}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setEditFormData({ ...editFormData, websiteTemplate: tpl.id });
+                          }
+                        }}
+                        className={`cursor-pointer rounded-lg border-2 bg-white p-2 transition ${
+                          selected ? "border-indigo-600 ring-2 ring-indigo-500/20" : "border-slate-200 hover:border-slate-300"
+                        }`}
+                      >
+                        <ProjectTemplateThumb id={tpl.id as ProjectTemplateChoice} className="h-16" />
+                        <div className="mt-1.5 flex items-center justify-between gap-1">
+                          <span className="truncate text-[11px] font-bold text-slate-800">{tpl.name}</span>
+                          {selected && (
+                            <span className="shrink-0 rounded-full bg-indigo-600 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                              Selected
+                            </span>
+                          )}
+                        </div>
+                        <div className="truncate text-[10px] text-slate-500">{tpl.tagline}</div>
+                        <button
+                          type="button"
+                          disabled={!editPreview?.published}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDesignPreviewTemplate(tpl.id as ProjectTemplateChoice);
+                          }}
+                          className="mt-1.5 inline-flex w-full items-center justify-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 hover:border-indigo-500 hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <Eye className="size-3" /> Preview
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {designPreviewTemplate && editPreview && (
+                <ProjectDesignPreviewModal
+                  key={designPreviewTemplate}
+                  open
+                  onClose={() => setDesignPreviewTemplate(null)}
+                  projectUrl={editPreview.url}
+                  projectName={editFormData.name}
+                  initialTemplate={designPreviewTemplate}
+                  selected={(editFormData.websiteTemplate || "inherit") as ProjectTemplateChoice}
+                  includeInherit
+                  onSelect={(id) => setEditFormData({ ...editFormData, websiteTemplate: id })}
+                />
+              )}
 
               <div className="flex items-center gap-2 pt-1">
                 <input

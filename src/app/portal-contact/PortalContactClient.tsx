@@ -1,14 +1,36 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import Swal from "sweetalert2";
+import { AnimatePresence, motion } from "motion/react";
 import {
-  MapPin,
-  Phone,
-  Mail,
+  ArrowUpRight,
+  AtSign,
+  CalendarCheck,
+  CheckCircle2,
   Clock,
+  Loader2,
+  Mail,
+  MapPin,
+  MessageCircle,
   MessageSquare,
+  Phone,
+  PhoneCall,
+  Search,
+  Send,
   ShieldCheck,
+  User,
 } from "lucide-react";
+import {
+  Eyebrow,
+  FieldShell,
+  PageHero,
+  Reveal,
+  Tilt3D,
+  siteInputClass,
+  sitePrimaryButtonClass,
+} from "@/components/portal/site-ui";
+import { appendTenantQuery } from "@/lib/portalUtils";
 
 interface PortalContactClientProps {
   agencyBranding?: {
@@ -57,139 +79,352 @@ export function PortalContactClient({
     ? mapUrl
     : `https://maps.google.com/maps?q=${targetQuery}&z=16&output=embed`;
 
+  const homeHref = agencyBranding?.customDomain
+    ? "/"
+    : appendTenantQuery(
+        "/portal-properties",
+        agencyBranding?.agencySlug
+          ? { agency: agencyBranding.agencySlug }
+          : agencyBranding?.adminId
+            ? { adminId: agencyBranding.adminId }
+            : {},
+      );
+  const [submitting, setSubmitting] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [form, setForm] = useState({
+    inquiryType: "General",
+    name: "",
+    phone: "",
+    email: "",
+    preferredDateTime: "",
+    message: "",
+  });
+  const needsTime =
+    form.inquiryType === "Schedule_Visit" || form.inquiryType === "Callback";
+
+  const inquiryTypes = [
+    { value: "General", label: "General question", Icon: MessageSquare },
+    { value: "Requirement", label: "I'm looking for a property", Icon: Search },
+    { value: "Schedule_Visit", label: "Book an office visit", Icon: CalendarCheck },
+    { value: "Callback", label: "Request a call back", Icon: PhoneCall },
+  ];
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.name.trim() || !form.phone.trim()) {
+      Swal.fire({
+        icon: "warning",
+        title: "Required fields",
+        text: "Please provide your name and mobile number.",
+        confirmButtonColor: "#0f172a",
+      });
+      return;
+    }
+    try {
+      setSubmitting(true);
+      const res = await fetch("/api/public/inquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          adminId: agencyBranding?.adminId || undefined,
+          inquiryType: form.inquiryType,
+          name: form.name.trim(),
+          phone: form.phone.trim(),
+          email: form.email.trim() || undefined,
+          preferredDateTime: needsTime && form.preferredDateTime ? form.preferredDateTime : undefined,
+          message: form.message.trim() || undefined,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || "Failed to send message");
+      setSent(true);
+      setForm({ inquiryType: "General", name: "", phone: "", email: "", preferredDateTime: "", message: "" });
+    } catch (err: any) {
+      Swal.fire({
+        icon: "error",
+        title: "Could not send",
+        text: err.message || "Failed to send message",
+        confirmButtonColor: "#0f172a",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const mapsLink =
+    latitude && longitude
+      ? `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+  const whatsappDigits = whatsapp ? String(whatsapp).replace(/[^0-9]/g, "") : "";
+
+  const infoCards = [
+    address && { Icon: MapPin, label: "Office address", value: address, href: mapsLink, external: true },
+    phone && { Icon: Phone, label: "Call us", value: [phone, alternatePhone].filter(Boolean).join(" · "), href: `tel:${phone.replace(/\s+/g, "")}` },
+    email && { Icon: Mail, label: "Email", value: email, href: `mailto:${email}` },
+    workingHours && { Icon: Clock, label: "Working hours", value: workingHours },
+  ].filter(Boolean) as Array<{ Icon: any; label: string; value: string; href?: string; external?: boolean }>;
+
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      {/* Page Title */}
-      <div className="mb-10 text-center max-w-2xl mx-auto">
-        <span className="text-xs uppercase tracking-[0.14em] font-bold text-brass block mb-1">
-          Direct Customer Service &bull; Registry Office
-        </span>
-        <h1 className="font-serif text-3xl sm:text-4xl font-bold text-ink-green tracking-tight">
-          Connect with {displayName}
-        </h1>
-        <p className="text-muted-ink text-xs sm:text-sm mt-2 leading-relaxed">
-          Official headquarters location, phone assistance, and certified documentation desk.
-        </p>
-      </div>
-
-      <div className="space-y-6">
-        {/* Office Details Card */}
-        <div className="bg-card-white border border-line p-6 sm:p-8 shadow-xs space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-soft-line pb-4">
-            <div>
-              <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink-green">
-                Headquarters &amp; Office Coordinates
-              </h2>
-              <p className="text-xs text-muted-ink mt-0.5">
-                Authorized registration and client consultation office.
-              </p>
-            </div>
-            <div className="flex items-center gap-2 text-brass text-xs font-semibold uppercase tracking-wider bg-paper px-3 py-1.5 border border-line">
-              <ShieldCheck className="size-4" strokeWidth={1.5} />
-              <span>{badgeText} {registrationNumber ? `• ${registrationNumber}` : ""}</span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 text-xs">
-            <div className="flex items-start gap-3">
-              <div className="size-9 bg-paper border border-line flex items-center justify-center shrink-0 text-brass">
-                <MapPin className="size-4.5" strokeWidth={1.5} />
-              </div>
-              <div>
-                <div className="font-bold text-ink mb-1">Office Address</div>
-                <p className="text-body-muted leading-relaxed">{address}</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="size-9 bg-paper border border-line flex items-center justify-center shrink-0 text-brass">
-                <Phone className="size-4.5" strokeWidth={1.5} />
-              </div>
-              <div>
-                <div className="font-bold text-ink mb-1">Telephone Hotline</div>
-                {phone && <p className="text-body-muted font-medium">{phone}</p>}
-                {alternatePhone && (
-                  <p className="text-body-muted font-medium mt-0.5">
-                    {alternatePhone}
-                  </p>
-                )}
-                {whatsapp && (
-                  <a
-                    href={`https://wa.me/${whatsapp.replace(/[^0-9]/g, "")}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-emerald-700 font-bold hover:underline inline-flex items-center gap-1 mt-1 text-[11px]"
-                  >
-                    <MessageSquare className="size-3" />
-                    Chat on WhatsApp
-                  </a>
-                )}
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="size-9 bg-paper border border-line flex items-center justify-center shrink-0 text-brass">
-                <Mail className="size-4.5" strokeWidth={1.5} />
-              </div>
-              <div>
-                <div className="font-bold text-ink mb-1">Official Inquiries</div>
-                <p className="text-body-muted">{email}</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="size-9 bg-paper border border-line flex items-center justify-center shrink-0 text-brass">
-                <Clock className="size-4.5" strokeWidth={1.5} />
-              </div>
-              <div>
-                <div className="font-bold text-ink mb-1">Consultation Hours</div>
-                <p className="text-body-muted">{workingHours}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Interactive Google Map Panel */}
-        <div className="bg-card-white border border-line p-4 shadow-xs">
-          <div className="flex items-center justify-between mb-3 px-1">
-            <div className="text-xs font-bold text-ink-green uppercase tracking-wider flex items-center gap-1.5">
-              <MapPin className="size-4 text-brass" />
-              <span>Official Location Map</span>
-            </div>
+    <div className="pb-10">
+      <PageHero
+        compact
+        crumbs={[{ label: "Home", href: homeHref }, { label: "Contact" }]}
+        eyebrow="We're here to help"
+        title={
+          <>
+            Let&apos;s talk about <span className="font-light">your next home</span>
+          </>
+        }
+        subtitle={`Reach the ${displayName} team by phone, WhatsApp, email — or send a message below.`}
+      >
+        <div className="flex flex-wrap gap-2">
+          {phone && (
             <a
-              href={
-                latitude && longitude
-                  ? `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`
-                  : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
-              }
+              href={`tel:${phone.replace(/\s+/g, "")}`}
+              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 hover:bg-brass hover:text-white transition-colors"
+            >
+              <Phone className="size-4" /> {phone}
+            </a>
+          )}
+          {whatsappDigits && (
+            <a
+              href={`https://wa.me/${whatsappDigits}`}
               target="_blank"
               rel="noreferrer"
-              className="text-xs text-brass hover:text-brass/80 font-semibold underline flex items-center gap-1"
+              className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-600 transition-colors"
             >
-              <span>Open in Maps</span>
+              <MessageCircle className="size-4" /> WhatsApp
             </a>
-          </div>
-
-          <div className="w-full h-96 bg-paper border border-line relative overflow-hidden">
-            {mapEmbedSource.trim().startsWith("<iframe") ? (
-              <div
-                className="w-full h-full [&_iframe]:w-full [&_iframe]:h-full [&_iframe]:border-0"
-                dangerouslySetInnerHTML={{ __html: mapEmbedSource }}
-              />
-            ) : (
-              <iframe
-                src={mapEmbedSource}
-                width="100%"
-                height="100%"
-                style={{ border: 0 }}
-                allowFullScreen
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                title="Agency Location Map"
-              />
-            )}
-          </div>
+          )}
         </div>
+      </PageHero>
+
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Info cards */}
+        {infoCards.length > 0 && (
+          <div className="relative z-10 -mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {infoCards.map(({ Icon, label, value, href, external }, idx) => {
+              const body = (
+                <div className="h-full rounded-[24px] bg-white border border-slate-200/70 p-5 shadow-[0_24px_50px_-28px_rgba(15,23,42,0.4)]">
+                  <span className="grid size-11 place-items-center rounded-full bg-slate-900 text-white">
+                    <Icon className="size-5" strokeWidth={1.8} />
+                  </span>
+                  <div className="mt-4 text-xs font-medium text-slate-500">{label}</div>
+                  <div className="mt-0.5 text-sm font-semibold text-slate-900 break-words">{value}</div>
+                </div>
+              );
+              return (
+                <Reveal key={label} delay={idx * 0.06}>
+                  <Tilt3D className="h-full rounded-[24px]">
+                    {href ? (
+                      <a href={href} target={external ? "_blank" : undefined} rel={external ? "noreferrer" : undefined} className="block h-full">
+                        {body}
+                      </a>
+                    ) : (
+                      body
+                    )}
+                  </Tilt3D>
+                </Reveal>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Form + map */}
+        <section className="mt-14 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <Reveal className="lg:col-span-7">
+            <div className="h-full rounded-[32px] bg-white border border-slate-200/70 p-6 sm:p-9 shadow-[0_30px_70px_-40px_rgba(15,23,42,0.45)]">
+              <AnimatePresence mode="wait">
+                {sent ? (
+                  <motion.div
+                    key="sent"
+                    initial={{ opacity: 0, rotateX: -20, y: 20 }}
+                    animate={{ opacity: 1, rotateX: 0, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    style={{ transformPerspective: 900 }}
+                    className="flex h-full min-h-[420px] flex-col items-center justify-center text-center"
+                  >
+                    <span className="grid size-20 place-items-center rounded-full bg-emerald-100 text-emerald-600">
+                      <CheckCircle2 className="size-10" />
+                    </span>
+                    <h2 className="mt-6 text-2xl font-semibold tracking-tight text-slate-900">
+                      Message sent!
+                    </h2>
+                    <p className="mt-2 max-w-sm text-slate-500">
+                      Thanks for reaching out. Someone from {displayName} will get back to you shortly.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSent(false)}
+                      className="mt-6 rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-slate-900 cursor-pointer"
+                    >
+                      Send another message
+                    </button>
+                  </motion.div>
+                ) : (
+                  <motion.form key="form" onSubmit={handleSubmit} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-4">
+                    <div>
+                      <Eyebrow>Send a message</Eyebrow>
+                      <h2 className="mt-3 text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
+                        How can we help?
+                      </h2>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      {inquiryTypes.map(({ value, label, Icon }) => {
+                        const active = form.inquiryType === value;
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            onClick={() => setForm({ ...form, inquiryType: value })}
+                            className={`flex items-center gap-2.5 rounded-[18px] border px-3.5 py-3 text-left text-[13px] font-semibold transition-all cursor-pointer ${
+                              active
+                                ? "border-slate-900 bg-slate-900 text-white shadow-md"
+                                : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-400"
+                            }`}
+                          >
+                            <Icon className="size-4 shrink-0" />
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <FieldShell label="Full name" icon={<User className="size-3.5" />} required>
+                        <input
+                          type="text"
+                          required
+                          autoComplete="name"
+                          value={form.name}
+                          onChange={(e) => setForm({ ...form, name: e.target.value })}
+                          placeholder="e.g. Rahul Sharma"
+                          className={siteInputClass}
+                        />
+                      </FieldShell>
+                      <FieldShell label="Mobile" icon={<Phone className="size-3.5" />} required>
+                        <input
+                          type="tel"
+                          required
+                          inputMode="tel"
+                          autoComplete="tel"
+                          value={form.phone}
+                          onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                          placeholder="10-digit mobile"
+                          className={siteInputClass}
+                        />
+                      </FieldShell>
+                    </div>
+
+                    <div className={`grid grid-cols-1 gap-3 ${needsTime ? "sm:grid-cols-2" : ""}`}>
+                      <FieldShell label="Email" icon={<AtSign className="size-3.5" />}>
+                        <input
+                          type="email"
+                          autoComplete="email"
+                          value={form.email}
+                          onChange={(e) => setForm({ ...form, email: e.target.value })}
+                          placeholder="you@example.com"
+                          className={siteInputClass}
+                        />
+                      </FieldShell>
+                      {needsTime && (
+                        <FieldShell label="Preferred date & time" icon={<CalendarCheck className="size-3.5" />}>
+                          <input
+                            type="datetime-local"
+                            value={form.preferredDateTime}
+                            onChange={(e) => setForm({ ...form, preferredDateTime: e.target.value })}
+                            className={siteInputClass}
+                          />
+                        </FieldShell>
+                      )}
+                    </div>
+
+                    <FieldShell label="Message" icon={<MessageSquare className="size-3.5" />}>
+                      <textarea
+                        rows={4}
+                        value={form.message}
+                        onChange={(e) => setForm({ ...form, message: e.target.value })}
+                        placeholder={
+                          form.inquiryType === "Requirement"
+                            ? "e.g. 3 BHK in Bengaluru, budget ₹ 1.2 Cr, ready to move"
+                            : "Tell us a little about what you need..."
+                        }
+                        className={`${siteInputClass} resize-none`}
+                      />
+                    </FieldShell>
+
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                      <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+                        <ShieldCheck className="size-4 text-emerald-600" strokeWidth={1.8} />
+                        Your details stay private. No spam.
+                      </span>
+                      <motion.button
+                        type="submit"
+                        disabled={submitting}
+                        whileHover={{ y: -2 }}
+                        whileTap={{ scale: 0.97 }}
+                        className={sitePrimaryButtonClass}
+                      >
+                        {submitting ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+                        {submitting ? "Sending..." : "Send message"}
+                      </motion.button>
+                    </div>
+                  </motion.form>
+                )}
+              </AnimatePresence>
+            </div>
+          </Reveal>
+
+          <Reveal className="lg:col-span-5" delay={0.1}>
+            <div className="relative h-full min-h-[420px] overflow-hidden rounded-[32px] bg-slate-200 border border-slate-200/70">
+              {address || (latitude && longitude) ? (
+                mapEmbedSource.trim().startsWith("<iframe") ? (
+                  <div
+                    className="absolute inset-0 [&_iframe]:w-full [&_iframe]:h-full [&_iframe]:border-0"
+                    dangerouslySetInnerHTML={{ __html: mapEmbedSource }}
+                  />
+                ) : (
+                  <iframe
+                    src={mapEmbedSource}
+                    className="absolute inset-0 h-full w-full border-0"
+                    allowFullScreen
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    title="Office location map"
+                  />
+                )
+              ) : (
+                <div className="grid h-full place-items-center text-slate-400">
+                  <MapPin className="size-12" />
+                </div>
+              )}
+              {(badgeText || address) && (
+                <div className="absolute inset-x-4 bottom-4 flex items-center justify-between gap-3 rounded-[20px] bg-white/90 backdrop-blur-xl p-3 pl-4 shadow-lg">
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-semibold text-slate-900">{displayName}</div>
+                    {badgeText && (
+                      <div className="truncate text-[11px] text-slate-500">
+                        {badgeText}
+                        {registrationNumber ? ` · ${registrationNumber}` : ""}
+                      </div>
+                    )}
+                  </div>
+                  {address && (
+                    <a
+                      href={mapsLink}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-ink-green"
+                    >
+                      Directions <ArrowUpRight className="size-3.5" />
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+          </Reveal>
+        </section>
       </div>
     </div>
   );

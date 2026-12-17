@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
 
 interface GalleryImageSliderProps {
@@ -48,69 +49,86 @@ export function GalleryImageSlider({
 
   return (
     <>
-      <div className="bg-card-white border border-line p-4 space-y-3">
-        <div className="aspect-[16/9] w-full bg-paper border border-line overflow-hidden relative group">
-          <img
-            src={images[safeIndex]}
-            alt={`${title} - Image ${safeIndex + 1}`}
-            onClick={() => setIsFullscreen(true)}
-            className="w-full h-full object-cover transition-opacity duration-200 cursor-zoom-in"
-          />
+      <div className="space-y-3">
+          <div className="aspect-[16/10] w-full overflow-hidden rounded-[32px] bg-slate-200 relative group shadow-[0_30px_70px_-30px_rgba(15,23,42,0.45)]">
+            <AnimatePresence initial={false} mode="popLayout">
+              <motion.img
+                key={images[safeIndex]}
+                src={images[safeIndex]}
+                alt={`${title} - Image ${safeIndex + 1}`}
+                onClick={() => setIsFullscreen(true)}
+                initial={{ opacity: 0, scale: 1.06 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.5, ease: "easeOut" }}
+                className="absolute inset-0 w-full h-full object-cover cursor-zoom-in"
+              />
+            </AnimatePresence>
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/50 to-transparent" />
 
-          <div className="absolute top-2.5 left-2.5 px-2.5 py-0.5 bg-ink-green text-paper text-[10px] font-bold uppercase tracking-wider border border-brass pointer-events-none">
-            {badgeText}
+            <div className="absolute top-4 left-4 rounded-full bg-white/90 backdrop-blur px-3.5 py-1.5 text-[11px] font-semibold text-slate-900 pointer-events-none">
+              {badgeText}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsFullscreen(true)}
+              aria-label="Open fullscreen image preview"
+              title="Full Screen Preview"
+              className="absolute bottom-4 right-4 rounded-full bg-white/20 hover:bg-white/35 backdrop-blur-md px-4 py-2 text-white text-xs font-semibold inline-flex items-center gap-1.5 border border-white/30 transition cursor-pointer"
+            >
+              <Maximize2 className="size-3.5" />
+              <span>View all photos</span>
+            </button>
+
+            {hasMultiple && (
+              <>
+                <div className="absolute top-4 right-4 rounded-full bg-black/45 backdrop-blur px-3 py-1.5 text-white text-[11px] font-semibold pointer-events-none">
+                  {safeIndex + 1} / {count}
+                </div>
+                <button
+                  type="button"
+                  onClick={handlePrev}
+                  aria-label="Previous image"
+                  className="absolute left-4 top-1/2 -translate-y-1/2 grid size-11 place-items-center rounded-full bg-white/85 hover:bg-white text-slate-900 shadow-lg backdrop-blur opacity-0 group-hover:opacity-100 focus:opacity-100 transition cursor-pointer"
+                >
+                  <ChevronLeft className="size-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  aria-label="Next image"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 grid size-11 place-items-center rounded-full bg-white/85 hover:bg-white text-slate-900 shadow-lg backdrop-blur opacity-0 group-hover:opacity-100 focus:opacity-100 transition cursor-pointer"
+                >
+                  <ChevronRight className="size-5" />
+                </button>
+                {/* dots */}
+                <div className="absolute bottom-5 left-1/2 -translate-x-1/2 flex gap-1.5">
+                  {images.slice(0, 8).map((_, i) => (
+                    <span
+                      key={i}
+                      className={`h-1.5 rounded-full transition-all ${
+                        i === safeIndex ? "w-6 bg-white" : "w-1.5 bg-white/50"
+                      }`}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setIsFullscreen(true)}
-            aria-label="Open fullscreen image preview"
-            title="Full Screen Preview"
-            className="absolute bottom-2.5 right-2.5 px-2.5 py-1.5 rounded-lg bg-black/65 hover:bg-black/85 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 border border-white/20 transition cursor-pointer"
-          >
-            <Maximize2 className="size-3.5" />
-            <span>Full Screen</span>
-          </button>
-
-          {hasMultiple && (
-            <>
-              <div className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded bg-black/65 text-white text-[11px] font-semibold pointer-events-none">
-                {safeIndex + 1} / {count}
-              </div>
-
-              <button
-                type="button"
-                onClick={handlePrev}
-                aria-label="Previous image"
-                className="absolute left-3 top-1/2 -translate-y-1/2 size-10 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center shadow-lg border border-white/20 transition cursor-pointer"
-              >
-                <ChevronLeft className="size-5" />
-              </button>
-
-              <button
-                type="button"
-                onClick={handleNext}
-                aria-label="Next image"
-                className="absolute right-3 top-1/2 -translate-y-1/2 size-10 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center shadow-lg border border-white/20 transition cursor-pointer"
-              >
-                <ChevronRight className="size-5" />
-              </button>
-            </>
-          )}
-        </div>
-
         {hasMultiple && (
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          <div className="flex items-center gap-2.5 overflow-x-auto pb-1 px-0.5">
             {images.map((imgUrl, i) => (
               <button
                 key={`${imgUrl}-${i}`}
                 type="button"
                 onClick={() => setActiveIndex(i)}
                 aria-label={`View image ${i + 1}`}
-                className={`shrink-0 size-16 overflow-hidden bg-paper transition cursor-pointer ${
+                className={`shrink-0 h-16 w-24 overflow-hidden rounded-[16px] transition-all cursor-pointer ${
                   i === safeIndex
-                    ? "border-2 border-ink-green ring-2 ring-brass/40"
-                    : "border border-line opacity-75 hover:opacity-100"
+                    ? "ring-2 ring-offset-2 ring-slate-900 opacity-100"
+                    : "opacity-60 hover:opacity-100"
                 }`}
               >
                 <img
@@ -154,7 +172,7 @@ export function GalleryImageSlider({
               src={images[safeIndex]}
               alt={`${title} - Fullscreen ${safeIndex + 1}`}
               onClick={(e) => e.stopPropagation()}
-              className="max-w-full max-h-full object-contain rounded-lg shadow-2xl"
+              className="max-w-full max-h-full object-contain rounded-[20px] shadow-2xl"
             />
 
             {hasMultiple && (
@@ -192,9 +210,9 @@ export function GalleryImageSlider({
                   key={`fs-${imgUrl}-${i}`}
                   type="button"
                   onClick={() => setActiveIndex(i)}
-                  className={`shrink-0 size-14 rounded overflow-hidden border-2 transition cursor-pointer ${
+                  className={`shrink-0 size-14 rounded-[12px] overflow-hidden border-2 transition cursor-pointer ${
                     i === safeIndex
-                      ? "border-amber-400 opacity-100"
+                      ? "border-white opacity-100"
                       : "border-white/20 opacity-60 hover:opacity-100"
                   }`}
                 >

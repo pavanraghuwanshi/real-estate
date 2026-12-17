@@ -1,4 +1,15 @@
 import React from "react";
+import {
+  Bath,
+  BedDouble,
+  Building2,
+  Compass,
+  Fence,
+  Layers,
+  Maximize2,
+  Phone,
+  Sofa,
+} from "lucide-react";
 import { shouldHideResidentialSpecsSection } from "@/lib/propertyFormHelpers";
 
 interface PropertyOverviewSpecsProps {
@@ -81,36 +92,46 @@ export function PropertyOverviewSpecs({
     },
   ].filter((s) => Boolean(s.value));
 
-  const useThreeColLg = specs.length > 0 && specs.length % 4 !== 0 && specs.length % 3 === 0;
+  const iconFor: Record<string, React.ReactNode> = {
+    "Carpet Area": <Maximize2 className="size-4" />,
+    Bedrooms: <BedDouble className="size-4" />,
+    Bathrooms: <Bath className="size-4" />,
+    Balconies: <Fence className="size-4" />,
+    Furnishing: <Sofa className="size-4" />,
+    Facing: <Compass className="size-4" />,
+    "Floor Elevation": <Layers className="size-4" />,
+    Typology: <Building2 className="size-4" />,
+    "Office Number": <Phone className="size-4" />,
+  };
 
   return (
-    <div className="border border-line bg-line overflow-hidden">
-      <div
-        className={`grid grid-cols-2 sm:grid-cols-3 ${
-          useThreeColLg ? "lg:grid-cols-3" : "lg:grid-cols-4"
-        } gap-px bg-line`}
-      >
-        {specs.map((item: any, idx) => (
-          <div key={idx} className="p-3.5 bg-card-white">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-muted-ink block">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+      {specs.map((item: any, idx) => {
+        const inner = (
+          <>
+            <span className="grid size-10 place-items-center rounded-full bg-slate-100 text-slate-700 transition-colors group-hover:bg-slate-900 group-hover:text-white">
+              {iconFor[item.label] || <Building2 className="size-4" />}
+            </span>
+            <span className="mt-3 block text-[11px] font-medium text-slate-500">
               {item.label}
             </span>
-            {item.href ? (
-              <a
-                href={item.href}
-                className="text-xs sm:text-sm font-bold text-ink hover:text-brass transition mt-0.5 block truncate"
-                title={`Call ${item.value}`}
-              >
-                {item.value}
-              </a>
-            ) : (
-              <span className="text-xs sm:text-sm font-bold text-ink mt-0.5 block truncate">
-                {item.value}
-              </span>
-            )}
+            <span className="mt-0.5 block truncate text-sm sm:text-base font-semibold capitalize text-slate-900">
+              {String(item.value).replace(/_/g, " ")}
+            </span>
+          </>
+        );
+        const cls =
+          "group block rounded-[22px] bg-white border border-slate-200/70 p-4 transition-all hover:-translate-y-1 hover:shadow-[0_20px_40px_-20px_rgba(15,23,42,0.35)]";
+        return item.href ? (
+          <a key={idx} href={item.href} className={cls} title={`Call ${item.value}`}>
+            {inner}
+          </a>
+        ) : (
+          <div key={idx} className={cls}>
+            {inner}
           </div>
-        ))}
-      </div>
+        );
+      })}
     </div>
   );
 }

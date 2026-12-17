@@ -52,24 +52,25 @@ export function SocialMediaShowcase({
     <section
       className={
         compactSingle
-          ? "bg-[#141414] text-white rounded-xl p-5 border border-white/10"
-          : "w-full bg-[#141414] text-white py-12 my-12"
+          ? "bg-slate-950 text-white rounded-[28px] p-5"
+          : "px-3 sm:px-5 my-12"
       }
     >
       <div
         className={
           compactSingle
             ? "space-y-4"
-            : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6"
+            : "relative mx-auto max-w-[1400px] overflow-hidden rounded-[36px] bg-slate-950 text-white px-5 sm:px-10 lg:px-14 py-12 space-y-8"
         }
       >
         {!compactSingle && (
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-400 block">
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/80">
+                <Play className="size-3 fill-current" />
                 {eyebrow}
               </span>
-              <h2 className="font-serif text-2xl sm:text-3xl font-bold text-white mt-1">
+              <h2 className="mt-3 text-3xl sm:text-4xl font-semibold tracking-tight text-white">
                 {heading}
               </h2>
             </div>
@@ -101,7 +102,7 @@ export function SocialMediaShowcase({
               return (
                 <div
                   key={item.id}
-                  className="bg-[#222225] border border-white/10 rounded-xl overflow-hidden flex flex-col h-full"
+                  className="bg-white/5 border border-white/10 rounded-[22px] overflow-hidden flex flex-col h-full hover:bg-white/10 transition-colors"
                 >
                   <div
                     style={{
@@ -131,7 +132,7 @@ export function SocialMediaShowcase({
                       loading="lazy"
                     />
                   </div>
-                  <div className="p-4 text-center flex-1 flex flex-col justify-between">
+                  <div className="p-4 text-left flex-1 flex flex-col justify-between">
                     <div>
                       <h3 className="text-sm font-bold text-white line-clamp-2 leading-snug">
                         {item.title}
@@ -146,7 +147,7 @@ export function SocialMediaShowcase({
                       href={item.socialMediaUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-3 text-xs font-bold text-amber-400 hover:text-amber-300 transition-colors inline-flex items-center justify-center gap-1"
+                      className="mt-3 text-xs font-bold text-white/80 hover:text-white transition-colors inline-flex items-center justify-center gap-1"
                     >
                       <span>{ctaLabel}</span>
                     </a>
@@ -161,7 +162,7 @@ export function SocialMediaShowcase({
                 href={item.socialMediaUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-[#222225] border border-white/10 hover:border-amber-400/60 rounded-xl overflow-hidden flex flex-col h-full group transition-all"
+                className="bg-white/5 border border-white/10 hover:bg-white/10 rounded-[22px] overflow-hidden flex flex-col h-full group transition-all"
               >
                 <div
                   style={{
@@ -177,7 +178,7 @@ export function SocialMediaShowcase({
                     <img
                       src={item.fallbackImageUrl}
                       alt={item.title}
-                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      className="absolute inset-0 w-full h-full object-cover"
                     />
                   ) : (
                     <div className="absolute inset-0 w-full h-full bg-gradient-to-br from-zinc-800 to-zinc-950 flex items-center justify-center">
@@ -187,12 +188,12 @@ export function SocialMediaShowcase({
                     </div>
                   )}
                   <div className="absolute inset-0 bg-black/25 group-hover:bg-black/15 transition-colors flex items-center justify-center">
-                    <div className="size-12 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center shadow-lg transition-transform duration-200 group-hover:scale-110">
+                    <div className="size-14 rounded-full bg-white/90 backdrop-blur text-slate-950 flex items-center justify-center shadow-lg transition-transform duration-200 group-hover:scale-110">
                       <Play className="size-5 fill-current ml-0.5" />
                     </div>
                   </div>
                 </div>
-                <div className="p-4 text-center flex-1 flex flex-col justify-between">
+                <div className="p-4 text-left flex-1 flex flex-col justify-between">
                   <div>
                     <h3 className="text-sm font-bold text-white line-clamp-2 leading-snug">
                       {item.title}
@@ -203,7 +204,7 @@ export function SocialMediaShowcase({
                       </p>
                     )}
                   </div>
-                  <div className="mt-3 text-xs font-bold text-amber-400 group-hover:text-amber-300 transition-colors">
+                  <div className="mt-3 text-xs font-bold text-white/80 group-hover:text-white transition-colors">
                     View Post &rarr;
                   </div>
                 </div>
@@ -218,7 +219,7 @@ export function SocialMediaShowcase({
               href={validChannelUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-brass hover:bg-brass-hover text-paper text-xs font-bold transition-colors shadow-sm"
+              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 hover:bg-brass hover:text-white transition-colors"
             >
               <span>Visit YouTube Channel</span>
               <ExternalLink className="size-3.5" />

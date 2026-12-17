@@ -8,6 +8,7 @@ import {
   Mail,
   Phone,
   MapPin,
+  ArrowUpRight,
 } from "lucide-react";
 import {
   FaFacebookF,
@@ -142,288 +143,209 @@ export function PublicFooter({
         ? "#e2e8f0"
         : "#1e293b";
 
+  const socials = [
+    { key: "facebook", href: socialLinks.facebook, label: "Facebook", Icon: FaFacebookF },
+    { key: "instagram", href: socialLinks.instagram, label: "Instagram", Icon: FaInstagram },
+    { key: "linkedin", href: socialLinks.linkedin, label: "LinkedIn", Icon: FaLinkedinIn },
+    { key: "youtube", href: socialLinks.youtube, label: "YouTube", Icon: FaYoutube },
+    { key: "twitter", href: socialLinks.twitter, label: "X / Twitter", Icon: FaXTwitter },
+  ].filter((s) => Boolean(s.href));
+
+  const exploreLinks = [
+    { href: appendTenantQuery("/portal-properties", tenant), label: "Home" },
+    { href: appendTenantQuery("/portal-listings?transactionType=Sale", tenant), label: "Properties for sale" },
+    { href: appendTenantQuery("/portal-listings?transactionType=Rent", tenant), label: "Homes for rent" },
+    { href: appendTenantQuery("/portal-projects", tenant), label: "New launches" },
+    { href: appendTenantQuery("/portal-listings?category=Commercial", tenant), label: "Commercial spaces" },
+  ];
+  const companyLinks = [
+    { href: appendTenantQuery("/portal-about", tenant), label: "About us" },
+    { href: appendTenantQuery("/portal-testimonials", tenant), label: "Client stories" },
+    { href: appendTenantQuery("/portal-contact", tenant), label: "Contact & office visit" },
+  ];
+
+  const headingClass = "text-xs font-semibold uppercase tracking-[0.16em] mb-4";
+  const linkClass = "text-sm opacity-80 hover:opacity-100 hover:translate-x-0.5 inline-block transition-all";
+
   return (
-    <footer
-      id="contact"
-      className="text-paper text-xs border-t-2"
-      style={
-        {
-          backgroundColor: footerBgColor,
-          borderColor: "var(--ink-green, #0e3b2e)",
-          color: footerTextColor,
-          "--paper": footerTextColor,
-          "--brass": footerHeadingColor,
-        } as React.CSSProperties
-      }
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-8">
-        {/* 4 Columns (brand blurb, Explore, Localities, Contact) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-          {/* Col 1: Brand blurb */}
-          <div className="space-y-2.5">
-            <div className="flex items-center gap-2">
-              {footerLogo ? (
-                <div className="h-9 max-w-[150px] flex items-center">
-                  <img
-                    src={footerLogo}
-                    alt={displayName}
-                    className="max-h-full max-w-full object-contain"
-                  />
-                </div>
-              ) : (
-                <div className="size-7 bg-ink-green text-brass border border-brass flex items-center justify-center font-bold">
-                  <Building className="size-4" strokeWidth={1.5} />
-                </div>
-              )}
-              <div className="font-serif text-lg font-bold tracking-tight text-paper">
-                {displayName}
-              </div>
-            </div>
-            {aboutText && (
-              <p className="text-paper/90 text-[11px] leading-relaxed">
-                {aboutText}
-              </p>
-            )}
-            {badgeText && (
-              <div className="pt-1 flex items-center gap-1.5 text-brass text-[10px] font-semibold tracking-wider uppercase">
-                <ShieldCheck className="size-3.5" strokeWidth={1.5} />
-                <span>{badgeText}</span>
-              </div>
-            )}
+    <footer id="contact" className="px-3 sm:px-5 pb-4 sm:pb-5 mt-16">
+      <div
+        className="relative mx-auto max-w-[1400px] overflow-hidden rounded-[32px] sm:rounded-[40px]"
+        style={
+          {
+            backgroundColor: footerBgColor,
+            color: footerTextColor,
+            "--paper": footerTextColor,
+            "--brass": footerHeadingColor,
+          } as React.CSSProperties
+        }
+      >
+        {/* decorative glow + grid */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-32 -top-32 size-[420px] rounded-full blur-3xl opacity-30"
+          style={{ background: footerHeadingColor }}
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-[0.05]"
+          style={{
+            backgroundImage:
+              "linear-gradient(currentColor 1px, transparent 1px), linear-gradient(90deg, currentColor 1px, transparent 1px)",
+            backgroundSize: "44px 44px",
+          }}
+        />
 
-            {/* Social Media Links with Real Icons */}
-            {(socialLinks.facebook ||
-              socialLinks.instagram ||
-              socialLinks.linkedin ||
-              socialLinks.youtube ||
-              socialLinks.twitter) && (
-              <div className="pt-2 flex items-center gap-2 text-paper/80">
-                {socialLinks.facebook && (
-                  <a
-                    href={socialLinks.facebook}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label="Facebook"
-                    className="size-7 flex items-center justify-center border border-paper/30 hover:border-brass hover:text-brass transition-all bg-ink-green/50"
-                  >
-                    <FaFacebookF className="size-3.5" />
-                  </a>
-                )}
-                {socialLinks.instagram && (
-                  <a
-                    href={socialLinks.instagram}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label="Instagram"
-                    className="size-7 flex items-center justify-center border border-paper/30 hover:border-brass hover:text-brass transition-all bg-ink-green/50"
-                  >
-                    <FaInstagram className="size-3.5" />
-                  </a>
-                )}
-                {socialLinks.linkedin && (
-                  <a
-                    href={socialLinks.linkedin}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label="LinkedIn"
-                    className="size-7 flex items-center justify-center border border-paper/30 hover:border-brass hover:text-brass transition-all bg-ink-green/50"
-                  >
-                    <FaLinkedinIn className="size-3.5" />
-                  </a>
-                )}
-                {socialLinks.youtube && (
-                  <a
-                    href={socialLinks.youtube}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label="YouTube"
-                    className="size-7 flex items-center justify-center border border-paper/30 hover:border-brass hover:text-brass transition-all bg-ink-green/50"
-                  >
-                    <FaYoutube className="size-3.5" />
-                  </a>
-                )}
-                {socialLinks.twitter && (
-                  <a
-                    href={socialLinks.twitter}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label="X / Twitter"
-                    className="size-7 flex items-center justify-center border border-paper/30 hover:border-brass hover:text-brass transition-all bg-ink-green/50"
-                  >
-                    <FaXTwitter className="size-3.5" />
-                  </a>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Col 2: Explore */}
-          <div>
-            <div className="text-brass font-bold text-[11px] uppercase tracking-widest mb-2.5">
-              Explore Catalog
-            </div>
-            <ul className="space-y-1.5 text-[11px] text-paper/90 font-medium">
-              <li>
-                <Link
-                  href={appendTenantQuery("/portal-properties", tenant)}
-                  className="hover:text-brass transition-colors"
-                >
-                  Home &amp; All Listings
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href={appendTenantQuery(
-                    "/portal-listings?transactionType=Sale",
-                    tenant,
-                  )}
-                  className="hover:text-brass transition-colors"
-                >
-                  Properties for Sale
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href={appendTenantQuery(
-                    "/portal-listings?transactionType=Rent",
-                    tenant,
-                  )}
-                  className="hover:text-brass transition-colors"
-                >
-                  Rental Apartments &amp; Homes
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href={appendTenantQuery("/portal-projects", tenant)}
-                  className="hover:text-brass transition-colors"
-                >
-                  Townships &amp; New Launches
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href={appendTenantQuery(
-                    "/portal-listings?category=Commercial",
-                    tenant,
-                  )}
-                  className="hover:text-brass transition-colors"
-                >
-                  Commercial Offices &amp; Retail
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href={appendTenantQuery(
-                    "/portal-about",
-                    tenant,
-                  )}
-                  className="hover:text-brass transition-colors"
-                >
-                  About Us &amp; Credentials
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href={appendTenantQuery(
-                    "/portal-testimonials",
-                    tenant,
-                  )}
-                  className="hover:text-brass transition-colors"
-                >
-                  Client Testimonials
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href={appendTenantQuery(
-                    "/portal-contact",
-                    tenant,
-                  )}
-                  className="hover:text-brass transition-colors"
-                >
-                  Contact &amp; Office Visit
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Col 3: Key Localities */}
-          <div>
-            <div className="text-brass font-bold text-[11px] uppercase tracking-widest mb-2.5">
-              Prime Localities
-            </div>
-            <ul className="space-y-1.5 text-[11px] text-paper/90 font-medium">
-              {locationsToDisplay.map((loc) => (
-                <li key={loc}>
-                  <Link
-                    href={appendTenantQuery(
-                      `/portal-properties?city=${encodeURIComponent(loc)}`,
-                      tenant,
-                    )}
-                    className="hover:text-brass transition-colors"
-                  >
-                    {loc}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Col 4: Contact & Office */}
-          <div>
-            <div className="text-brass font-bold text-[11px] uppercase tracking-widest mb-2.5">
-              Registry &amp; Office
-            </div>
-            <div className="space-y-2 text-[11px] text-paper/90">
-              {contactAddress && (
-                <div className="flex items-start gap-2">
-                  <MapPin
-                    className="size-3.5 text-brass shrink-0 mt-0.5"
-                    strokeWidth={1.5}
-                  />
-                  <span>{contactAddress}</span>
-                </div>
-              )}
-              {(contactPhone || contactAlternatePhone) && (
-                <div className="flex items-start gap-2">
-                  <Phone
-                    className="size-3.5 text-brass shrink-0 mt-0.5"
-                    strokeWidth={1.5}
-                  />
-                  <div className="flex flex-col gap-0.5">
-                    {contactPhone && <span>{contactPhone}</span>}
-                    {contactAlternatePhone && (
-                      <span className="text-paper/80">{contactAlternatePhone}</span>
-                    )}
+        <div className="relative px-6 sm:px-10 lg:px-14 pt-12 pb-8">
+          {/* Top: brand + big statement */}
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-10 border-b border-current/10" style={{ borderColor: "color-mix(in srgb, currentColor 15%, transparent)" }}>
+            <div className="max-w-md space-y-4">
+              <div className="flex items-center gap-3">
+                {footerLogo ? (
+                  <div className="h-11 max-w-[160px] flex items-center rounded-[12px] bg-white px-2.5 py-1.5">
+                    <img
+                      src={footerLogo}
+                      alt={displayName}
+                      className="max-h-full max-w-full object-contain"
+                    />
                   </div>
-                </div>
-              )}
-              {contactEmail && (
-                <div className="flex items-center gap-2">
-                  <Mail
-                    className="size-3.5 text-brass shrink-0"
-                    strokeWidth={1.5}
-                  />
-                  <span>{contactEmail}</span>
-                </div>
-              )}
+                ) : (
+                  <div className="grid size-11 place-items-center rounded-full bg-white/10 border border-white/20">
+                    <Building className="size-5" strokeWidth={1.5} />
+                  </div>
+                )}
+                <div className="text-xl font-semibold tracking-tight">{displayName}</div>
+              </div>
+              {aboutText && <p className="text-sm leading-relaxed opacity-75">{aboutText}</p>}
+            </div>
+            <div className="lg:text-right">
+              <div className="text-2xl sm:text-4xl font-semibold tracking-tight leading-tight">
+                Let&apos;s find your
+                <span className="font-light"> next address.</span>
+              </div>
+              <Link
+                href={appendTenantQuery("/portal-contact", tenant)}
+                className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-slate-900 hover:scale-[1.03] transition-transform"
+              >
+                Talk to an advisor <ArrowUpRight className="size-4" />
+              </Link>
             </div>
           </div>
-        </div>
 
-        {/* Legal, Copyright */}
-        {(copyrightText || badgeText) && (
-          <div className="pt-3 border-t border-ink-green/40 text-[10px] text-paper/70 flex flex-col sm:flex-row items-center justify-between gap-2">
-            <span>{copyrightText}</span>
+          {/* Columns */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 py-10">
+            <div>
+              <div className={headingClass} style={{ color: footerHeadingColor }}>Explore</div>
+              <ul className="space-y-2.5">
+                {exploreLinks.map((l) => (
+                  <li key={l.label}>
+                    <Link href={l.href} className={linkClass}>{l.label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <div className={headingClass} style={{ color: footerHeadingColor }}>Company</div>
+              <ul className="space-y-2.5">
+                {companyLinks.map((l) => (
+                  <li key={l.label}>
+                    <Link href={l.href} className={linkClass}>{l.label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <div className={headingClass} style={{ color: footerHeadingColor }}>Prime localities</div>
+              <ul className="space-y-2.5">
+                {locationsToDisplay.map((loc) => (
+                  <li key={loc}>
+                    <Link
+                      href={appendTenantQuery(
+                        `/portal-listings?city=${encodeURIComponent(loc)}`,
+                        tenant,
+                      )}
+                      className={linkClass}
+                    >
+                      {loc}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="col-span-2 lg:col-span-1">
+              <div className={headingClass} style={{ color: footerHeadingColor }}>Visit or call</div>
+              <div className="space-y-3 text-sm">
+                {contactAddress && (
+                  <div className="flex items-start gap-3 opacity-85">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10">
+                      <MapPin className="size-4" strokeWidth={1.6} />
+                    </span>
+                    <span className="pt-1">{contactAddress}</span>
+                  </div>
+                )}
+                {(contactPhone || contactAlternatePhone) && (
+                  <div className="flex items-start gap-3 opacity-85">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10">
+                      <Phone className="size-4" strokeWidth={1.6} />
+                    </span>
+                    <div className="flex flex-col pt-1">
+                      {contactPhone && (
+                        <a href={`tel:${contactPhone.replace(/\s+/g, "")}`} className="hover:underline">
+                          {contactPhone}
+                        </a>
+                      )}
+                      {contactAlternatePhone && (
+                        <a href={`tel:${contactAlternatePhone.replace(/\s+/g, "")}`} className="opacity-80 hover:underline">
+                          {contactAlternatePhone}
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                )}
+                {contactEmail && (
+                  <div className="flex items-center gap-3 opacity-85">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10">
+                      <Mail className="size-4" strokeWidth={1.6} />
+                    </span>
+                    <a href={`mailto:${contactEmail}`} className="hover:underline break-all">
+                      {contactEmail}
+                    </a>
+                  </div>
+                )}
+                {socials.length > 0 && (
+                  <div className="flex items-center gap-2 pt-2">
+                    {socials.map(({ key, href, label, Icon }) => (
+                      <a
+                        key={key}
+                        href={href}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={label}
+                        className="grid size-10 place-items-center rounded-full bg-white/10 border border-white/15 hover:bg-white hover:text-slate-900 hover:-translate-y-0.5 transition-all"
+                      >
+                        <Icon className="size-4" />
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom bar */}
+          <div
+            className="pt-6 border-t flex flex-col sm:flex-row items-center justify-between gap-3 text-xs opacity-75"
+            style={{ borderColor: "color-mix(in srgb, currentColor 15%, transparent)" }}
+          >
+            <span>{copyrightText || `© ${new Date().getFullYear()} ${displayName}. All rights reserved.`}</span>
             {badgeText && (
-              <span className="inline-flex items-center gap-1.5 text-brass font-medium">
-                <ShieldCheck className="size-3.5 shrink-0 text-brass" strokeWidth={1.5} />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 font-medium" style={{ color: footerHeadingColor }}>
+                <ShieldCheck className="size-3.5 shrink-0" strokeWidth={1.6} />
                 <span>{badgeText}</span>
               </span>
             )}
           </div>
-        )}
+        </div>
       </div>
     </footer>
   );

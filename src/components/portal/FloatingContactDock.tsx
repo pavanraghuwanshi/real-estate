@@ -1,0 +1,442 @@
+"use client";
+
+/**
+ * Sticky bottom-right contact dock shown on every public website page
+ * (rendered by <SiteShell>). Offers:
+ *  - WhatsApp: opens a chat with the agency's WhatsApp number (falls back to phone).
+ *  - Contact us: opens a quick enquiry form that posts to /api/public/inquiries
+ *    (lands in the CRM as a "General" / "Callback" website inquiry).
+ */
+
+import React, { Suspense, useCallback, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { FaWhatsapp } from "react-icons/fa6";
+import {
+  AtSign,
+  CheckCircle2,
+  Loader2,
+  MessageSquare,
+  Phone,
+  Send,
+  User,
+  X,
+} from "lucide-react";
+import { LeadNudgePopup } from "@/components/portal/LeadNudgePopup";
+import { FieldShell, siteInputClass, sitePrimaryButtonClass } from "@/components/portal/site-ui";
+
+const GREETING_KEY = "site-contact-greeting-dismissed";
+
+interface FloatingContactDockProps {
+  settings?: any;
+}
+
+export function FloatingContactDock({ settings }: FloatingContactDockProps) {
+  const pathname = usePathname() || "";
+  const reduceMotion = useReducedMotion();
+  const [open, setOpen] = useState(false);
+  const [showGreeting, setShowGreeting] = useState(false);
+  const [nudgeVisible, setNudgeVisible] = useState(false);
+  const handleNudgeVisible = useCallback((v: boolean) => setNudgeVisible(v), []);
+  const [submitting, setSubmitting] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
+  const [form, setForm] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    message: "",
+    callback: false,
+  });
+
+  const displayName =
+    settings?.branding?.companyName?.trim() || "our team";
+  const adminId: string | undefined = settings?.adminId
+    ? String(settings.adminId)
+    : undefined;
+  const whatsappDigits = String(
+    settings?.contact?.whatsappNumber || settings?.contact?.phone || "",
+  ).replace(/[^\d]/g, "");
+
+  const pageLabel =
+    typeof document !== "undefined" ? document.title : pathname || "website";
+  const whatsappHref = whatsappDigits
+    ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
+        `Hi ${displayName}, I'm interested in a property I saw on your website.`,
+      )}`
+    : "";
+
+  const initial = (settings?.branding?.companyName?.trim() || "H").charAt(0).toUpperCase();
+
+  // Friendly greeting bubble a few seconds after landing (once per visit)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.sessionStorage.getItem(GREETING_KEY) === "1") return;
+    const t = window.setTimeout(() => setShowGreeting(true), 4000);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  const dismissGreeting = () => {
+    setShowGreeting(false);
+    try {
+      window.sessionStorage.setItem(GREETING_KEY, "1");
+    } catch {
+      /* storage unavailable — ignore */
+    }
+  };
+
+  const close = () => {
+    setOpen(false);
+    setError("");
+    // reset the success state once the panel has animated out
+    setTimeout(() => setSent(false), 300);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.name.trim() || !form.phone.trim()) {
+      setError("Please enter your name and mobile number.");
+      return;
+    }
+    try {
+      setSubmitting(true);
+      setError("");
+      const res = await fetch("/api/public/inquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          adminId,
+          inquiryType: form.callback ? "Callback" : "General",
+          name: form.name.trim(),
+          phone: form.phone.trim(),
+          email: form.email.trim() || undefined,
+          message:
+            [form.message.trim(), `(Sent from page: ${pageLabel})`]
+              .filter(Boolean)
+              .join("\n") || undefined,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "Failed to send your message");
+      }
+      setSent(true);
+      setForm({ name: "", phone: "", email: "", message: "", callback: false });
+    } catch (err: any) {
+      setError(err.message || "Failed to send your message");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <>
+      <Suspense fallback={null}>
+        <LeadNudgePopup
+          adminId={adminId}
+          displayName={displayName}
+          config={settings?.leadPopup}
+          suppressed={open}
+          onVisibleChange={handleNudgeVisible}
+        />
+      </Suspense>
+
+      {/* Dock buttons */}
+      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[60] flex flex-col items-end gap-3">
+        {/* Greeting bubble */}
+        <AnimatePresence>
+          {showGreeting && !open && !nudgeVisible && (
+            <motion.div
+              key="dock-greeting"
+              initial={{ opacity: 0, y: 12, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.9 }}
+              transition={{ type: "spring", stiffness: 280, damping: 22 }}
+              style={{ transformOrigin: "bottom right" }}
+              className="relative mb-1 w-[270px] rounded-[22px] rounded-br-[6px] bg-white p-4 pr-9 border border-slate-200/80 shadow-[0_25px_60px_-20px_rgba(15,23,42,0.45)]"
+            >
+              <button
+                type="button"
+                onClick={dismissGreeting}
+                aria-label="Dismiss message"
+                className="absolute right-2.5 top-2.5 grid size-6 place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="size-3.5" />
+              </button>
+              <div className="flex items-start gap-3">
+                <span
+                  className="relative grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold text-white"
+                  style={{ background: "linear-gradient(135deg, var(--ink-green), var(--brass))" }}
+                >
+                  {initial}
+                  <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full bg-emerald-500 ring-2 ring-white" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-slate-900">Hi there 👋</div>
+                  <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
+                    Looking for a property? Ask us anything — we&apos;re happy to help.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      dismissGreeting();
+                      setOpen(true);
+                    }}
+                    className="mt-2 text-xs font-semibold cursor-pointer hover:underline"
+                    style={{ color: "var(--ink-green)" }}
+                  >
+                    Send us a message →
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {whatsappHref && !open && (
+            <motion.a
+              key="dock-whatsapp"
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Chat on WhatsApp"
+              initial={{ opacity: 0, scale: 0.6, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.6, y: 20 }}
+              transition={{ type: "spring", stiffness: 260, damping: 18 }}
+              whileHover={{ y: -3, scale: 1.03 }}
+              whileTap={{ scale: 0.94 }}
+              className="group relative flex items-center gap-2 rounded-full bg-[#25D366] text-white shadow-[0_15px_35px_-10px_rgba(37,211,102,0.75)] h-14 pl-4 pr-4 sm:pr-5"
+            >
+              {!reduceMotion && (
+                <span className="absolute inset-0 rounded-full bg-[#25D366] animate-ping opacity-25 pointer-events-none" />
+              )}
+              <motion.span
+                className="relative"
+                animate={reduceMotion ? undefined : { rotate: [0, -16, 14, -10, 8, 0] }}
+                transition={
+                  reduceMotion
+                    ? undefined
+                    : { duration: 0.9, repeat: Infinity, repeatDelay: 4, ease: "easeInOut" }
+                }
+              >
+                <FaWhatsapp className="size-6" />
+              </motion.span>
+              <span className="relative hidden sm:flex flex-col leading-tight text-left">
+                <span className="text-sm font-semibold">WhatsApp</span>
+                <span className="text-[10px] font-medium text-white/85">Chat with us</span>
+              </span>
+            </motion.a>
+          )}
+        </AnimatePresence>
+
+        <motion.button
+          type="button"
+          onClick={() => {
+            if (open) {
+              close();
+            } else {
+              dismissGreeting();
+              setOpen(true);
+            }
+          }}
+          aria-label={open ? "Close contact form" : "Contact us"}
+          aria-expanded={open}
+          initial={{ opacity: 0, scale: 0.6, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ delay: 0.75, type: "spring", stiffness: 260, damping: 18 }}
+          whileHover={{ y: -3, scale: 1.03 }}
+          whileTap={{ scale: 0.94 }}
+          className="relative flex items-center gap-2.5 overflow-hidden rounded-full text-white h-14 pl-4 pr-4 sm:pr-5 shadow-[0_18px_40px_-12px_rgba(15,23,42,0.65)] cursor-pointer"
+          style={{
+            background: open
+              ? "#0f172a"
+              : "linear-gradient(135deg, var(--ink-green), color-mix(in srgb, var(--ink-green) 55%, var(--brass)))",
+          }}
+        >
+          {/* light sweep */}
+          {!open && !reduceMotion && (
+            <motion.span
+              aria-hidden
+              className="pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/40 to-transparent"
+              initial={{ left: "-40%" }}
+              animate={{ left: ["-40%", "130%"] }}
+              transition={{ duration: 1.1, repeat: Infinity, repeatDelay: 2.6, ease: "easeInOut" }}
+            />
+          )}
+          <span className="relative">
+            {open ? <X className="size-5" /> : <MessageSquare className="size-5" />}
+            {!open && (
+              <span className="absolute -right-1 -top-1 size-2.5 rounded-full bg-emerald-400 ring-2 ring-white/80" />
+            )}
+          </span>
+          <span className="relative hidden sm:flex flex-col leading-tight text-left">
+            <span className="text-sm font-semibold">{open ? "Close" : "Contact us"}</span>
+            {!open && (
+              <span className="text-[10px] font-medium text-white/80">We&apos;re online</span>
+            )}
+          </span>
+        </motion.button>
+      </div>
+
+      {/* Form panel */}
+      <AnimatePresence>
+        {open && (
+          <>
+            <motion.div
+              key="dock-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={close}
+              className="fixed inset-0 z-[58] bg-slate-950/40 backdrop-blur-[2px] sm:bg-transparent sm:backdrop-blur-0"
+            />
+            <motion.div
+              key="dock-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Contact form"
+              initial={{ opacity: 0, y: 24, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 24, scale: 0.96 }}
+              transition={{ type: "spring", stiffness: 300, damping: 28 }}
+              style={{ transformOrigin: "bottom right" }}
+              className="fixed z-[61] inset-x-3 bottom-[88px] sm:inset-x-auto sm:right-6 sm:bottom-[104px] sm:w-[380px] max-h-[calc(100vh-8rem)] overflow-y-auto rounded-[28px] bg-white shadow-[0_40px_100px_-30px_rgba(0,0,0,0.55)] border border-slate-200/70"
+            >
+              <div
+                className="px-6 pt-6 pb-5 text-white"
+                style={{
+                  background:
+                    "radial-gradient(ellipse at 90% 0%, color-mix(in srgb, var(--brass) 55%, transparent), transparent 60%), linear-gradient(135deg, var(--deep-green), var(--ink-green))",
+                }}
+              >
+                <h3 className="text-lg font-semibold tracking-tight">Contact {displayName}</h3>
+                <p className="mt-0.5 text-xs text-white/75">
+                  Leave your details and we&apos;ll get back to you shortly.
+                </p>
+              </div>
+
+              {sent ? (
+                <div className="flex flex-col items-center px-6 py-10 text-center">
+                  <span className="grid size-16 place-items-center rounded-full bg-emerald-100 text-emerald-600">
+                    <CheckCircle2 className="size-8" />
+                  </span>
+                  <h4 className="mt-4 text-lg font-semibold text-slate-900">Message sent!</h4>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Thank you. Our team will contact you soon.
+                  </p>
+                  <div className="mt-5 flex gap-2">
+                    {whatsappHref && (
+                      <a
+                        href={whatsappHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-4 py-2 text-sm font-semibold text-white"
+                      >
+                        <FaWhatsapp className="size-4" /> WhatsApp
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={close}
+                      className="rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:border-slate-900 cursor-pointer"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-3 p-5">
+                  <FieldShell label="Full name" icon={<User className="size-3.5" />} required>
+                    <input
+                      type="text"
+                      required
+                      autoComplete="name"
+                      value={form.name}
+                      onChange={(e) => setForm({ ...form, name: e.target.value })}
+                      placeholder="e.g. Rahul Sharma"
+                      className={siteInputClass}
+                    />
+                  </FieldShell>
+                  <FieldShell label="Mobile" icon={<Phone className="size-3.5" />} required>
+                    <input
+                      type="tel"
+                      required
+                      inputMode="tel"
+                      autoComplete="tel"
+                      value={form.phone}
+                      onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                      placeholder="10-digit mobile"
+                      className={siteInputClass}
+                    />
+                  </FieldShell>
+                  <FieldShell label="Email" icon={<AtSign className="size-3.5" />}>
+                    <input
+                      type="email"
+                      autoComplete="email"
+                      value={form.email}
+                      onChange={(e) => setForm({ ...form, email: e.target.value })}
+                      placeholder="you@example.com"
+                      className={siteInputClass}
+                    />
+                  </FieldShell>
+                  <FieldShell label="Message" icon={<MessageSquare className="size-3.5" />}>
+                    <textarea
+                      rows={3}
+                      value={form.message}
+                      onChange={(e) => setForm({ ...form, message: e.target.value })}
+                      placeholder="What are you looking for?"
+                      className={`${siteInputClass} resize-none`}
+                    />
+                  </FieldShell>
+
+                  <label className="flex items-center gap-2.5 px-1 text-sm text-slate-600 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.callback}
+                      onChange={(e) => setForm({ ...form, callback: e.target.checked })}
+                      className="size-4 accent-slate-900 cursor-pointer"
+                    />
+                    Please call me back
+                  </label>
+
+                  {error && (
+                    <p className="rounded-[14px] bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                      {error}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className={`${sitePrimaryButtonClass} w-full`}
+                  >
+                    {submitting ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Send className="size-4" />
+                    )}
+                    {submitting ? "Sending..." : "Send message"}
+                  </button>
+
+                  {whatsappHref && (
+                    <a
+                      href={whatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center gap-2 rounded-full border border-slate-200 py-3 text-sm font-semibold text-slate-700 hover:border-[#25D366] hover:text-[#1da851] transition-colors"
+                    >
+                      <FaWhatsapp className="size-4 text-[#25D366]" />
+                      Chat on WhatsApp instead
+                    </a>
+                  )}
+                </form>
+              )}
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}

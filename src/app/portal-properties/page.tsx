@@ -17,6 +17,7 @@ import {
 import PublicPortalClient from "./PublicPortalClient";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { PublicFooter } from "@/components/layout/PublicFooter";
+import { SiteShell } from "@/components/portal/site-ui";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +45,7 @@ interface PublicPropertiesPageProps {
     maxPrice?: string;
     featured?: string;
     previewTemplate?: string;
+    preview3d?: string;
     search?: string;
     page?: string;
     limit?: string;
@@ -151,9 +153,16 @@ export default async function PublicPropertiesPage({
 
   const previewTemplateOverride =
     resolvedSearchParams.previewTemplate === "default" ||
-    resolvedSearchParams.previewTemplate === "template1"
+    resolvedSearchParams.previewTemplate === "template1" ||
+    resolvedSearchParams.previewTemplate === "template2"
       ? resolvedSearchParams.previewTemplate
       : undefined;
+  const preview3dOverride =
+    resolvedSearchParams.preview3d === "1"
+      ? true
+      : resolvedSearchParams.preview3d === "0"
+        ? false
+        : undefined;
 
   const effectiveAgencyBranding = agencyBranding
     ? {
@@ -166,6 +175,9 @@ export default async function PublicPropertiesPage({
               settings: {
                 ...(agencyBranding.settings || {}),
                 homeTemplate: previewTemplateOverride,
+                ...(preview3dOverride !== undefined
+                  ? { enable3dEffects: preview3dOverride }
+                  : {}),
               },
             }
           : {}),
@@ -173,25 +185,7 @@ export default async function PublicPropertiesPage({
     : agencyBranding;
 
   return (
-    <div
-      className="min-h-screen bg-paper text-ink flex flex-col justify-between"
-      style={
-        {
-          ...(agencyBranding?.settings?.theme?.primaryColor
-            ? { "--ink-green": agencyBranding.settings.theme.primaryColor }
-            : {}),
-          ...(agencyBranding?.settings?.theme?.deepColor
-            ? { "--deep-green": agencyBranding.settings.theme.deepColor }
-            : {}),
-          ...(agencyBranding?.settings?.theme?.accentColor
-            ? { "--brass": agencyBranding.settings.theme.accentColor }
-            : {}),
-          ...(agencyBranding?.settings?.theme?.paperColor
-            ? { "--paper": agencyBranding.settings.theme.paperColor }
-            : {}),
-        } as React.CSSProperties
-      }
-    >
+    <SiteShell settings={effectiveAgencyBranding?.settings}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
@@ -220,6 +214,6 @@ export default async function PublicPropertiesPage({
         settings={agencyBranding?.settings}
         isCustomDomain={isCustomDomain}
       />
-    </div>
+    </SiteShell>
   );
 }

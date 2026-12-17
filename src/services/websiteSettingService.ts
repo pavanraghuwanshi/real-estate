@@ -5,6 +5,8 @@ import {
 } from "@/models/WebsiteSetting";
 import { User } from "@/models/User";
 import mongoose from "mongoose";
+import { DEFAULT_LEAD_POPUP, normalizeLeadPopup } from "@/lib/leadPopup";
+import { isProjectTemplateId } from "@/lib/projectTemplates";
 
 export async function getWebsiteSettingsByAdminId(adminId: string) {
   await connectToDatabase();
@@ -110,6 +112,9 @@ export async function getWebsiteSettingsByAdminId(adminId: string) {
       contact: true,
     },
     homeTemplate: "default",
+    enable3dEffects: true,
+    leadPopup: DEFAULT_LEAD_POPUP,
+    projectTemplate: "classic",
   };
 
   return JSON.parse(JSON.stringify(defaultObj));
@@ -219,7 +224,14 @@ export async function upsertWebsiteSettings(
   };
 
   const normalizedHomeTemplate =
-    payload.homeTemplate === "template1" ? "template1" : "default";
+    payload.homeTemplate === "template1" || payload.homeTemplate === "template2"
+      ? payload.homeTemplate
+      : "default";
+  const normalizedEnable3dEffects = payload.enable3dEffects !== false;
+  const normalizedLeadPopup = normalizeLeadPopup(payload.leadPopup);
+  const normalizedProjectTemplate = isProjectTemplateId(payload.projectTemplate)
+    ? payload.projectTemplate
+    : "classic";
 
   const updated = await WebsiteSetting.findOneAndUpdate(
     { adminId: new mongoose.Types.ObjectId(adminId) },
@@ -237,6 +249,9 @@ export async function upsertWebsiteSettings(
         testimonials: normalizedTestimonials,
         navbarVisibility: normalizedNavbarVisibility,
         homeTemplate: normalizedHomeTemplate,
+        enable3dEffects: normalizedEnable3dEffects,
+        leadPopup: normalizedLeadPopup,
+        projectTemplate: normalizedProjectTemplate,
       },
     },
     { new: true, upsert: true, setDefaultsOnInsert: true, strict: false },

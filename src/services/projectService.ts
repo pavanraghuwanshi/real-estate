@@ -36,6 +36,7 @@ export interface SsrProjectItem {
   soldUnits: number;
   isPublishedOnWebsite: boolean;
   featuredOnWebsite: boolean;
+  websiteTemplate?: string;
   furnishing?: string;
   amenities?: string[];
   coverImage?: string;
@@ -224,6 +225,7 @@ export async function getSsrProjects({
     soldUnits: doc.soldUnits || 0,
     isPublishedOnWebsite: Boolean(doc.isPublishedOnWebsite),
     featuredOnWebsite: Boolean(doc.featuredOnWebsite),
+    websiteTemplate: doc.websiteTemplate || "inherit",
     furnishing: doc.furnishing || "Unfurnished",
     amenities: Array.isArray(doc.amenities) ? doc.amenities : [],
     coverImage: doc.media?.coverImage || "",

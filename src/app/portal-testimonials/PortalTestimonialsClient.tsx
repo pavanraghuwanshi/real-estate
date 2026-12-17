@@ -8,7 +8,6 @@ import {
   X,
   ExternalLink,
   ArrowRight,
-  Sparkles,
   CheckCircle2,
 } from "lucide-react";
 import { FaYoutube, FaInstagram } from "react-icons/fa6";
@@ -19,6 +18,8 @@ import {
   getSocialPlatformLabel,
 } from "@/lib/socialMediaUtils";
 import { appendTenantQuery } from "@/lib/portalUtils";
+import { motion } from "motion/react";
+import { GlassStat, PageHero, Reveal } from "@/components/portal/site-ui";
 
 export interface TestimonialItem {
   name: string;
@@ -154,58 +155,61 @@ export function PortalTestimonialsClient({
   };
 
   return (
-    <div className="py-4 sm:py-6 min-h-[70vh] bg-paper">
-      {/* Editorial Hero Header */}
-      <section className="pb-6 sm:pb-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider bg-brass text-paper shadow-2xs">
-              <Sparkles className="size-3" />
-              Success Stories
-            </span>
-            <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-ink-green tracking-tight mt-3.5 leading-[1.14]">
-              Client Testimonials That Speak Volumes
-            </h1>
-            <p className="mt-2.5 text-sm sm:text-base text-muted-ink leading-relaxed max-w-2xl">
-              Dive into the tapestry of experiences shared by homeowners,
-              investors, and partners who walked the journey with {displayName}{" "}
-              &mdash; where trust and satisfaction find their voice.
-            </p>
-          </div>
-
-          {/* Filter Pills */}
-          {rawTestimonials.length > 0 && hasVideos && hasWritten && (
-            <div className="mt-5 flex flex-wrap items-center gap-2.5">
-              {[
-                { id: "all" as const, label: `All Stories (${rawTestimonials.length})` },
-                {
-                  id: "video" as const,
-                  label: "YouTube & Instagram Stories",
-                },
-                { id: "written" as const, label: "Written Reviews" },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setFilter(tab.id)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer border ${
-                    filter === tab.id
-                      ? "bg-ink-green text-paper border-ink-green shadow-xs"
-                      : "bg-card-white text-ink border-line hover:border-brass"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+    <div className="pb-10 min-h-[70vh]">
+      <PageHero
+        crumbs={[
+          { label: "Home", href: appendTenantQuery("/portal-properties", tenant) },
+          { label: "Client stories" },
+        ]}
+        eyebrow="Success stories"
+        title={
+          <>
+            Stories from <span className="font-light">happy homeowners</span>
+          </>
+        }
+        subtitle={`Real experiences from buyers, investors and partners who worked with ${displayName}.`}
+        aside={
+          rawTestimonials.length > 0 ? (
+            <div className="flex flex-col items-end gap-3">
+              <GlassStat value={rawTestimonials.length} label="Client stories" />
+              {hasVideos && (
+                <GlassStat
+                  value={rawTestimonials.filter((t) => t.videoUrl?.trim()).length}
+                  label="Video reviews"
+                />
+              )}
             </div>
-          )}
+          ) : undefined
+        }
+      />
+
+      {rawTestimonials.length > 0 && hasVideos && hasWritten && (
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-8 flex flex-wrap gap-2">
+          {[
+            { id: "all" as const, label: `All stories (${rawTestimonials.length})` },
+            { id: "video" as const, label: "Video stories" },
+            { id: "written" as const, label: "Written reviews" },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilter(tab.id)}
+              className={`rounded-full px-5 py-2.5 text-sm font-semibold transition-all cursor-pointer border ${
+                filter === tab.id
+                  ? "bg-slate-900 text-white border-slate-900 shadow-md"
+                  : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
-      </section>
+      )}
 
       {/* Testimonials Showcase Grid */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
         {filteredTestimonials.length === 0 ? (
-          <div className="bg-card-white border border-line rounded-2xl p-10 sm:p-14 text-center max-w-2xl mx-auto shadow-xs">
+          <div className="bg-white border border-dashed border-slate-300 rounded-[32px] p-10 sm:p-14 text-center max-w-2xl mx-auto">
             <div className="size-12 rounded-full bg-paper border border-line flex items-center justify-center mx-auto mb-4 text-brass">
               <Quote className="size-5" />
             </div>
@@ -220,14 +224,14 @@ export function PortalTestimonialsClient({
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Link
                 href={appendTenantQuery("/portal-listings", tenant)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold uppercase tracking-wider bg-ink-green text-paper border border-brass hover:bg-deep-green transition"
+                className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold bg-slate-900 text-white hover:bg-ink-green transition"
               >
                 Explore Properties
                 <ArrowRight className="size-3.5" />
               </Link>
               <Link
                 href={appendTenantQuery("/portal-contact", tenant)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold uppercase tracking-wider bg-paper text-ink-green border border-line hover:border-brass transition"
+                className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold bg-white text-slate-900 border border-slate-300 hover:border-slate-900 transition"
               >
                 Contact Advisory
               </Link>
@@ -246,17 +250,17 @@ export function PortalTestimonialsClient({
 
               if (style === "video") {
                 return (
-                  <article
-                    key={`${item.name}-${idx}`}
+                  <Reveal key={`r-${item.name}-${idx}`} delay={Math.min(idx, 5) * 0.05}><article
+                    
                     onClick={() => setActiveTestimonial(item)}
-                    className="group relative rounded-3xl overflow-hidden border border-line bg-ink-green min-h-[380px] flex flex-col justify-between shadow-sm hover:shadow-xl transition-all cursor-pointer"
+                    className="group relative h-full rounded-[28px] overflow-hidden border border-line bg-ink-green min-h-[380px] flex flex-col justify-between shadow-sm  cursor-pointer"
                   >
                     {/* Background Media */}
                     {thumbUrl ? (
                       <img
                         src={thumbUrl}
                         alt={item.name || "Client Testimonial"}
-                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        className="absolute inset-0 w-full h-full object-cover"
                       />
                     ) : (
                       <div className="absolute inset-0 bg-gradient-to-br from-ink-green via-deep-green to-slate-900" />
@@ -315,16 +319,16 @@ export function PortalTestimonialsClient({
                         </div>
                       </div>
                     </div>
-                  </article>
+                  </article></Reveal>
                 );
               }
 
               if (style === "dark_quote") {
                 return (
-                  <article
-                    key={`${item.name}-${idx}`}
+                  <Reveal key={`r-${item.name}-${idx}`} delay={Math.min(idx, 5) * 0.05}><article
+                    
                     onClick={() => setActiveTestimonial(item)}
-                    className="group rounded-3xl p-6 sm:p-7 bg-deep-green text-paper border border-ink-green/30 min-h-[380px] flex flex-col justify-between shadow-sm hover:shadow-xl transition-all cursor-pointer"
+                    className="group h-full rounded-[28px] p-6 sm:p-7 bg-deep-green text-paper border border-ink-green/30 min-h-[380px] flex flex-col justify-between shadow-sm  cursor-pointer"
                   >
                     <div className="space-y-4">
                       <div className="flex items-center justify-between gap-2">
@@ -374,16 +378,16 @@ export function PortalTestimonialsClient({
                         </span>
                       )}
                     </div>
-                  </article>
+                  </article></Reveal>
                 );
               }
 
               // style === "split_accent"
               return (
-                <article
-                  key={`${item.name}-${idx}`}
+                <Reveal key={`r-${item.name}-${idx}`} delay={Math.min(idx, 5) * 0.05}><article
+                  
                   onClick={() => setActiveTestimonial(item)}
-                  className="group rounded-3xl overflow-hidden border border-line bg-brass text-paper min-h-[380px] flex flex-col shadow-sm hover:shadow-xl transition-all cursor-pointer"
+                  className="group h-full rounded-[28px] overflow-hidden border border-line bg-brass text-paper min-h-[380px] flex flex-col shadow-sm  cursor-pointer"
                 >
                   {/* Top Portrait / Video Preview */}
                   <div className="relative h-52 bg-slate-200 overflow-hidden shrink-0">
@@ -391,7 +395,7 @@ export function PortalTestimonialsClient({
                       <img
                         src={thumbUrl}
                         alt={item.name || "Client"}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        className="w-full h-full object-cover"
                       />
                     ) : (
                       <div className="w-full h-full bg-gradient-to-br from-ink-green to-deep-green flex items-center justify-center">
@@ -436,7 +440,7 @@ export function PortalTestimonialsClient({
                       </div>
                     </div>
                   </div>
-                </article>
+                </article></Reveal>
               );
             })}
           </div>
@@ -446,14 +450,18 @@ export function PortalTestimonialsClient({
       {/* Interactive Story & Video Modal */}
       {activeTestimonial && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4"
+          style={{ perspective: 1400 }}
           onClick={() => setActiveTestimonial(null)}
         >
-          <div
-            className="bg-card-white border border-line rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl max-h-[90vh] flex flex-col"
+          <motion.div
+            initial={{ opacity: 0, rotateX: 16, y: 30, scale: 0.96 }}
+            animate={{ opacity: 1, rotateX: 0, y: 0, scale: 1 }}
+            transition={{ type: "spring", stiffness: 260, damping: 26 }}
+            className="bg-white rounded-[32px] max-w-2xl w-full overflow-hidden shadow-[0_40px_100px_-30px_rgba(0,0,0,0.6)] max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-3.5 border-b border-line bg-paper flex items-center justify-between gap-3">
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="font-serif text-lg font-bold text-ink-green truncate">
                   {activeTestimonial.name || "Client Testimonial"}
@@ -468,7 +476,7 @@ export function PortalTestimonialsClient({
               <button
                 type="button"
                 onClick={() => setActiveTestimonial(null)}
-                className="p-1.5 rounded-lg text-muted-ink hover:text-ink hover:bg-line/40 transition cursor-pointer"
+                className="grid size-9 place-items-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer"
                 aria-label="Close modal"
               >
                 <X className="size-5" />
@@ -553,7 +561,7 @@ export function PortalTestimonialsClient({
                 </div>
               )}
             </div>
-          </div>
+          </motion.div>
         </div>
       )}
     </div>

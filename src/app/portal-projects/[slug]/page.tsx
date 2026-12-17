@@ -45,6 +45,9 @@ import {
   Trophy,
   ArrowUpDown,
 } from "lucide-react";
+import { SiteShell, Tilt3D, Tower3D } from "@/components/portal/site-ui";
+import { ProjectLandingTemplate } from "@/components/project/ProjectLandingTemplates";
+import { resolveProjectTemplate } from "@/lib/projectTemplates";
 
 function getAmenityMeta(amenity: string) {
   const lower = amenity.toLowerCase();
@@ -121,6 +124,8 @@ interface PublicProjectDetailPageProps {
   searchParams?: Promise<{
     agency?: string;
     adminId?: string;
+    /** dashboard preview of a project page design */
+    previewProjectTemplate?: string;
   }>;
 }
 
@@ -266,26 +271,52 @@ export default async function PublicProjectDetailPage({
     url: pageUrl,
   });
 
+  const projectTemplate = resolveProjectTemplate({
+    preview: resolvedSearchParams.previewProjectTemplate,
+    projectChoice: project.websiteTemplate,
+    siteDefault: agencyBranding?.settings?.projectTemplate,
+  });
+
+  if (projectTemplate !== "classic") {
+    return (
+      <SiteShell settings={agencyBranding?.settings}>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        />
+        <PublicHeader
+          agencyName={agencyBranding?.agencyName || project.agency?.agencyName}
+          agencySlug={agencyBranding?.agencySlug || agencySlug || undefined}
+          adminId={agencyBranding?.adminId || targetAdminId}
+          settings={agencyBranding?.settings}
+          isCustomDomain={isCustomDomain}
+        />
+        <main className="flex-1 pt-4">
+          <ProjectLandingTemplate
+            variant={projectTemplate}
+            project={project}
+            adminId={agencyBranding?.adminId || targetAdminId}
+            agencyName={agencyBranding?.agencyName || project.agency?.agencyName}
+            officePhone={officePhone}
+            whatsappNumber={agencyBranding?.settings?.contact?.whatsappNumber}
+            backHref={backToProjectsHref}
+            youtubeChannelUrl={agencyBranding?.settings?.socialLinks?.youtube}
+          />
+        </main>
+        <PublicFooter
+          agencyName={agencyBranding?.agencyName || project.agency?.agencyName}
+          agencySlug={agencyBranding?.agencySlug || agencySlug || undefined}
+          adminId={agencyBranding?.adminId || targetAdminId}
+          topLocations={topLocations}
+          settings={agencyBranding?.settings}
+          isCustomDomain={isCustomDomain}
+        />
+      </SiteShell>
+    );
+  }
+
   return (
-    <div
-      className="min-h-screen bg-paper text-ink flex flex-col justify-between"
-      style={
-        {
-          ...(agencyBranding?.settings?.theme?.primaryColor
-            ? { "--ink-green": agencyBranding.settings.theme.primaryColor }
-            : {}),
-          ...(agencyBranding?.settings?.theme?.deepColor
-            ? { "--deep-green": agencyBranding.settings.theme.deepColor }
-            : {}),
-          ...(agencyBranding?.settings?.theme?.accentColor
-            ? { "--brass": agencyBranding.settings.theme.accentColor }
-            : {}),
-          ...(agencyBranding?.settings?.theme?.paperColor
-            ? { "--paper": agencyBranding.settings.theme.paperColor }
-            : {}),
-        } as React.CSSProperties
-      }
-    >
+    <SiteShell settings={agencyBranding?.settings}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
@@ -300,7 +331,8 @@ export default async function PublicProjectDetailPage({
 
       <main className="flex-1">
         {/* 1. Full-Bleed Luxury Hero Banner */}
-        <section className="relative min-h-[76vh] flex items-center justify-center overflow-hidden bg-deep-green text-paper">
+        <div className="px-3 sm:px-5 pt-4 sm:pt-6">
+        <section className="relative mx-auto max-w-[1400px] min-h-[72vh] flex items-center justify-center overflow-hidden rounded-[28px] sm:rounded-[40px] bg-deep-green text-white">
           {mainCover && (
             <img
               src={mainCover}
@@ -308,13 +340,18 @@ export default async function PublicProjectDetailPage({
               className="absolute inset-0 w-full h-full object-cover scale-105"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/55 to-deep-green/95" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/35 to-black/75" />
+          {!mainCover && (
+            <div className="absolute right-6 bottom-6 hidden lg:block opacity-90">
+              <Tower3D scale={0.9} />
+            </div>
+          )}
 
           {/* Top-left subtle back breadcrumb */}
           <div className="absolute top-5 left-4 sm:left-8 z-20 flex items-center gap-2">
             <Link
               href={backToProjectsHref}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-black/45 text-paper/90 hover:bg-black/70 border border-white/20 backdrop-blur-xs transition"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-white/15 text-white hover:bg-white hover:text-slate-900 border border-white/25 backdrop-blur-md transition"
             >
               <ArrowLeft className="size-3.5" />
               <span>All Projects</span>
@@ -330,7 +367,7 @@ export default async function PublicProjectDetailPage({
               </span>
             </div>
 
-            <h1 className="font-serif text-4xl sm:text-5xl lg:text-7xl font-bold text-paper tracking-tight leading-[1.08]">
+            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-semibold text-white tracking-tight leading-[1.02]">
               {project.name}
             </h1>
 
@@ -398,7 +435,7 @@ export default async function PublicProjectDetailPage({
             <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
               <a
                 href="#contact"
-                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-lg bg-brass hover:bg-brass/90 text-paper text-xs sm:text-sm font-bold uppercase tracking-wider shadow-lg transition"
+                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-white text-slate-900 hover:bg-brass hover:text-white text-sm font-semibold shadow-lg transition"
               >
                 <CalendarCheck className="size-4" />
                 <span>Book a Free Site Visit</span>
@@ -408,7 +445,7 @@ export default async function PublicProjectDetailPage({
                   href={project.media.brochureUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-7 py-3.5 rounded-lg bg-white/15 hover:bg-white/25 text-paper border border-white/30 backdrop-blur-sm text-xs sm:text-sm font-bold uppercase tracking-wider transition"
+                  className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-sm text-sm font-semibold transition"
                 >
                   <Download className="size-4" />
                   <span>Download Brochure</span>
@@ -417,10 +454,11 @@ export default async function PublicProjectDetailPage({
             </div>
           </div>
         </section>
+        </div>
 
         {/* Quick Section Anchor Bar */}
-        <div className="bg-card-white border-b border-line sticky top-16 z-30">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-center gap-2 sm:gap-6 overflow-x-auto py-3 text-xs font-bold uppercase tracking-wider text-muted-ink">
+        <div className="sticky top-[84px] z-30 px-3 mt-5 flex justify-center">
+          <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full bg-white/85 backdrop-blur-xl border border-slate-200 p-1.5 shadow-[0_10px_30px_-15px_rgba(15,23,42,0.3)] text-[13px] font-semibold text-slate-600 [&>a]:rounded-full [&>a]:px-4 [&>a]:py-2 [&>a:hover]:bg-slate-100">
             <a href="#overview" className="hover:text-ink-green whitespace-nowrap transition">
               Overview
             </a>
@@ -432,8 +470,8 @@ export default async function PublicProjectDetailPage({
             <a href="#gallery" className="hover:text-ink-green whitespace-nowrap transition">
               Explore &amp; Plans
             </a>
-            <a href="#contact" className="text-brass hover:text-ink-green whitespace-nowrap transition">
-              Site Visit
+            <a href="#contact" className="!bg-slate-900 text-white whitespace-nowrap transition hover:!bg-ink-green">
+              Book site visit
             </a>
           </div>
         </div>
@@ -467,8 +505,8 @@ export default async function PublicProjectDetailPage({
 
             {/* 3 Key Metric Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
-              <div className="group bg-card-white border border-line rounded-2xl p-6 text-center shadow-xs hover:shadow-md hover:border-brass/70 transition-all">
-                <div className="size-11 rounded-xl bg-ink-green text-brass flex items-center justify-center mx-auto mb-3 shadow-xs group-hover:bg-brass group-hover:text-paper transition-colors">
+              <Tilt3D className="rounded-[24px]"><div className="group h-full bg-white border border-slate-200/70 rounded-[24px] p-6 text-center hover:shadow-[0_24px_50px_-24px_rgba(15,23,42,0.35)] transition-all">
+                <div className="size-11 rounded-full bg-slate-900 text-white flex items-center justify-center mx-auto mb-3 shadow-xs group-hover:bg-ink-green transition-colors">
                   <Building className="size-5" strokeWidth={1.8} />
                 </div>
                 <span className="text-[11px] font-bold uppercase tracking-widest text-muted-ink block">
@@ -477,9 +515,9 @@ export default async function PublicProjectDetailPage({
                 <div className="font-serif text-lg sm:text-xl font-bold text-ink-green mt-1.5 truncate">
                   {project.developerName}
                 </div>
-              </div>
-              <div className="group bg-card-white border border-line rounded-2xl p-6 text-center shadow-xs hover:shadow-md hover:border-brass/70 transition-all">
-                <div className="size-11 rounded-xl bg-ink-green text-brass flex items-center justify-center mx-auto mb-3 shadow-xs group-hover:bg-brass group-hover:text-paper transition-colors">
+              </div></Tilt3D>
+              <Tilt3D className="rounded-[24px]"><div className="group h-full bg-white border border-slate-200/70 rounded-[24px] p-6 text-center hover:shadow-[0_24px_50px_-24px_rgba(15,23,42,0.35)] transition-all">
+                <div className="size-11 rounded-full bg-slate-900 text-white flex items-center justify-center mx-auto mb-3 shadow-xs group-hover:bg-ink-green transition-colors">
                   <Layers className="size-5" strokeWidth={1.8} />
                 </div>
                 <span className="text-[11px] font-bold uppercase tracking-widest text-muted-ink block">
@@ -490,9 +528,9 @@ export default async function PublicProjectDetailPage({
                     ? `${project.totalUnits} Units`
                     : "Master Layout"}
                 </div>
-              </div>
-              <div className="group bg-card-white border border-line rounded-2xl p-6 text-center shadow-xs hover:shadow-md hover:border-brass/70 transition-all">
-                <div className="size-11 rounded-xl bg-ink-green text-brass flex items-center justify-center mx-auto mb-3 shadow-xs group-hover:bg-brass group-hover:text-paper transition-colors">
+              </div></Tilt3D>
+              <Tilt3D className="rounded-[24px]"><div className="group h-full bg-white border border-slate-200/70 rounded-[24px] p-6 text-center hover:shadow-[0_24px_50px_-24px_rgba(15,23,42,0.35)] transition-all">
+                <div className="size-11 rounded-full bg-slate-900 text-white flex items-center justify-center mx-auto mb-3 shadow-xs group-hover:bg-ink-green transition-colors">
                   <ShieldCheck className="size-5" strokeWidth={1.8} />
                 </div>
                 <span className="text-[11px] font-bold uppercase tracking-widest text-muted-ink block">
@@ -501,7 +539,7 @@ export default async function PublicProjectDetailPage({
                 <div className="font-serif text-lg sm:text-xl font-bold text-ink-green mt-1.5 truncate">
                   {project.reraNumber || "Verified Title"}
                 </div>
-              </div>
+              </div></Tilt3D>
             </div>
           </div>
         </section>
@@ -531,11 +569,11 @@ export default async function PublicProjectDetailPage({
                 {project.amenities.map((amenity, idx) => {
                   const { Icon, subtitle } = getAmenityMeta(amenity);
                   return (
+                    <Tilt3D key={idx} className="rounded-[24px]">
                     <div
-                      key={idx}
-                      className="group bg-card-white border border-line rounded-2xl p-6 shadow-xs hover:shadow-md hover:border-brass/70 transition-all flex flex-col items-start gap-4"
+                      className="group h-full bg-white border border-slate-200/70 rounded-[24px] p-6 hover:shadow-[0_24px_50px_-24px_rgba(15,23,42,0.35)] transition-all flex flex-col items-start gap-4"
                     >
-                      <div className="size-12 rounded-xl bg-ink-green text-brass flex items-center justify-center shrink-0 shadow-xs group-hover:bg-brass group-hover:text-paper transition-colors">
+                      <div className="size-12 rounded-full bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-xs group-hover:bg-ink-green transition-colors">
                         <Icon className="size-5" strokeWidth={1.8} />
                       </div>
                       <div className="space-y-1">
@@ -547,6 +585,7 @@ export default async function PublicProjectDetailPage({
                         </p>
                       </div>
                     </div>
+                    </Tilt3D>
                   );
                 })}
               </div>
@@ -557,7 +596,7 @@ export default async function PublicProjectDetailPage({
         {/* 5. Visual Experience — Explore Project (2-Column Feature Cards) & Master Plan */}
         <section
           id="gallery"
-          className="py-14 sm:py-16 px-4 sm:px-6 lg:px-8 bg-card-white border-y border-line"
+          className="py-14 sm:py-16 px-4 sm:px-6 lg:px-8 mx-3 sm:mx-5 my-6 rounded-[36px] bg-white border border-slate-200/70"
         >
           <div className="max-w-7xl mx-auto space-y-12">
             {(() => {
@@ -588,7 +627,7 @@ export default async function PublicProjectDetailPage({
                               <img
                                 src={feat.imageUrl}
                                 alt={feat.title || `Feature ${idx + 1}`}
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                className="w-full h-full object-cover"
                               />
                             ) : (
                               <div className="w-full h-full flex items-center justify-center bg-ink-green/10 text-ink-green">
@@ -661,8 +700,14 @@ export default async function PublicProjectDetailPage({
         })()}
 
         {/* 7. Trust & Authority Band */}
-        <section className="py-12 sm:py-14 px-4 sm:px-6 lg:px-8 bg-ink-green text-paper border-y-2 border-brass">
-          <div className="max-w-5xl mx-auto text-center space-y-4">
+        <section className="px-3 sm:px-5">
+          <div
+            className="relative mx-auto max-w-[1400px] overflow-hidden rounded-[36px] px-6 py-14 text-white text-center space-y-4"
+            style={{
+              background:
+                "radial-gradient(ellipse at 85% 20%, color-mix(in srgb, var(--brass) 40%, transparent), transparent 55%), linear-gradient(135deg, var(--deep-green), var(--ink-green))",
+            }}
+          >
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[11px] font-bold uppercase tracking-widest text-brass">
               <Award className="size-3.5" />
               Trust &amp; Authority
@@ -781,6 +826,6 @@ export default async function PublicProjectDetailPage({
         settings={agencyBranding?.settings}
         isCustomDomain={isCustomDomain}
       />
-    </div>
+    </SiteShell>
   );
 }

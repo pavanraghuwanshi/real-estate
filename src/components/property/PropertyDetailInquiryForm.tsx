@@ -2,7 +2,23 @@
 
 import React, { useState } from "react";
 import Swal from "sweetalert2";
-import { Mail, CheckCircle2, ShieldCheck, Download } from "lucide-react";
+import { motion } from "motion/react";
+import {
+  AtSign,
+  CalendarCheck,
+  Download,
+  Loader2,
+  MessageSquare,
+  Phone,
+  Send,
+  ShieldCheck,
+  User,
+} from "lucide-react";
+import {
+  FieldShell,
+  siteInputClass,
+  sitePrimaryButtonClass,
+} from "@/components/portal/site-ui";
 import { withDownloadQuery } from "@/lib/uploadWithProgress";
 
 interface PropertyDetailInquiryFormProps {
@@ -100,104 +116,148 @@ export function PropertyDetailInquiryForm({
     }
   };
 
+  const intents = [
+    { label: "Book a site visit", text: "I would like to schedule a site visit." },
+    { label: "Price details", text: "Please share the final price and payment plan." },
+    { label: "Request call back", text: "Please call me back at your earliest convenience." },
+  ];
+
   return (
-    <div className={`bg-card-white border-2 border-ink-green shadow-hard-brass p-6 relative ${className}`}>
-      <div className="border-b border-line pb-4 mb-5">
-        <span className="text-[10px] font-bold uppercase tracking-widest text-brass block">
-          04 &mdash; Inspection Registry
-        </span>
-        <h3 className="font-serif text-lg font-bold text-ink-green mt-1">
-          Enquire About This Property
-        </h3>
-        <p className="text-xs text-muted-ink mt-1">
-          Direct liaison with verified agency listing managers.
-        </p>
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {unlockedBrochureUrl && (
-          <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-emerald-900">
-              Brochure Unlocked!
-            </span>
-            <a
-              href={withDownloadQuery(unlockedBrochureUrl)}
-              download
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-ink-green text-paper text-[11px] font-bold uppercase tracking-wider rounded hover:opacity-90"
-            >
-              <Download className="size-3.5" />
-              <span>Download Brochure</span>
-            </a>
-          </div>
-        )}
-        <div>
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-ink mb-1">
-            Full Name *
-          </label>
-          <input
-            type="text"
-            required
-            value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            placeholder="e.g. Rahul Sharma"
-            className="w-full bg-paper px-3 py-2 text-sm text-ink border-b-2 border-ink-green focus:border-brass focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-ink mb-1">
-            Mobile Number *
-          </label>
-          <input
-            type="tel"
-            required
-            value={formData.phone}
-            onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-            placeholder="10-digit mobile"
-            className="w-full bg-paper px-3 py-2 text-sm text-ink border-b-2 border-ink-green focus:border-brass focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-ink mb-1">
-            Email Address
-          </label>
-          <input
-            type="email"
-            value={formData.email}
-            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-            placeholder="rahul@example.com"
-            className="w-full bg-paper px-3 py-2 text-sm text-ink border-b-2 border-ink-green focus:border-brass focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-ink mb-1">
-            Message or Queries
-          </label>
-          <textarea
-            rows={3}
-            value={formData.message}
-            onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-            placeholder="I am interested in scheduling a site inspection this weekend..."
-            className="w-full bg-paper px-3 py-2 text-sm text-ink border-b-2 border-ink-green focus:border-brass focus:outline-none resize-none"
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full py-3 bg-brass hover:bg-brass-hover text-paper text-xs font-bold uppercase tracking-wider border border-brass shadow-hard-green-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+    <div className={`rounded-[32px] ${className}`}>
+      <div className="relative overflow-hidden rounded-[32px] bg-white border border-slate-200/70 shadow-[0_30px_70px_-35px_rgba(15,23,42,0.45)]">
+        {/* Header band */}
+        <div
+          className="relative px-6 pt-6 pb-5 text-white"
+          style={{
+            background:
+              "radial-gradient(ellipse at 90% 0%, color-mix(in srgb, var(--brass) 55%, transparent), transparent 60%), linear-gradient(135deg, var(--deep-green), var(--ink-green))",
+          }}
         >
-          <Mail className="size-3.5" strokeWidth={1.5} />
-          {submitting ? "Submitting..." : "Send Inquiry / Book Visit"}
-        </button>
-
-        <div className="pt-2 text-[10px] text-muted-ink flex items-center justify-center gap-1.5 border-t border-soft-line">
-          <ShieldCheck className="size-3.5 text-brass" strokeWidth={1.5} />
-          <span>Zero spam guaranteed. Verified agent contact only.</span>
+          <div className="flex items-center gap-3">
+            <span className="grid size-11 place-items-center rounded-full bg-white/15 border border-white/25 backdrop-blur">
+              <CalendarCheck className="size-5" />
+            </span>
+            <div>
+              <h3 className="text-lg font-semibold tracking-tight">Enquire about this property</h3>
+              <p className="text-xs text-white/75">
+                Usually responds within a few hours
+              </p>
+            </div>
+          </div>
+          {propertyCode && (
+            <span className="absolute right-5 top-5 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold">
+              {propertyCode}
+            </span>
+          )}
         </div>
-      </form>
+
+        <form onSubmit={handleSubmit} className="space-y-3 p-5 sm:p-6">
+          {unlockedBrochureUrl && (
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-[16px] flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-emerald-900">
+                Brochure unlocked!
+              </span>
+              <a
+                href={withDownloadQuery(unlockedBrochureUrl)}
+                download
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 bg-emerald-600 text-white text-[11px] font-semibold hover:bg-emerald-700"
+              >
+                <Download className="size-3.5" />
+                <span>Download</span>
+              </a>
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-1.5 pb-1">
+            {intents.map((intent) => {
+              const active = formData.message === intent.text;
+              return (
+                <button
+                  key={intent.label}
+                  type="button"
+                  onClick={() =>
+                    setFormData({ ...formData, message: active ? "" : intent.text })
+                  }
+                  className={`rounded-full px-3 py-1.5 text-[11px] font-semibold border transition-all cursor-pointer ${
+                    active
+                      ? "bg-slate-900 text-white border-slate-900"
+                      : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
+                  }`}
+                >
+                  {intent.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <FieldShell label="Full name" icon={<User className="size-3.5" />} required>
+            <input
+              type="text"
+              required
+              autoComplete="name"
+              value={formData.name}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              placeholder="e.g. Rahul Sharma"
+              className={siteInputClass}
+            />
+          </FieldShell>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
+            <FieldShell label="Mobile" icon={<Phone className="size-3.5" />} required>
+              <input
+                type="tel"
+                required
+                autoComplete="tel"
+                inputMode="tel"
+                value={formData.phone}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                placeholder="10-digit mobile"
+                className={siteInputClass}
+              />
+            </FieldShell>
+            <FieldShell label="Email" icon={<AtSign className="size-3.5" />}>
+              <input
+                type="email"
+                autoComplete="email"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                placeholder="you@example.com"
+                className={siteInputClass}
+              />
+            </FieldShell>
+          </div>
+
+          <FieldShell label="Message" icon={<MessageSquare className="size-3.5" />}>
+            <textarea
+              rows={3}
+              value={formData.message}
+              onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+              placeholder="I am interested in scheduling a site visit this weekend..."
+              className={`${siteInputClass} resize-none`}
+            />
+          </FieldShell>
+
+          <motion.button
+            type="submit"
+            disabled={submitting}
+            whileHover={{ y: -2 }}
+            whileTap={{ scale: 0.97, y: 1 }}
+            className={`${sitePrimaryButtonClass} w-full`}
+          >
+            {submitting ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Send className="size-4" />
+            )}
+            {submitting ? "Sending..." : brochureUrl ? "Send & get brochure" : "Send enquiry"}
+          </motion.button>
+
+          <div className="flex items-center justify-center gap-1.5 pt-1 text-[11px] text-slate-500">
+            <ShieldCheck className="size-3.5 text-emerald-600" strokeWidth={1.8} />
+            <span>No spam. Your details go only to the listing agent.</span>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }
