@@ -57,7 +57,12 @@ import { PropertyInquiryModal } from "@/components/property/PropertyInquiryModal
 import { FadeUp } from "@/components/motion";
 import { HeroCoverMedia, Tilt3D, Tower3D } from "@/components/portal/site-ui";
 import { getHeroCoverAdjust } from "@/lib/websiteHero";
-import { createTemplateText } from "@/lib/templateContent";
+import {
+  SEARCH_GRID_COLUMNS,
+  createTemplateText,
+  getSearchSelects,
+  getSearchTabs,
+} from "@/lib/templateContent";
 import { formatPrice, formatPropertyListingPrice } from "@/lib/portalUtils";
 import { shouldHideResidentialSpecsSection } from "@/lib/propertyFormHelpers";
 import {
@@ -160,10 +165,11 @@ function SectionHeading({
   action,
 }: {
   eyebrow?: string;
-  title: string;
+  title?: string;
   subtitle?: string;
   action?: React.ReactNode;
 }) {
+  if (!eyebrow && !title && !subtitle && !action) return null;
   return (
     <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8">
       <div className="max-w-2xl">
@@ -176,9 +182,11 @@ function SectionHeading({
             {eyebrow}
           </span>
         )}
-        <h2 className="mt-3 font-sans text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900">
-          {title}
-        </h2>
+        {title && (
+          <h2 className="mt-3 font-sans text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900">
+            {title}
+          </h2>
+        )}
         {subtitle && <p className="mt-2 text-sm sm:text-base text-slate-500">{subtitle}</p>}
       </div>
       {action}
@@ -200,13 +208,13 @@ function CityPills({
   if (cities.length < 2) return null;
   return (
     <div className="flex flex-wrap gap-2">
-      {["All", ...cities].map((c) => {
+      {(allLabel ? ["All", ...cities] : cities).map((c) => {
         const active = value.toLowerCase() === c.toLowerCase();
         return (
           <button
             key={c}
             type="button"
-            onClick={() => onChange(c)}
+            onClick={() => onChange(active && c !== "All" ? "All" : c)}
             className={`rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer border ${
               active
                 ? "bg-slate-900 text-white border-slate-900 shadow-md"
@@ -222,6 +230,7 @@ function CityPills({
 }
 
 function PillLink({ href, children }: { href: string; children: React.ReactNode }) {
+  if (!children) return null;
   return (
     <Link
       href={href}
@@ -248,7 +257,7 @@ function SearchField({
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[11px] font-medium text-slate-500">{label}</span>
+        {label && <span className="block text-[11px] font-medium text-slate-500">{label}</span>}
         {children}
       </span>
     </label>
@@ -316,7 +325,8 @@ export function SignatureHomeTemplate({
     t("sig_hero_subheadline");
   const trustBadges: string[] = Array.isArray(hero.trustBadges)
     ? hero.trustBadges
-        .map((b: { label?: string }) => b?.label?.trim() || "")
+        // only badges the agency ticked "Show on website" for
+        .map((b: { label?: string; show?: boolean }) => (b?.show === true ? b.label?.trim() || "" : ""))
         .filter(Boolean)
         .slice(0, 3)
     : [];
@@ -346,6 +356,41 @@ export function SignatureHomeTemplate({
       ? about.highlights.filter((h: any) => h?.title?.trim()).slice(0, 3)
       : [];
   const hasAbout = Boolean(about.headline?.trim() || about.story?.trim());
+  const aboutEyebrow: string = about.eyebrowText?.trim() || t("sig_about_eyebrow");
+  const aboutHeadline: string = about.headline?.trim() || t("sig_about_headline");
+
+  // Journey cards appear only once the agency has written something for them
+  const journeyCards = [
+    {
+      icon: <KeyRound className="size-5" />,
+      title: t("sig_journey1_title"),
+      desc: t("sig_journey1_desc"),
+      href: `/portal-listings`,
+      extra: { transactionType: "Sale" } as Record<string, string>,
+      cta: t("sig_journey1_cta"),
+    },
+    {
+      icon: <Home className="size-5" />,
+      title: t("sig_journey2_title"),
+      desc: t("sig_journey2_desc"),
+      href: `/portal-listings`,
+      extra: { transactionType: "Rent" } as Record<string, string>,
+      cta: t("sig_journey2_cta"),
+    },
+    {
+      icon: <LineChart className="size-5" />,
+      title: t("sig_journey3_title"),
+      desc: t("sig_journey3_desc"),
+      href: `/portal-projects`,
+      extra: undefined as Record<string, string> | undefined,
+      cta: t("sig_journey3_cta"),
+    },
+  ].filter((card) => card.title || card.desc || card.cta);
+
+  const ctaTitle = t("sig_cta_title");
+  const ctaTitleLight = t("sig_cta_title_light");
+  const ctaText = t("sig_cta_text");
+  const ctaContact = t("sig_cta_contact");
 
   const phone: string = contact.phone?.trim() || "";
   const whatsapp: string = (contact.whatsappNumber || "").replace(/[^\d]/g, "");
@@ -363,13 +408,14 @@ export function SignatureHomeTemplate({
     onSearch(next);
   };
 
-  const tabs = [
-    { id: "", label: t("sig_tab_all") },
-    { id: "Sale", label: t("sig_tab_buy") },
-    { id: "Rent", label: t("sig_tab_rent") },
-    { id: "Lease", label: t("sig_tab_lease") },
-    { id: "Projects", label: t("sig_tab_projects") },
-  ];
+  const tabs = getSearchTabs(t, "sig");
+  const searchSelects = getSearchSelects(t, "sig");
+  const selectIcons = {
+    category: <Home className="size-4" />,
+    bedrooms: <BedDouble className="size-4" />,
+    budget: <Wallet className="size-4" />,
+  };
+  const searchButtonLabel = t("sig_search_button");
 
   return (
     <div className="bg-[#f4f5f2] text-slate-900 pb-24 overflow-x-clip">
@@ -417,7 +463,7 @@ export function SignatureHomeTemplate({
                 transition={{ duration: 0.7, ease: "easeOut" }}
               >
                 {hideHeroText ? (
-                  <h1 className="sr-only">{headline}</h1>
+                  headline ? <h1 className="sr-only">{headline}</h1> : null
                 ) : (
                 <>
                 {hero.eyebrowText?.trim() && (
@@ -426,11 +472,15 @@ export function SignatureHomeTemplate({
                     {hero.eyebrowText.trim()}
                   </span>
                 )}
-                <h1 className="mt-5 font-sans text-4xl sm:text-6xl lg:text-7xl leading-[1.02] tracking-tight text-white drop-shadow-[0_2px_20px_rgba(0,0,0,0.25)]">
-                  <span className="font-light">{headlineLead} </span>
-                  <span className="font-semibold">{headlineTail}</span>
-                </h1>
-                <p className="mt-5 max-w-xl text-base sm:text-lg text-white/85">{subheadline}</p>
+                {headline && (
+                  <h1 className="mt-5 font-sans text-4xl sm:text-6xl lg:text-7xl leading-[1.02] tracking-tight text-white drop-shadow-[0_2px_20px_rgba(0,0,0,0.25)]">
+                    <span className="font-light">{headlineLead} </span>
+                    <span className="font-semibold">{headlineTail}</span>
+                  </h1>
+                )}
+                {subheadline && (
+                  <p className="mt-5 max-w-xl text-base sm:text-lg text-white/85">{subheadline}</p>
+                )}
 
                 {trustBadges.length > 0 && (
                   <div className="mt-6 flex flex-wrap gap-2">
@@ -462,6 +512,7 @@ export function SignatureHomeTemplate({
               transition={{ delay: 0.25, duration: 0.7, ease: "easeOut" }}
               className="space-y-3"
             >
+              {tabs.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {tabs.map((tab) => {
                   const active = tab.id !== "Projects" && query.transactionType === tab.id;
@@ -487,13 +538,14 @@ export function SignatureHomeTemplate({
                   );
                 })}
               </div>
+              )}
 
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   submitSearch();
                 }}
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr_auto] items-center gap-1 rounded-[28px] bg-white p-2 sm:p-3 shadow-[0_30px_80px_rgba(0,0,0,0.28)]"
+                className={`grid grid-cols-1 sm:grid-cols-2 ${SEARCH_GRID_COLUMNS[searchSelects.length]} items-center gap-1 rounded-[28px] bg-white p-2 sm:p-3 shadow-[0_30px_80px_rgba(0,0,0,0.28)]`}
               >
                 <SearchField icon={<MapPin className="size-4" />} label={t("sig_search_location_label")}>
                   <input
@@ -504,50 +556,30 @@ export function SignatureHomeTemplate({
                     className={fieldClass}
                   />
                 </SearchField>
-                <SearchField icon={<Home className="size-4" />} label={t("sig_search_type_label")}>
-                  <select
-                    value={query.category}
-                    onChange={(e) => setQuery((q) => ({ ...q, category: e.target.value }))}
-                    className={fieldClass}
-                  >
-                    <option value="">{t("sig_search_type_any")}</option>
-                    <option value="Residential">{t("sig_search_type_residential")}</option>
-                    <option value="Commercial">{t("sig_search_type_commercial")}</option>
-                    <option value="Land">{t("sig_search_type_land")}</option>
-                  </select>
-                </SearchField>
-                <SearchField icon={<BedDouble className="size-4" />} label={t("sig_search_beds_label")}>
-                  <select
-                    value={query.bedrooms}
-                    onChange={(e) => setQuery((q) => ({ ...q, bedrooms: e.target.value }))}
-                    className={fieldClass}
-                  >
-                    <option value="">{t("sig_search_beds_any")}</option>
-                    <option value="1">{t("sig_search_beds_1")}</option>
-                    <option value="2">{t("sig_search_beds_2")}</option>
-                    <option value="3">{t("sig_search_beds_3")}</option>
-                    <option value="4">{t("sig_search_beds_4")}</option>
-                  </select>
-                </SearchField>
-                <SearchField icon={<Wallet className="size-4" />} label={t("sig_search_budget_label")}>
-                  <select
-                    value={query.budget}
-                    onChange={(e) => setQuery((q) => ({ ...q, budget: e.target.value }))}
-                    className={fieldClass}
-                  >
-                    <option value="">{t("sig_search_budget_any")}</option>
-                    <option value="3000000">{t("sig_search_budget_30l")}</option>
-                    <option value="5000000">{t("sig_search_budget_50l")}</option>
-                    <option value="10000000">{t("sig_search_budget_1cr")}</option>
-                    <option value="25000000">{t("sig_search_budget_2_5cr")}</option>
-                  </select>
-                </SearchField>
+                {searchSelects.map((sel) => (
+                  <SearchField key={sel.id} icon={selectIcons[sel.id]} label={sel.label}>
+                    <select
+                      value={query[sel.id]}
+                      onChange={(e) => setQuery((q) => ({ ...q, [sel.id]: e.target.value }))}
+                      className={fieldClass}
+                      aria-label={sel.label || undefined}
+                    >
+                      <option value="">{sel.anyLabel}</option>
+                      {sel.options.map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </select>
+                  </SearchField>
+                ))}
                 <button
                   type="submit"
+                  aria-label={searchButtonLabel ? undefined : "Search"}
                   className="sm:col-span-2 lg:col-span-1 inline-flex items-center justify-center gap-2 rounded-[22px] bg-slate-950 px-8 py-4 text-sm font-semibold text-white hover:bg-ink-green transition-colors cursor-pointer"
                 >
                   <Search className="size-4" />
-                  {t("sig_search_button")}
+                  {searchButtonLabel}
                 </button>
               </form>
             </motion.div>
@@ -605,9 +637,16 @@ export function SignatureHomeTemplate({
                             <Building2 className="size-10" strokeWidth={1.3} />
                           </div>
                         )}
-                        <span className="absolute left-3 top-3 rounded-full bg-white/90 backdrop-blur px-3 py-1 text-[11px] font-semibold text-slate-900">
-                          {p.transactionType ? `${t("sig_for_prefix")} ${p.transactionType}` : t("sig_featured_badge")}
-                        </span>
+                        {(() => {
+                          const badge = p.transactionType
+                            ? [t("sig_for_prefix"), p.transactionType].filter(Boolean).join(" ")
+                            : t("sig_featured_badge");
+                          return badge ? (
+                            <span className="absolute left-3 top-3 rounded-full bg-white/90 backdrop-blur px-3 py-1 text-[11px] font-semibold text-slate-900">
+                              {badge}
+                            </span>
+                          ) : null;
+                        })()}
                         {p.propertyType && (
                           <span className="absolute right-3 top-3 rounded-full bg-slate-900/70 backdrop-blur px-3 py-1 text-[11px] font-medium capitalize text-white">
                             {prettify(p.propertyType)}
@@ -655,13 +694,15 @@ export function SignatureHomeTemplate({
                             })}
                           </div>
                           <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setInquiryProperty(p)}
-                              className="rounded-full border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-slate-900 transition-colors cursor-pointer"
-                            >
-                              {t("sig_enquire")}
-                            </button>
+                            {t("sig_enquire") && (
+                              <button
+                                type="button"
+                                onClick={() => setInquiryProperty(p)}
+                                className="rounded-full border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-slate-900 transition-colors cursor-pointer"
+                              >
+                                {t("sig_enquire")}
+                              </button>
+                            )}
                             <Link
                               href={href}
                               aria-label={`View ${p.title}`}
@@ -741,9 +782,11 @@ export function SignatureHomeTemplate({
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
 
                       <div className="absolute left-4 top-4 flex flex-wrap gap-1.5">
-                        <span className="rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold capitalize text-slate-900">
-                          {prettify(proj.constructionStatus) || prettify(proj.projectType) || t("sig_project_badge")}
-                        </span>
+                        {(prettify(proj.constructionStatus) || prettify(proj.projectType) || t("sig_project_badge")) && (
+                          <span className="rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold capitalize text-slate-900">
+                            {prettify(proj.constructionStatus) || prettify(proj.projectType) || t("sig_project_badge")}
+                          </span>
+                        )}
                         {proj.reraNumber && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-black/40 backdrop-blur px-3 py-1 text-[11px] font-medium">
                             <ShieldCheck className="size-3" /> {t("sig_rera")}
@@ -771,7 +814,7 @@ export function SignatureHomeTemplate({
                           )}
                           {possession && (
                             <span className="inline-flex items-center gap-1">
-                              <CalendarClock className="size-3.5" /> {t("sig_possession")} {possession}
+                              <CalendarClock className="size-3.5" /> {[t("sig_possession"), possession].filter(Boolean).join(" ")}
                             </span>
                           )}
                         </div>
@@ -816,18 +859,24 @@ export function SignatureHomeTemplate({
                   <div className="text-4xl font-semibold tracking-tight" style={{ color: "var(--brass)" }}>
                     {about.yearsExperience}
                   </div>
-                  <div className="text-xs text-slate-500">{t("sig_about_years_label")}</div>
+                  {t("sig_about_years_label") && (
+                    <div className="text-xs text-slate-500">{t("sig_about_years_label")}</div>
+                  )}
                 </div>
               )}
             </FadeUp>
 
             <FadeUp delay={0.1}>
-              <span className="text-xs font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--brass)" }}>
-                {about.eyebrowText?.trim() || t("sig_about_eyebrow")}
-              </span>
-              <h2 className="mt-3 text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900">
-                {about.headline?.trim() || t("sig_about_headline")}
-              </h2>
+              {aboutEyebrow && (
+                <span className="text-xs font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--brass)" }}>
+                  {aboutEyebrow}
+                </span>
+              )}
+              {aboutHeadline && (
+                <h2 className="mt-3 text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900">
+                  {aboutHeadline}
+                </h2>
+              )}
               {about.story?.trim() && (
                 <p className="mt-4 text-slate-600 leading-relaxed line-clamp-5">{about.story}</p>
               )}
@@ -846,15 +895,18 @@ export function SignatureHomeTemplate({
                   ))}
                 </ul>
               )}
-              <div className="mt-8">
-                <PillLink href={`/portal-about${agencyQuerySuffix}`}>{t("sig_about_button")}</PillLink>
-              </div>
+              {t("sig_about_button") && (
+                <div className="mt-8">
+                  <PillLink href={`/portal-about${agencyQuerySuffix}`}>{t("sig_about_button")}</PillLink>
+                </div>
+              )}
             </FadeUp>
           </div>
         </section>
       )}
 
       {/* ============================= JOURNEY ============================= */}
+      {(journeyCards.length > 0 || t("sig_journey_title") || t("sig_journey_eyebrow")) && (
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-28">
         <div className="rounded-[36px] bg-white border border-slate-200/70 p-6 sm:p-10 lg:p-14">
           <FadeUp>
@@ -864,43 +916,22 @@ export function SignatureHomeTemplate({
               subtitle={t("sig_journey_subtitle")}
             />
           </FadeUp>
+          {journeyCards.length > 0 && (
           <div className="grid md:grid-cols-3 gap-4">
-            {[
-              {
-                icon: <KeyRound className="size-5" />,
-                title: t("sig_journey1_title"),
-                desc: t("sig_journey1_desc"),
-                href: withSuffix("/portal-listings", { transactionType: "Sale" }),
-                cta: t("sig_journey1_cta"),
-              },
-              {
-                icon: <Home className="size-5" />,
-                title: t("sig_journey2_title"),
-                desc: t("sig_journey2_desc"),
-                href: withSuffix("/portal-listings", { transactionType: "Rent" }),
-                cta: t("sig_journey2_cta"),
-              },
-              {
-                icon: <LineChart className="size-5" />,
-                title: t("sig_journey3_title"),
-                desc: t("sig_journey3_desc"),
-                href: withSuffix("/portal-projects"),
-                cta: t("sig_journey3_cta"),
-              },
-            ].map((item, idx) => (
-              <FadeUp key={item.href} delay={idx * 0.08}>
+            {journeyCards.map((item, idx) => (
+              <FadeUp key={`${item.href}-${idx}`} delay={idx * 0.08}>
                 <Tilt3D enabled={is3d} max={6} className="h-full rounded-[26px]">
                   <Link
-                    href={item.href}
+                    href={withSuffix(item.href, item.extra)}
                     className="group flex h-full flex-col rounded-[26px] p-6 transition-colors"
                     style={{ background: tint(6) }}
                   >
                     <span className="grid size-12 place-items-center rounded-full bg-slate-900 text-white group-hover:bg-ink-green transition-colors">
                       {item.icon}
                     </span>
-                    <h3 className="mt-5 text-xl font-semibold text-slate-900">{item.title}</h3>
-                    <p className="mt-2 text-sm text-slate-600 leading-relaxed">{item.desc}</p>
-                    <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+                    {item.title && <h3 className="mt-5 text-xl font-semibold text-slate-900">{item.title}</h3>}
+                    {item.desc && <p className="mt-2 text-sm text-slate-600 leading-relaxed">{item.desc}</p>}
+                    <span className="mt-auto pt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900">
                       {item.cta}
                       <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
                     </span>
@@ -909,8 +940,10 @@ export function SignatureHomeTemplate({
               </FadeUp>
             ))}
           </div>
+          )}
         </div>
       </section>
+      )}
 
       {/* ============================== VIDEOS ============================= */}
       {videoItems.length > 0 && (
@@ -933,7 +966,7 @@ export function SignatureHomeTemplate({
               eyebrow={t("sig_news_eyebrow")}
               title={t("sig_news_title")}
               action={
-                youtubeChannelUrl ? (
+                youtubeChannelUrl && t("sig_news_channel") ? (
                   <a
                     href={youtubeChannelUrl}
                     target="_blank"
@@ -985,17 +1018,21 @@ export function SignatureHomeTemplate({
                           {news.category.trim()}
                         </span>
                       )}
-                      <h3 className="text-sm font-semibold text-slate-900 line-clamp-2">
-                        {news.title?.trim() || t("sig_news_fallback_title")}
-                      </h3>
-                      <a
-                        href={rawUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-auto inline-flex items-center gap-1.5 pt-2 text-xs font-semibold text-slate-600 hover:text-slate-900"
-                      >
-                        {t("sig_watch_on", { platform })} <ExternalLink className="size-3" />
-                      </a>
+                      {(news.title?.trim() || t("sig_news_fallback_title")) && (
+                        <h3 className="text-sm font-semibold text-slate-900 line-clamp-2">
+                          {news.title?.trim() || t("sig_news_fallback_title")}
+                        </h3>
+                      )}
+                      {t("sig_watch_on", { platform }) && (
+                        <a
+                          href={rawUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-auto inline-flex items-center gap-1.5 pt-2 text-xs font-semibold text-slate-600 hover:text-slate-900"
+                        >
+                          {t("sig_watch_on", { platform })} <ExternalLink className="size-3" />
+                        </a>
+                      )}
                     </div>
                   </div>
                 </FadeUp>
@@ -1041,7 +1078,9 @@ export function SignatureHomeTemplate({
                         </span>
                       )}
                       <div>
-                        <div className="text-sm font-semibold">{item.name || t("sig_testimonial_fallback_name")}</div>
+                        {(item.name || t("sig_testimonial_fallback_name")) && (
+                          <div className="text-sm font-semibold">{item.name || t("sig_testimonial_fallback_name")}</div>
+                        )}
                         {(item.designation || item.company) && (
                           <div className={`text-xs ${idx === 1 ? "text-white/60" : "text-slate-500"}`}>
                             {[item.designation, item.company].filter(Boolean).join(", ")}
@@ -1058,6 +1097,7 @@ export function SignatureHomeTemplate({
       )}
 
       {/* ================================ CTA =============================== */}
+      {(ctaTitle || ctaTitleLight || ctaText || ctaContact || phone || whatsapp) && (
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-24">
         <FadeUp>
           <div
@@ -1069,20 +1109,22 @@ export function SignatureHomeTemplate({
           >
             <div className="relative z-10 grid lg:grid-cols-12 items-center gap-8">
               <div className="lg:col-span-7">
-                <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.05]">
-                  {t("sig_cta_title")}
-                  <span className="font-light"> {t("sig_cta_title_light")}</span>
-                </h2>
-                <p className="mt-4 max-w-lg text-white/80">
-                  {t("sig_cta_text")}
-                </p>
+                {(ctaTitle || ctaTitleLight) && (
+                  <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.05] mb-4">
+                    {ctaTitle}
+                    {ctaTitleLight && <span className="font-light"> {ctaTitleLight}</span>}
+                  </h2>
+                )}
+                {ctaText && <p className="max-w-lg text-white/80">{ctaText}</p>}
                 <div className="mt-8 flex flex-wrap gap-3">
-                  <Link
-                    href={`/portal-contact${agencyQuerySuffix}`}
-                    className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-slate-900 hover:bg-brass hover:text-white transition-colors"
-                  >
-                    {t("sig_cta_contact")} <ArrowUpRight className="size-4" />
-                  </Link>
+                  {ctaContact && (
+                    <Link
+                      href={`/portal-contact${agencyQuerySuffix}`}
+                      className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-slate-900 hover:bg-brass hover:text-white transition-colors"
+                    >
+                      {ctaContact} <ArrowUpRight className="size-4" />
+                    </Link>
+                  )}
                   {phone && (
                     <a
                       href={`tel:${phone.replace(/\s+/g, "")}`}
@@ -1114,6 +1156,7 @@ export function SignatureHomeTemplate({
           </div>
         </FadeUp>
       </section>
+      )}
 
       <PropertyInquiryModal
         isOpen={Boolean(inquiryProperty)}

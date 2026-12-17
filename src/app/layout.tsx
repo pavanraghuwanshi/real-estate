@@ -5,9 +5,8 @@ import { Fraunces, Inter } from 'next/font/google';
 import './globals.css';
 import { NavigationProgress } from '@/components/ui/NavigationProgress';
 import { NumberInputScrollLock } from '@/components/ui/NumberInputScrollLock';
-import { normalizeHostname } from '@/lib/domains/normalize';
-import { PageVisitTracker } from '@/components/ui/FirstVisitLoader';
-import { getPageLoaderPropsForHost } from '@/services/pageLoaderService';
+import { isPlatformHost, normalizeHostname } from '@/lib/domains/normalize';
+import { getPageLoaderPropsForRequest, isPublicSitePath } from '@/services/pageLoaderService';
 
 const fraunces = Fraunces({
   subsets: ['latin'],
@@ -38,11 +37,9 @@ const PLATFORM_HOSTS = [
 
 // Runs before first paint: on a tenant custom domain, flags <html> and exposes
 // the domain (e.g. "9pillars" + ".com") as CSS variables for HostAwareLoader.
-// Also flags <html data-page-visited> when this page was opened before, so the
-// full-screen loader only appears on a visitor's first visit (FirstVisitLoader).
+// Also clears the old "visited pages" list that used to hide the loader on repeat visits.
 const hostScript = `(function(){try{
-var v=JSON.parse(localStorage.getItem(${JSON.stringify("site-visited-pages")})||'[]');
-if(Array.isArray(v)&&v.indexOf(location.pathname)!==-1)document.documentElement.setAttribute('data-page-visited','');
+localStorage.removeItem('site-visited-pages');
 }catch(e){}})();
 (function(){try{
 var h=location.hostname.toLowerCase().replace(/\\.+$/,'');
@@ -60,20 +57,32 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // On a tenant custom domain, apply the agency's chosen page-loader style,
-  // texts, logo and colours (Website Management → Page Loader).
+  // Public website pages (any page on a custom domain, /portal-* elsewhere)
+  // use the branded loader, themed for the agency (Website Management →
+  // Page Loader); CRM pages keep the standard loader.
   const requestHeaders = await headers();
   const host = (requestHeaders.get('x-forwarded-host') || requestHeaders.get('host') || '')
     .split(',')[0]
     .trim();
-  const loader = await getPageLoaderPropsForHost(host);
+  const pathname = requestHeaders.get('x-pathname') || '';
+  const query = new URLSearchParams(requestHeaders.get('x-search') || '');
+  const hostname = normalizeHostname(host);
+  const isPublicSite =
+    (Boolean(hostname) && !isPlatformHost(hostname)) || isPublicSitePath(pathname);
+  const loader = isPublicSite
+    ? await getPageLoaderPropsForRequest({
+        host,
+        agency: query.get('agency'),
+        adminId: query.get('adminId'),
+      })
+    : null;
 
   return (
     <html
       lang="en"
       className={`${fraunces.variable} ${inter.variable}`}
       suppressHydrationWarning
-      {...loader?.attrs}
+      data-public-site={isPublicSite ? '' : undefined}
       style={loader?.style}
     >
       <head>
@@ -84,7 +93,6 @@ export default async function RootLayout({
         <Suspense fallback={null}>
           <NavigationProgress />
         </Suspense>
-        <PageVisitTracker />
         {children}
       </body>
     </html>

@@ -158,7 +158,7 @@ export function HeroBannerAdjuster({ hero, accentColor, onChange }: HeroBannerAd
               </span>
             )}
             <span className="text-base font-semibold leading-tight drop-shadow sm:text-2xl">
-              {hero?.headline?.trim() || "Find a place you'll love to live"}
+              {hero?.headline?.trim()}
             </span>
             {hero?.subheadline?.trim() && <span className="text-[10px] text-white/80 sm:text-xs">{hero.subheadline.trim()}</span>}
           </div>

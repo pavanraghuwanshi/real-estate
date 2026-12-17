@@ -63,16 +63,20 @@ export function SocialMediaShowcase({
             : "relative mx-auto max-w-[1400px] overflow-hidden rounded-[36px] bg-slate-950 text-white px-5 sm:px-10 lg:px-14 py-12 space-y-8"
         }
       >
-        {!compactSingle && (
+        {!compactSingle && (eyebrow || heading) && (
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/80">
-                <Play className="size-3 fill-current" />
-                {eyebrow}
-              </span>
-              <h2 className="mt-3 text-3xl sm:text-4xl font-semibold tracking-tight text-white">
-                {heading}
-              </h2>
+              {eyebrow && (
+                <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/80">
+                  <Play className="size-3 fill-current" />
+                  {eyebrow}
+                </span>
+              )}
+              {heading && (
+                <h2 className="mt-3 text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+                  {heading}
+                </h2>
+              )}
             </div>
           </div>
         )}

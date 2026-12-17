@@ -45,10 +45,9 @@ import {
 } from "@/lib/leadPopup";
 import {
   DEFAULT_PAGE_LOADER,
-  PAGE_LOADER_STYLES,
   PAGE_LOADER_TEXT_MAX,
   getPageLoaderHtmlProps,
-  type PageLoaderStyle,
+  resolvePageLoaderColors,
 } from "@/lib/pageLoader";
 import { CustomDomainLoader } from "@/components/ui/CustomDomainLoader";
 import {
@@ -79,73 +78,17 @@ interface WebmasterModalProps {
 
 const MAX_TESTIMONIALS = 10;
 
-const DEFAULT_PRELOADED_TESTIMONIALS = [
-  {
-    name: "Rajesh Deshmukh",
-    designation: "Managing Director",
-    company: "Deshmukh Ventures",
-    description:
-      "From site shortlisting to RERA title verification and final registration, the entire acquisition was transparent and seamless. Our family moved into our dream residence ahead of schedule.",
-    details: "4 BHK Sky Residence • Wardha Road • Possession in 21 Days",
-    videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-    imageUrl: "",
-    cardStyle: "video" as const,
-  },
-  {
-    name: "Sneha Kulkarni",
-    designation: "Founder",
-    company: "Kulkarni Design Studio",
-    description:
-      "As a first-time commercial buyer, I appreciated how clearly every carpet area figure, payment milestone, and legal document was explained. Truly trustworthy real estate advisory.",
-    details: "Commercial Studio Office • Dharampeth • Verified RERA Title",
-    videoUrl: "",
-    imageUrl: "",
-    cardStyle: "dark_quote" as const,
-  },
-  {
-    name: "Vikramaditya Joshi",
-    designation: "Co-Founder",
-    company: "Inceptify Tech",
-    description:
-      "Their curated walkthroughs and honest developer comparisons saved us weeks of effort. We secured a high-appreciation corner plot with zero hidden charges.",
-    details: "Corner Villa Plot • Besa • 100% Clear Documentation",
-    videoUrl: "https://www.instagram.com/reel/C0x00000000/",
-    imageUrl: "",
-    cardStyle: "split_accent" as const,
-  },
-];
-
 const MAX_HERO_TEXT_CHARS = 30;
+const MAX_TRUST_BADGES = 3;
 
 function clampToMaxChars(text: string, maxChars: number): string {
   if (!text) return "";
   return text.length > maxChars ? text.slice(0, maxChars) : text;
 }
 
-function withPreloadedTestimonials(settings: any) {
-  const base = settings || {};
-  const existing = Array.isArray(base.testimonials) ? base.testimonials : [];
-  const existingHero = base.hero || {};
-  const heroWithDefaults = {
-    ...existingHero,
-    eyebrowText: existingHero.eyebrowText?.trim()
-      ? existingHero.eyebrowText
-      : "Your Search For Home",
-    headline: existingHero.headline?.trim()
-      ? existingHero.headline
-      : "Your Search For Home Ends Here",
-  };
-  if (existing.length > 0) {
-    return {
-      ...base,
-      hero: heroWithDefaults,
-    };
-  }
-  return {
-    ...base,
-    hero: heroWithDefaults,
-    testimonials: DEFAULT_PRELOADED_TESTIMONIALS.map((item) => ({ ...item })),
-  };
+/** Settings as saved; nothing is pre-filled (no sample text or testimonials). */
+function initialFormSettings(settings: any) {
+  return settings || {};
 }
 
 export function WebmasterModal({
@@ -178,7 +121,7 @@ export function WebmasterModal({
   const [textFilter, setTextFilter] = useState("");
 
   const [formData, setFormData] = useState<any>(() =>
-    withPreloadedTestimonials(initialSettings),
+    initialFormSettings(initialSettings),
   );
   const [projectPreview, setProjectPreview] = useState<{
     url: string | null;
@@ -272,7 +215,7 @@ export function WebmasterModal({
 
   // Sync formData whenever initialSettings changes or modal opens
   useEffect(() => {
-    setFormData(withPreloadedTestimonials(initialSettings));
+    setFormData(initialFormSettings(initialSettings));
   }, [initialSettings]);
 
   if (!isOpen) return null;
@@ -796,7 +739,6 @@ export function WebmasterModal({
                     type="text"
                     value={formData.branding?.companyName || ""}
                     onChange={(e) => handleChange("branding", "companyName", e.target.value)}
-                    placeholder="e.g. Prasad Realty"
                     className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
@@ -809,7 +751,6 @@ export function WebmasterModal({
                     type="text"
                     value={formData.branding?.tagline || ""}
                     onChange={(e) => handleChange("branding", "tagline", e.target.value)}
-                    placeholder="e.g. Property Portal • RERA Approved"
                     className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
@@ -905,7 +846,6 @@ export function WebmasterModal({
                       clampToMaxChars(e.target.value, MAX_HERO_TEXT_CHARS),
                     )
                   }
-                  placeholder="Your Search For Home"
                   className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -936,7 +876,6 @@ export function WebmasterModal({
                       clampToMaxChars(e.target.value, MAX_HERO_TEXT_CHARS),
                     )
                   }
-                  placeholder="Your Search For Home Ends Here"
                   className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -967,10 +906,83 @@ export function WebmasterModal({
                       clampToMaxChars(e.target.value, MAX_HERO_TEXT_CHARS),
                     )
                   }
-                  placeholder="Direct buyer exchange..."
                   className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                 />
               </div>
+
+              {/* Trust badges: shown on the website only when ticked */}
+              {(() => {
+                const badges: Array<{ label?: string; show?: boolean }> = Array.isArray(
+                  formData.hero?.trustBadges,
+                )
+                  ? formData.hero.trustBadges
+                  : [];
+                const setBadges = (next: Array<{ label?: string; show?: boolean }>) =>
+                  handleChange("hero", "trustBadges", next);
+                return (
+                  <div className="pt-3 border-t border-slate-100 space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-900">
+                          Hero Trust Badges
+                        </label>
+                        <p className="text-[11px] text-slate-500">
+                          Small badges under the hero headline (Template Design 2). A badge
+                          appears on your website only when &ldquo;Show on website&rdquo; is
+                          ticked. Up to {MAX_TRUST_BADGES}.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={badges.length >= MAX_TRUST_BADGES}
+                        onClick={() => setBadges([...badges, { label: "", show: false }])}
+                        className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-lg transition cursor-pointer"
+                      >
+                        <Plus className="size-3.5" /> Add Badge
+                      </button>
+                    </div>
+                    {badges.length === 0 && (
+                      <p className="text-[11px] text-slate-400">No trust badges.</p>
+                    )}
+                    {badges.map((badge, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          maxLength={40}
+                          value={badge.label || ""}
+                          onChange={(e) =>
+                            setBadges(
+                              badges.map((b, i) => (i === idx ? { ...b, label: e.target.value } : b)),
+                            )
+                          }
+                          className="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                        />
+                        <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 whitespace-nowrap cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={badge.show === true}
+                            onChange={(e) =>
+                              setBadges(
+                                badges.map((b, i) => (i === idx ? { ...b, show: e.target.checked } : b)),
+                              )
+                            }
+                            className="size-4 accent-blue-600 cursor-pointer"
+                          />
+                          Show on website
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setBadges(badges.filter((_, i) => i !== idx))}
+                          className="p-1.5 text-slate-400 hover:text-red-600 rounded cursor-pointer"
+                          aria-label="Remove badge"
+                        >
+                          <Trash2 className="size-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
 
               <div className="pt-3 border-t border-slate-100 space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1089,7 +1101,6 @@ export function WebmasterModal({
                     type="text"
                     value={formData.aboutUs?.eyebrowText || ""}
                     onChange={(e) => handleChange("aboutUs", "eyebrowText", e.target.value)}
-                    placeholder="e.g. ABOUT OUR AGENCY • VERIFIED ADVISORY"
                     className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
@@ -1102,7 +1113,6 @@ export function WebmasterModal({
                     type="text"
                     value={formData.aboutUs?.headline || ""}
                     onChange={(e) => handleChange("aboutUs", "headline", e.target.value)}
-                    placeholder="e.g. Trusted Real Estate Guidance Built on Legal Clarity."
                     className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
@@ -1154,7 +1164,6 @@ export function WebmasterModal({
                   rows={4}
                   value={formData.aboutUs?.story || ""}
                   onChange={(e) => handleChange("aboutUs", "story", e.target.value)}
-                  placeholder="Write about your agency heritage, values, RERA commitment, and expertise..."
                   className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -1168,7 +1177,6 @@ export function WebmasterModal({
                     type="text"
                     value={formData.aboutUs?.yearsExperience || ""}
                     onChange={(e) => handleChange("aboutUs", "yearsExperience", e.target.value)}
-                    placeholder="10+"
                     className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
                   />
                 </div>
@@ -1180,7 +1188,6 @@ export function WebmasterModal({
                     type="text"
                     value={formData.aboutUs?.propertiesSoldCount || ""}
                     onChange={(e) => handleChange("aboutUs", "propertiesSoldCount", e.target.value)}
-                    placeholder="500+"
                     className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
                   />
                 </div>
@@ -1192,7 +1199,6 @@ export function WebmasterModal({
                     type="text"
                     value={formData.aboutUs?.happyClientsCount || ""}
                     onChange={(e) => handleChange("aboutUs", "happyClientsCount", e.target.value)}
-                    placeholder="1,200+"
                     className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
                   />
                 </div>
@@ -1204,7 +1210,6 @@ export function WebmasterModal({
                     type="text"
                     value={formData.aboutUs?.teamSizeCount || ""}
                     onChange={(e) => handleChange("aboutUs", "teamSizeCount", e.target.value)}
-                    placeholder="25+"
                     className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
                   />
                 </div>
@@ -1219,14 +1224,12 @@ export function WebmasterModal({
                     type="text"
                     value={formData.aboutUs?.missionTitle || ""}
                     onChange={(e) => handleChange("aboutUs", "missionTitle", e.target.value)}
-                    placeholder="Our Mission"
                     className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
                   />
                   <textarea
                     rows={2}
                     value={formData.aboutUs?.missionDescription || ""}
                     onChange={(e) => handleChange("aboutUs", "missionDescription", e.target.value)}
-                    placeholder="Deliver transparent, verified property transactions..."
                     className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
                   />
                 </div>
@@ -1239,14 +1242,12 @@ export function WebmasterModal({
                     type="text"
                     value={formData.aboutUs?.visionTitle || ""}
                     onChange={(e) => handleChange("aboutUs", "visionTitle", e.target.value)}
-                    placeholder="Our Vision"
                     className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
                   />
                   <textarea
                     rows={2}
                     value={formData.aboutUs?.visionDescription || ""}
                     onChange={(e) => handleChange("aboutUs", "visionDescription", e.target.value)}
-                    placeholder="Become the region's most trusted real estate advisory..."
                     className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
                   />
                 </div>
@@ -1279,14 +1280,12 @@ export function WebmasterModal({
                           type="text"
                           value={item.title}
                           onChange={(e) => updateHighlight("title", e.target.value)}
-                          placeholder={`Pillar ${idx + 1} Title`}
                           className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white font-semibold"
                         />
                         <textarea
                           rows={2}
                           value={item.description}
                           onChange={(e) => updateHighlight("description", e.target.value)}
-                          placeholder={`Pillar ${idx + 1} short description...`}
                           className="w-full px-2.5 py-1.5 text-[11px] border border-slate-300 rounded-lg bg-white"
                         />
                       </div>
@@ -1643,7 +1642,6 @@ export function WebmasterModal({
                   rows={2}
                   value={formData.contact?.address || ""}
                   onChange={(e) => handleChange("contact", "address", e.target.value)}
-                  placeholder="e.g. Block no 3, Plot no 14,24 Mannoday, prince society, Wathoda Rd, Nagpur"
                   className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                 />
 
@@ -1688,7 +1686,6 @@ export function WebmasterModal({
                     type="text"
                     value={formData.contact?.city || ""}
                     onChange={(e) => handleChange("contact", "city", e.target.value)}
-                    placeholder="Nagpur"
                     className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
@@ -1701,7 +1698,6 @@ export function WebmasterModal({
                     type="text"
                     value={formData.contact?.phone || ""}
                     onChange={(e) => handleChange("contact", "phone", e.target.value)}
-                    placeholder="+91 (0712) 256-8900"
                     className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
                   <p className="text-[10px] text-slate-400 mt-0.5">
@@ -1717,7 +1713,6 @@ export function WebmasterModal({
                     type="text"
                     value={formData.contact?.alternatePhone || ""}
                     onChange={(e) => handleChange("contact", "alternatePhone", e.target.value)}
-                    placeholder="e.g. +91 712 1234567"
                     className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
@@ -1730,7 +1725,6 @@ export function WebmasterModal({
                     type="email"
                     value={formData.contact?.email || ""}
                     onChange={(e) => handleChange("contact", "email", e.target.value)}
-                    placeholder="contact@agency.com"
                     className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
@@ -1758,7 +1752,6 @@ export function WebmasterModal({
                     type="text"
                     value={formData.contact?.workingHours || ""}
                     onChange={(e) => handleChange("contact", "workingHours", e.target.value)}
-                    placeholder="e.g. Mon - Sat: 9:30 AM - 7:00 PM"
                     className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
@@ -1927,7 +1920,6 @@ export function WebmasterModal({
                   type="text"
                   value={formData.regulatory?.badgeText || ""}
                   onChange={(e) => handleChange("regulatory", "badgeText", e.target.value)}
-                  placeholder="e.g. MahaRERA Approved Partner or RERA Karnataka Approved"
                   className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -1940,7 +1932,6 @@ export function WebmasterModal({
                   type="text"
                   value={formData.regulatory?.registrationNumber || ""}
                   onChange={(e) => handleChange("regulatory", "registrationNumber", e.target.value)}
-                  placeholder="e.g. A50500012345"
                   className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 font-mono"
                 />
               </div>
@@ -1976,10 +1967,12 @@ export function WebmasterModal({
                   </div>
                   <button
                     type="button"
-                    onClick={() => setLp({ ...DEFAULT_LEAD_POPUP, enabled: lp.enabled !== false })}
+                    onClick={() =>
+                      setLp({ badgeText: "", headline: "", highlightText: "", subtitle: "", benefits: [] })
+                    }
                     className="shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
                   >
-                    <RotateCcw className="size-3.5" /> Reset texts
+                    <X className="size-3.5" /> Clear texts
                   </button>
                 </div>
 
@@ -2055,7 +2048,6 @@ export function WebmasterModal({
                         maxLength={30}
                         value={lp.badgeText ?? ""}
                         onChange={(e) => setLp({ badgeText: e.target.value })}
-                        placeholder="e.g. It's the right time"
                         className={inputCls}
                       />
                     </div>
@@ -2066,7 +2058,6 @@ export function WebmasterModal({
                         maxLength={40}
                         value={lp.headline ?? ""}
                         onChange={(e) => setLp({ headline: e.target.value })}
-                        placeholder="e.g. Your dream home is"
                         className={inputCls}
                       />
                     </div>
@@ -2079,7 +2070,6 @@ export function WebmasterModal({
                         maxLength={30}
                         value={lp.highlightText ?? ""}
                         onChange={(e) => setLp({ highlightText: e.target.value })}
-                        placeholder="e.g. one visit away."
                         className={inputCls}
                       />
                     </div>
@@ -2090,7 +2080,6 @@ export function WebmasterModal({
                         maxLength={120}
                         value={lp.subtitle ?? ""}
                         onChange={(e) => setLp({ subtitle: e.target.value })}
-                        placeholder="e.g. Good properties don't wait."
                         className={inputCls}
                       />
                     </div>
@@ -2124,7 +2113,6 @@ export function WebmasterModal({
                             maxLength={28}
                             value={b.label}
                             onChange={(e) => setBenefit(i, { label: e.target.value })}
-                            placeholder="e.g. Free site visit"
                             className={inputCls}
                           />
                           <select
@@ -2215,7 +2203,6 @@ export function WebmasterModal({
                   rows={3}
                   value={formData.footer?.aboutText || ""}
                   onChange={(e) => handleChange("footer", "aboutText", e.target.value)}
-                  placeholder="Official verified customer property exchange. Curating 100% RERA-registered developments..."
                   className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -2228,7 +2215,6 @@ export function WebmasterModal({
                   type="text"
                   value={formData.footer?.copyrightText || ""}
                   onChange={(e) => handleChange("footer", "copyrightText", e.target.value)}
-                  placeholder="e.g. © 2026 Prasad Realty. All rights reserved."
                   className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -2273,7 +2259,6 @@ export function WebmasterModal({
                     type="text"
                     value={formData.seo?.metaTitle || ""}
                     onChange={(e) => handleChange("seo", "metaTitle", e.target.value)}
-                    placeholder="e.g. Prasad Realty | RERA Verified Properties &amp; Projects in Nagpur"
                     className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
                   <p className="text-[10px] text-slate-400 mt-1">
@@ -2289,7 +2274,6 @@ export function WebmasterModal({
                     rows={2}
                     value={formData.seo?.metaDescription || ""}
                     onChange={(e) => handleChange("seo", "metaDescription", e.target.value)}
-                    placeholder="Explore verified residential apartments, commercial spaces, and RERA-approved projects..."
                     className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
                   <p className="text-[10px] text-slate-400 mt-1">
@@ -2305,7 +2289,6 @@ export function WebmasterModal({
                     type="text"
                     value={formData.seo?.keywords || ""}
                     onChange={(e) => handleChange("seo", "keywords", e.target.value)}
-                    placeholder="e.g. real estate, apartments for sale, RERA projects, property portal"
                     className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
@@ -2412,7 +2395,6 @@ export function WebmasterModal({
                       type="text"
                       value={formData.seo?.pages?.propertiesTitle || ""}
                       onChange={(e) => handleSeoPageChange("propertiesTitle", e.target.value)}
-                      placeholder="e.g. Verified Properties for Sale &amp; Rent"
                       className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
@@ -2424,7 +2406,6 @@ export function WebmasterModal({
                       type="text"
                       value={formData.seo?.pages?.propertiesDescription || ""}
                       onChange={(e) => handleSeoPageChange("propertiesDescription", e.target.value)}
-                      placeholder="Browse RERA-verified apartments, plots, and commercial units..."
                       className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
@@ -2442,7 +2423,6 @@ export function WebmasterModal({
                       type="text"
                       value={formData.seo?.pages?.projectsTitle || ""}
                       onChange={(e) => handleSeoPageChange("projectsTitle", e.target.value)}
-                      placeholder="e.g. Upcoming &amp; Completed Real Estate Projects"
                       className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
@@ -2454,7 +2434,6 @@ export function WebmasterModal({
                       type="text"
                       value={formData.seo?.pages?.projectsDescription || ""}
                       onChange={(e) => handleSeoPageChange("projectsDescription", e.target.value)}
-                      placeholder="Explore flagship townships and residential developments..."
                       className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
@@ -2472,7 +2451,6 @@ export function WebmasterModal({
                       type="text"
                       value={formData.seo?.pages?.contactTitle || ""}
                       onChange={(e) => handleSeoPageChange("contactTitle", e.target.value)}
-                      placeholder="e.g. Contact Our Property Advisors"
                       className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
@@ -2484,7 +2462,6 @@ export function WebmasterModal({
                       type="text"
                       value={formData.seo?.pages?.contactDescription || ""}
                       onChange={(e) => handleSeoPageChange("contactDescription", e.target.value)}
-                      placeholder="Get in touch with our office for site visits and inquiries..."
                       className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
@@ -2584,7 +2561,6 @@ export function WebmasterModal({
                                 newsItems: next,
                               }));
                             }}
-                            placeholder="e.g. RERA Update: Stamp Duty Benefits Explained"
                             className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500"
                           />
                         </div>
@@ -2604,7 +2580,6 @@ export function WebmasterModal({
                                 newsItems: next,
                               }));
                             }}
-                            placeholder="e.g. Market Update, RERA, Investment"
                             className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500"
                           />
                         </div>
@@ -2707,24 +2682,8 @@ export function WebmasterModal({
 
               {(!Array.isArray(formData.testimonials) ||
                 formData.testimonials.length === 0) && (
-                <div className="p-6 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-center text-xs text-slate-500 space-y-3">
-                  <p>
-                    No testimonials added yet. Click &ldquo;Add Testimonial&rdquo; or load preloaded sample stories to edit.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setFormData((prev: any) => ({
-                        ...prev,
-                        testimonials: DEFAULT_PRELOADED_TESTIMONIALS.map(
-                          (item) => ({ ...item }),
-                        ),
-                      }))
-                    }
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 hover:bg-blue-100 rounded-lg transition cursor-pointer"
-                  >
-                    Load Preloaded Samples
-                  </button>
+                <div className="p-6 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-center text-xs text-slate-500">
+                  <p>No testimonials added yet. Click &ldquo;Add Testimonial&rdquo; to add one.</p>
                 </div>
               )}
 
@@ -2788,7 +2747,6 @@ export function WebmasterModal({
                                 testimonials: next,
                               }));
                             }}
-                            placeholder="e.g. Alex Turner"
                             className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500"
                           />
                         </div>
@@ -2811,7 +2769,6 @@ export function WebmasterModal({
                                 testimonials: next,
                               }));
                             }}
-                            placeholder="e.g. Co-Founder / Managing Director"
                             className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500"
                           />
                         </div>
@@ -2834,7 +2791,6 @@ export function WebmasterModal({
                                 testimonials: next,
                               }));
                             }}
-                            placeholder="e.g. InnovateHub"
                             className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500"
                           />
                         </div>
@@ -2906,7 +2862,6 @@ export function WebmasterModal({
                                 testimonials: next,
                               }));
                             }}
-                            placeholder="Share the client's experience, story, and feedback..."
                             className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500"
                           />
                         </div>
@@ -2929,7 +2884,6 @@ export function WebmasterModal({
                                 testimonials: next,
                               }));
                             }}
-                            placeholder="e.g. Acquired 4BHK Sky Residence • Wardha Road • Handover in 21 Days"
                             className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500"
                           />
                         </div>
@@ -2999,7 +2953,7 @@ export function WebmasterModal({
                 ...group,
                 fields: query
                   ? group.fields.filter((fld) =>
-                      [fld.label, fld.default, content[fld.key] || "", group.title]
+                      [fld.label, content[fld.key] || "", group.title]
                         .join(" ")
                         .toLowerCase()
                         .includes(query),
@@ -3007,17 +2961,17 @@ export function WebmasterModal({
                   : group.fields,
               }))
               .filter((group) => group.fields.length > 0);
-            const changedCount = TEMPLATE_TEXT_GROUPS[editingTemplate]
-              .flatMap((g) => g.fields)
-              .filter((fld) => content[fld.key] !== undefined && content[fld.key] !== fld.default).length;
+            const allFields = TEMPLATE_TEXT_GROUPS[editingTemplate].flatMap((g) => g.fields);
+            const filledCount = allFields.filter((fld) => content[fld.key]?.trim()).length;
 
             return (
               <div className="space-y-4">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">Template Text</h3>
                   <p className="text-xs text-slate-500">
-                    Edit every heading, button and label shown on your Home page. Leave a field
-                    empty to use the template&apos;s default wording. Use{" "}
+                    Write every heading, button and label shown on your Home page. Nothing is
+                    pre-written: a line appears on your website only after you fill it in, and an
+                    empty line is hidden. Use{" "}
                     <code className="px-1 rounded bg-slate-100">{"{company}"}</code> to insert your
                     company name.
                   </p>
@@ -3064,9 +3018,8 @@ export function WebmasterModal({
                 </div>
 
                 <p className="text-[11px] text-slate-500">
-                  {changedCount > 0
-                    ? `${changedCount} line${changedCount === 1 ? "" : "s"} changed from the default.`
-                    : "All lines use the default wording."}
+                  {filledCount} of {allFields.length} lines filled in. Search dropdowns show only
+                  the options you name; a dropdown with no named options is hidden.
                 </p>
 
                 {groups.length === 0 && (
@@ -3082,14 +3035,13 @@ export function WebmasterModal({
                     <summary className="cursor-pointer select-none px-4 py-3 text-xs font-bold text-slate-800">
                       {group.title}
                       <span className="ml-2 font-normal text-slate-400">
-                        {group.fields.length} line{group.fields.length === 1 ? "" : "s"}
+                        {group.fields.filter((fld) => content[fld.key]?.trim()).length} /{" "}
+                        {group.fields.length} filled
                       </span>
                     </summary>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3 px-4 pb-4">
                       {group.fields.map((fld) => {
-                        const saved = content[fld.key];
-                        const value = saved !== undefined ? saved : fld.default;
-                        const changed = saved !== undefined && saved !== fld.default;
+                        const value = content[fld.key] ?? "";
                         const inputCls =
                           "w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-blue-400";
                         return (
@@ -3098,14 +3050,14 @@ export function WebmasterModal({
                               <label className="text-[11px] font-semibold text-slate-600">
                                 {fld.label}
                               </label>
-                              {changed && (
+                              {value && (
                                 <button
                                   type="button"
                                   onClick={() => setText(fld.key, undefined)}
-                                  className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500 hover:text-blue-700 cursor-pointer"
-                                  title={`Reset to “${fld.default}”`}
+                                  className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500 hover:text-red-600 cursor-pointer"
+                                  title="Clear this line (it will be hidden on the website)"
                                 >
-                                  <RotateCcw className="size-3" /> Reset
+                                  <X className="size-3" /> Clear
                                 </button>
                               )}
                             </div>
@@ -3113,7 +3065,7 @@ export function WebmasterModal({
                               <textarea
                                 rows={2}
                                 value={value}
-                                placeholder={fld.default}
+                                placeholder="Empty — hidden on the website"
                                 onChange={(e) => setText(fld.key, e.target.value)}
                                 className={inputCls}
                               />
@@ -3121,7 +3073,7 @@ export function WebmasterModal({
                               <input
                                 type="text"
                                 value={value}
-                                placeholder={fld.default}
+                                placeholder="Empty — hidden on the website"
                                 onChange={(e) => setText(fld.key, e.target.value)}
                                 className={inputCls}
                               />
@@ -3142,105 +3094,122 @@ export function WebmasterModal({
           {/* Page Loader Tab */}
           {activeTab === "loader" && (() => {
             const pl = { ...DEFAULT_PAGE_LOADER, ...(formData.pageLoader || {}) };
-            const setPl = (patch: Record<string, string>) =>
+            const setPl = (patch: Record<string, unknown>) =>
               setFormData((prev: any) => ({
                 ...prev,
                 pageLoader: { ...DEFAULT_PAGE_LOADER, ...(prev.pageLoader || {}), ...patch },
               }));
-            const brandName =
-              formData.branding?.companyName?.trim() || agencySlug || "Your agency";
-            const previewProps = getPageLoaderHtmlProps({
-              ...formData,
-              pageLoader: pl,
-            });
-            const previewStyle = {
-              ...previewProps.style,
-              "--cd-brand": JSON.stringify(brandName),
-              "--cd-suffix": '""',
-            } as React.CSSProperties;
-            const renderPreview = (styleId: string, heightClass: string) => (
-              <div
-                className={`relative overflow-hidden rounded-lg border border-slate-200 bg-slate-100 ${heightClass}`}
-                style={previewStyle}
-                {...(previewProps.attrs["data-loader-logo"] !== undefined
-                  ? { "data-loader-logo": "" }
-                  : {})}
-              >
-                {styleId === "none" ? (
-                  <div className="absolute inset-0 bg-white">
-                    <div className="h-1 w-2/5 bg-blue-500 rounded-r-full" />
-                    <div className="p-4 space-y-2">
-                      <div className="h-3 w-1/2 rounded bg-slate-200" />
-                      <div className="h-3 w-3/4 rounded bg-slate-100" />
-                      <div className="h-3 w-2/3 rounded bg-slate-100" />
-                    </div>
-                  </div>
-                ) : (
-                  <div className="absolute left-0 top-0 h-[250%] w-[250%] origin-top-left scale-[0.4]">
-                    <CustomDomainLoader
-                      variant={styleId as Exclude<PageLoaderStyle, "none">}
-                      preview
-                    />
-                  </div>
-                )}
-              </div>
-            );
+            const brandName = formData.branding?.companyName?.trim() || "";
+            const preview = getPageLoaderHtmlProps({ ...formData, pageLoader: pl }, brandName);
+            // <input type="color"> only accepts #rrggbb
+            const toColorInput = (hex: string) => {
+              const h = hex.replace("#", "");
+              if (/^[0-9a-f]{3,4}$/i.test(h)) return `#${h.slice(0, 3).split("").map((c) => c + c).join("")}`;
+              if (/^[0-9a-f]{6}([0-9a-f]{2})?$/i.test(h)) return `#${h.slice(0, 6)}`;
+              return "#000000";
+            };
+            const effective = resolvePageLoaderColors({ ...formData, pageLoader: pl });
+            const useTheme = pl.useThemeColors !== false;
+            const colorFields = [
+              { key: "primaryColor", label: "Main colour (house tile, name)", value: effective.primaryColor },
+              { key: "accentColor", label: "Accent colour (ring, roof, label)", value: effective.accentColor },
+              { key: "backgroundColor", label: "Background colour", value: effective.backgroundColor },
+            ] as const;
 
             return (
               <div className="space-y-5">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">Page Loader</h3>
                   <p className="text-xs text-slate-500">
-                    The full-screen animation visitors see while a page of your website opens on
-                    your own domain. It appears the first time a visitor opens each page and uses
-                    your Theme Colors and logo.
+                    The animation visitors see every time a page of your website loads. Match it
+                    to your website by using your Theme Colors, or pick its own colours.
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                  {PAGE_LOADER_STYLES.map((opt) => {
-                    const selected = pl.style === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setPl({ style: opt.id })}
-                        className={`text-left p-3 rounded-xl border-2 transition-all cursor-pointer flex flex-col gap-3 ${
-                          selected
-                            ? "border-blue-600 bg-blue-50/60 shadow-sm"
-                            : "border-slate-200 bg-white hover:border-slate-300"
-                        }`}
-                      >
-                        {renderPreview(opt.id, "h-40")}
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-slate-900">{opt.name}</span>
-                            {selected && (
-                              <span className="inline-flex items-center gap-1 rounded bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                                <CheckCircle2 className="size-3" /> Selected
-                              </span>
-                            )}
-                          </div>
-                          <p className="mt-1 text-[11px] leading-snug text-slate-500">
-                            {opt.description}
-                          </p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+                  {/* Live preview */}
+                  <div
+                    className="relative h-72 overflow-hidden rounded-xl border border-slate-200"
+                    style={preview.style}
+                  >
+                    <div className="absolute left-0 top-0 h-[200%] w-[200%] origin-top-left scale-50">
+                      <CustomDomainLoader preview />
+                    </div>
+                  </div>
 
-                {pl.style !== "none" && (
-                  <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-                    <div className="text-xs font-bold text-slate-800">Loader text</div>
-                    <p className="text-[11px] text-slate-500 -mt-2">
-                      Leave a field empty to use the default wording.
-                      {pl.style === "minimal" && " The Minimal Spinner shows only the loading message."}
-                      {pl.style === "logo" && " Logo Pulse shows the loading message and tagline."}
-                      {pl.style === "logo" && !formData.branding?.logoUrl?.trim() &&
-                        " No logo uploaded yet (Logo & Brand) — the house icon is shown instead."}
-                    </p>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div className="space-y-4">
+                    <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+                      <div className="text-xs font-bold text-slate-800">Loader theme</div>
+                      <label className="flex items-start gap-2.5 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="loader-theme"
+                          checked={useTheme}
+                          onChange={() => setPl({ useThemeColors: true })}
+                          className="mt-0.5 size-4 accent-blue-600 cursor-pointer"
+                        />
+                        <span>
+                          <span className="block text-xs font-semibold text-slate-800">
+                            Use my website Theme Colors
+                          </span>
+                          <span className="block text-[11px] text-slate-500">
+                            Follows the Theme Colors tab automatically.
+                          </span>
+                        </span>
+                      </label>
+                      <label className="flex items-start gap-2.5 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="loader-theme"
+                          checked={!useTheme}
+                          onChange={() =>
+                            setPl({
+                              useThemeColors: false,
+                              primaryColor: pl.primaryColor || effective.primaryColor,
+                              accentColor: pl.accentColor || effective.accentColor,
+                              backgroundColor: pl.backgroundColor || effective.backgroundColor,
+                            })
+                          }
+                          className="mt-0.5 size-4 accent-blue-600 cursor-pointer"
+                        />
+                        <span className="block text-xs font-semibold text-slate-800">
+                          Custom loader colours
+                        </span>
+                      </label>
+
+                      <div className={`grid grid-cols-1 gap-3 pt-1 ${useTheme ? "opacity-50 pointer-events-none" : ""}`}>
+                        {colorFields.map(({ key, label, value }) => (
+                          <div key={key}>
+                            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                              {label}
+                            </label>
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="color"
+                                value={toColorInput(value)}
+                                disabled={useTheme}
+                                onChange={(e) => setPl({ [key]: e.target.value })}
+                                className="size-9 rounded border border-slate-300 p-0.5 cursor-pointer"
+                              />
+                              <input
+                                type="text"
+                                value={useTheme ? value : pl[key] || ""}
+                                disabled={useTheme}
+                                onChange={(e) => setPl({ [key]: e.target.value })}
+                                className="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg font-mono"
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+                      <div className="text-xs font-bold text-slate-800">Loader text</div>
+                      <p className="text-[11px] text-slate-500 -mt-2">
+                        Nothing is pre-written: a text appears only after you fill it in; empty
+                        texts are hidden. The name shown is your domain (or company name).
+                      </p>
                       {([
                         { key: "eyebrow", label: "Small label above the name" },
                         { key: "message", label: "Loading message" },
@@ -3253,8 +3222,8 @@ export function WebmasterModal({
                           <input
                             type="text"
                             maxLength={PAGE_LOADER_TEXT_MAX}
-                            value={formData.pageLoader?.[key] ?? DEFAULT_PAGE_LOADER[key]}
-                            placeholder={DEFAULT_PAGE_LOADER[key]}
+                            value={formData.pageLoader?.[key] ?? ""}
+                            placeholder="Empty — hidden"
                             onChange={(e) => setPl({ [key]: e.target.value })}
                             className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-blue-400"
                           />
@@ -3262,7 +3231,7 @@ export function WebmasterModal({
                       ))}
                     </div>
                   </div>
-                )}
+                </div>
               </div>
             );
           })()}

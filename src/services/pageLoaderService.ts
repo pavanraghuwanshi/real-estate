@@ -6,51 +6,56 @@ type LoaderHtmlProps = ReturnType<typeof getPageLoaderHtmlProps>;
 const CACHE_TTL_MS = 60_000;
 const cache = new Map<string, { value: LoaderHtmlProps | null; expiresAt: number }>();
 
-/**
- * Page-loader attributes for the agency that owns a custom-domain host, or
- * null on platform hosts / unknown domains. Cached in memory for 60 seconds
- * and never throws, because the root layout calls it on every hard load.
- */
-export async function getPageLoaderPropsForHost(
-  rawHost: string,
-): Promise<LoaderHtmlProps | null> {
-  const hostname = normalizeHostname(rawHost);
-  if (!hostname || isPlatformHost(hostname)) return null;
+/** Public website paths on the platform host (custom domains are public everywhere). */
+export function isPublicSitePath(pathname: string): boolean {
+  return /^\/(portal-|forms(\/|$))/.test(pathname);
+}
 
-  const hit = cache.get(hostname);
+/**
+ * Page-loader CSS variables for the agency whose website is being opened:
+ * by custom domain, or by the `?agency=` / `?adminId=` query on the platform
+ * host. Null when no agency matches. Cached in memory for 60 seconds and
+ * never throws, because the root layout calls it on every hard load.
+ */
+export async function getPageLoaderPropsForRequest({
+  host,
+  agency,
+  adminId,
+}: {
+  host: string;
+  agency?: string | null;
+  adminId?: string | null;
+}): Promise<LoaderHtmlProps | null> {
+  const hostname = normalizeHostname(host);
+  const onCustomDomain = Boolean(hostname) && !isPlatformHost(hostname);
+  const lookup = onCustomDomain ? hostname : (agency || adminId || "").trim();
+  if (!lookup) return null;
+
+  const cacheKey = `${onCustomDomain ? "host" : "agency"}:${lookup.toLowerCase()}`;
+  const hit = cache.get(cacheKey);
   if (hit && Date.now() < hit.expiresAt) return hit.value;
 
   let value: LoaderHtmlProps | null = null;
   try {
-    const { resolveTenantByHostname } = await import("@/services/domainService");
-    let settings: any = (await resolveTenantByHostname(hostname))?.settings;
-
-    if (!settings) {
-      // Legacy custom domains stored directly on the agency user
-      const { connectToDatabase } = await import("@/lib/mongodb/db");
-      const { User } = await import("@/models/User");
-      const { getWebsiteSettingsByAdminId } = await import("@/services/websiteSettingService");
-      await connectToDatabase();
-      const bare = hostname.replace(/^www\./, "");
-      const user = await User.findOne({
-        customDomain: { $in: [hostname, bare, `www.${bare}`] },
-        status: "active",
-      })
-        .select("_id")
-        .lean();
-      if (user) settings = await getWebsiteSettingsByAdminId(user._id.toString());
+    const { resolveAdminByHostOrSlug } = await import("@/services/publicPortalService");
+    const tenant = await resolveAdminByHostOrSlug(lookup);
+    if (tenant?.settings) {
+      // On a custom domain the loader shows the domain name (set by the layout's
+      // host script); elsewhere it shows the agency name.
+      value = getPageLoaderHtmlProps(
+        tenant.settings,
+        onCustomDomain ? undefined : tenant.agencyName,
+      );
     }
-
-    value = settings ? getPageLoaderHtmlProps(settings) : null;
   } catch (error) {
-    console.error("[pageLoader] could not resolve loader for host", hostname, error);
+    console.error("[pageLoader] could not resolve loader for", cacheKey, error);
   }
 
-  cache.set(hostname, { value, expiresAt: Date.now() + CACHE_TTL_MS });
+  cache.set(cacheKey, { value, expiresAt: Date.now() + CACHE_TTL_MS });
   return value;
 }
 
-/** Drops cached loader settings (all hosts) after an agency saves changes. */
+/** Drops cached loader settings (all agencies) after an agency saves changes. */
 export function invalidatePageLoaderCache(): void {
   cache.clear();
 }

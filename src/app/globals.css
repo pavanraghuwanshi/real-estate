@@ -168,10 +168,12 @@ input[type="number"] {
 .host-loader-custom {
   display: none;
 }
-html[data-custom-domain] .host-loader-custom {
+html[data-custom-domain] .host-loader-custom,
+html[data-public-site] .host-loader-custom {
   display: block;
 }
-html[data-custom-domain] .host-loader-platform {
+html[data-custom-domain] .host-loader-platform,
+html[data-public-site] .host-loader-platform {
   display: none;
 }
 .cd-brand::before {
@@ -260,45 +262,23 @@ html[data-custom-domain] .host-loader-platform {
 
 /* ------------------------------------------------------------------ */
 /* Branded page loader (CustomDomainLoader)                            */
-/* Variant, texts, logo and colours are set on <html> by the root      */
-/* layout from Website Management → Page Loader (see lib/pageLoader).  */
+/* Texts, colours and name are set on <html> by the root layout from   */
+/* Website Management → Page Loader (see lib/pageLoader).              */
 /* ------------------------------------------------------------------ */
-.cdl-variant {
-  display: none;
-}
-html:not([data-loader]) .cdl-variant[data-variant="signature"],
-html[data-loader="signature"] .cdl-variant[data-variant="signature"],
-html[data-loader="minimal"] .cdl-variant[data-variant="minimal"],
-html[data-loader="logo"] .cdl-variant[data-variant="logo"],
-html[data-loader="midnight"] .cdl-variant[data-variant="midnight"] {
-  display: flex;
-}
-html[data-loader="none"] .host-loader-custom {
-  display: none !important;
-}
-
 .cdl-root {
   --cdl-c-primary: var(--cdl-primary, var(--ink-green));
-  --cdl-c-deep: var(--cdl-deep, var(--deep-green));
   --cdl-c-accent: var(--cdl-accent, var(--brass));
   --cdl-c-paper: var(--cdl-paper, #f7f5f0);
+  --cdl-c-deep: var(--cdl-deep, var(--deep-green));
   background: var(--cdl-c-paper);
   animation: cdl-fade-in 0.25s ease-out both;
 }
-.cdl-minimal,
-.cdl-logo {
-  background: #ffffff;
-}
-.cdl-midnight {
-  background:
-    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--cdl-c-accent) 22%, transparent), transparent 60%),
-    linear-gradient(160deg, var(--cdl-c-deep), var(--cdl-c-primary));
-}
 
-.cdl-t-eyebrow::before { content: var(--cdl-eyebrow, "Verified property exchange"); }
-.cdl-t-message::before { content: var(--cdl-message, "Finding your dream home"); }
-.cdl-t-tagline::before { content: var(--cdl-tagline, "Your trusted real estate partner"); }
+.cdl-t-eyebrow::before { content: var(--cdl-eyebrow, ""); }
+.cdl-t-message::before { content: var(--cdl-message, ""); }
+.cdl-t-tagline::before { content: var(--cdl-tagline, ""); }
 .cdl-accent-text { color: var(--cdl-c-accent); }
+.cdl-stroke-accent { stroke: var(--cdl-c-accent); }
 .cdl-primary-text { color: var(--cdl-c-primary); }
 
 .cdl-glow {
@@ -357,41 +337,6 @@ html[data-loader="none"] .host-loader-custom {
 .cdl-dots span:nth-child(2) { animation-delay: 0.2s; }
 .cdl-dots span:nth-child(3) { animation-delay: 0.4s; }
 
-/* Minimal */
-.cdl-spinner {
-  border: 3px solid color-mix(in srgb, var(--cdl-c-primary) 14%, transparent);
-  border-top-color: var(--cdl-c-accent);
-  animation: cdl-spin 0.8s linear infinite;
-}
-
-/* Logo pulse: shows the uploaded logo, or the house mark when there is none */
-.cdl-logo-card {
-  box-shadow: 0 30px 60px -24px color-mix(in srgb, var(--cdl-c-primary) 45%, transparent);
-  border: 1px solid color-mix(in srgb, var(--cdl-c-primary) 10%, transparent);
-  animation: cdl-float 3s ease-in-out infinite;
-}
-.cdl-logo-img {
-  display: none;
-  background: var(--cdl-logo, none) center / contain no-repeat;
-}
-[data-loader-logo] .cdl-logo-img { display: block; }
-[data-loader-logo] .cdl-logo-fallback { display: none; }
-
-/* Midnight: bouncing equaliser bars */
-.cdl-eq span {
-  display: block;
-  width: 6px;
-  height: 100%;
-  border-radius: 9999px;
-  background: var(--cdl-c-accent);
-  transform-origin: bottom;
-  animation: cdl-eq 1s ease-in-out infinite;
-}
-.cdl-eq span:nth-child(2) { animation-delay: 0.12s; background: #ffffff; }
-.cdl-eq span:nth-child(3) { animation-delay: 0.24s; }
-.cdl-eq span:nth-child(4) { animation-delay: 0.36s; background: #ffffff; }
-.cdl-eq span:nth-child(5) { animation-delay: 0.48s; }
-
 @keyframes cdl-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes cdl-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes cdl-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
@@ -405,17 +350,12 @@ html[data-loader="none"] .host-loader-custom {
 @keyframes cdl-bar { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
 @keyframes cdl-dot { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
 @keyframes cdl-drift { from { transform: translate(0, 0); } to { transform: translate(-40px, 30px); } }
-@keyframes cdl-eq { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .cdl-root, .cdl-content, .cdl-tile, .cdl-ring, .cdl-pulse, .cdl-bar, .cdl-dots span, .cdl-glow,
-  .cdl-spinner, .cdl-logo-card, .cdl-eq span {
+  .cdl-root, .cdl-content, .cdl-tile, .cdl-ring, .cdl-pulse, .cdl-bar, .cdl-dots span, .cdl-glow {
     animation: none !important;
   }
   .cdl-draw { animation: none; stroke-dashoffset: 0; }
 }
 
-/* Full-page loader only on the first visit of a page (see FirstVisitLoader) */
-html[data-page-visited] .first-visit-loader {
-  display: none !important;
-}
+

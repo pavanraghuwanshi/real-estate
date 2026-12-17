@@ -38,15 +38,12 @@ export const DEFAULT_LEAD_POPUP: LeadPopupSettings = {
   enabled: true,
   position: "right",
   delaySeconds: 10,
-  badgeText: "It's the right time",
-  headline: "Your dream home is",
-  highlightText: "one visit away.",
-  subtitle: "Good properties don't wait. Here's one we think you'll love.",
-  benefits: [
-    { label: "Free site visit", icon: "calendar" },
-    { label: "Best price guidance", icon: "badge" },
-    { label: "Quick call back", icon: "phone" },
-  ],
+  // No built-in wording: texts and benefits appear only when the agency writes them.
+  badgeText: "",
+  headline: "",
+  highlightText: "",
+  subtitle: "",
+  benefits: [],
 };
 
 const text = (value: unknown, fallback: string, max: number) => {

@@ -38,6 +38,14 @@ export function DefaultHomeTemplate({
     useState<SanitizedPublicProperty | null>(null);
 
   const featuredItem = initialProperties[0];
+  const sortOptions = [
+    { value: "price_asc", label: t("def_sort_price_asc") },
+    { value: "price_desc", label: t("def_sort_price_desc") },
+    { value: "newest", label: t("def_sort_newest") },
+  ].filter((o) => o.label);
+  const featuredBadge = featuredItem?.transactionType
+    ? [t("def_for_prefix"), featuredItem.transactionType].filter(Boolean).join(" ")
+    : t("def_featured_badge");
   const floorPlanSample = featuredItem
     ? (featuredItem.media?.floorPlans && featuredItem.media.floorPlans.length > 0
         ? featuredItem.media.floorPlans.map((url, idx) => ({
@@ -102,9 +110,11 @@ export function DefaultHomeTemplate({
       {featuredItem && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 my-10">
           <div className="mb-6">
-            <span className="text-xs font-bold uppercase tracking-[0.14em] text-brass block">
-              {t("def_featured_eyebrow")}
-            </span>
+            {t("def_featured_eyebrow") && (
+              <span className="text-xs font-bold uppercase tracking-[0.14em] text-brass block">
+                {t("def_featured_eyebrow")}
+              </span>
+            )}
             <h2 className="font-serif text-2xl sm:text-[32px] font-bold text-ink-green mt-1">
               {featuredItem.title}
             </h2>
@@ -125,16 +135,18 @@ export function DefaultHomeTemplate({
                       className="size-12 mx-auto text-brass"
                       strokeWidth={1.5}
                     />
-                    <span className="text-xs font-bold uppercase tracking-wider block mt-2">
-                      {t("def_image_placeholder")}
-                    </span>
+                    {t("def_image_placeholder") && (
+                      <span className="text-xs font-bold uppercase tracking-wider block mt-2">
+                        {t("def_image_placeholder")}
+                      </span>
+                    )}
                   </div>
                 )}
-                <div className="absolute top-2 left-2 bg-ink-green text-paper text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 border border-brass">
-                  {featuredItem.transactionType
-                    ? `${t("def_for_prefix")} ${featuredItem.transactionType}`
-                    : t("def_featured_badge")}
-                </div>
+                {featuredBadge && (
+                  <div className="absolute top-2 left-2 bg-ink-green text-paper text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 border border-brass">
+                    {featuredBadge}
+                  </div>
+                )}
               </div>
 
               <div className="md:w-1/2 flex flex-col justify-between">
@@ -152,9 +164,11 @@ export function DefaultHomeTemplate({
                   </p>
 
                   <div className="mt-4 pt-3 border-t border-line">
-                    <span className="text-[10px] uppercase tracking-wider font-bold text-muted-ink block">
-                      {t("def_price_label")}
-                    </span>
+                    {t("def_price_label") && (
+                      <span className="text-[10px] uppercase tracking-wider font-bold text-muted-ink block">
+                        {t("def_price_label")}
+                      </span>
+                    )}
                     <div className="font-serif text-2xl font-bold text-brass mt-0.5">
                       {formatPropertyListingPrice({
                         transactionType: featuredItem.transactionType,
@@ -163,30 +177,34 @@ export function DefaultHomeTemplate({
                       })}
                     </div>
                     <div className="text-xs text-muted-ink mt-1">
-                      {t("def_id_label")} {featuredItem.propertyId} &bull;{" "}
+                      {[t("def_id_label"), featuredItem.propertyId].filter(Boolean).join(" ")} &bull;{" "}
                       {!shouldHideResidentialSpecsSection(
                         featuredItem.propertyType,
                       ) && featuredItem.residentialSpecs?.bedrooms
-                        ? `${featuredItem.residentialSpecs.bedrooms} ${t("def_bhk_suffix")}`
+                        ? [featuredItem.residentialSpecs.bedrooms, t("def_bhk_suffix")].filter(Boolean).join(" ")
                         : featuredItem.propertyType?.replace(/_/g, " ")}
                     </div>
                   </div>
                 </div>
 
                 <div className="pt-4 flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setInquiryProperty(featuredItem)}
-                    className="py-2 px-4 bg-brass hover:bg-brass-hover text-paper text-xs font-bold uppercase tracking-wider border border-brass shadow-hard-green-sm transition-colors cursor-pointer"
-                  >
-                    {t("def_enquire_button")}
-                  </button>
-                  <Link
-                    href={`/portal-properties/${featuredItem.slug || featuredItem.id}${agencyQuerySuffix}`}
-                    className="py-2 px-4 bg-card-white text-ink-green text-xs font-bold uppercase tracking-wider border border-ink-green hover:bg-paper transition-colors"
-                  >
-                    {t("def_view_details")}
-                  </Link>
+                  {t("def_enquire_button") && (
+                    <button
+                      type="button"
+                      onClick={() => setInquiryProperty(featuredItem)}
+                      className="py-2 px-4 bg-brass hover:bg-brass-hover text-paper text-xs font-bold uppercase tracking-wider border border-brass shadow-hard-green-sm transition-colors cursor-pointer"
+                    >
+                      {t("def_enquire_button")}
+                    </button>
+                  )}
+                  {t("def_view_details") && (
+                    <Link
+                      href={`/portal-properties/${featuredItem.slug || featuredItem.id}${agencyQuerySuffix}`}
+                      className="py-2 px-4 bg-card-white text-ink-green text-xs font-bold uppercase tracking-wider border border-ink-green hover:bg-paper transition-colors"
+                    >
+                      {t("def_view_details")}
+                    </Link>
+                  )}
                 </div>
               </div>
             </div>
@@ -199,8 +217,12 @@ export function DefaultHomeTemplate({
                 >
                   <div>
                     <span className="text-[9px] uppercase font-bold tracking-widest text-brass block">
-                      {sideItem.propertyCategory} &bull; {t("def_for_prefix")}{" "}
-                      {sideItem.transactionType}
+                      {[
+                        sideItem.propertyCategory,
+                        [t("def_for_prefix"), sideItem.transactionType].filter(Boolean).join(" "),
+                      ]
+                        .filter(Boolean)
+                        .join(" • ")}
                     </span>
                     <h4 className="font-serif text-base font-bold text-ink-green mt-1 line-clamp-1">
                       {sideItem.title}
@@ -220,23 +242,24 @@ export function DefaultHomeTemplate({
                     href={`/portal-properties/${sideItem.slug || sideItem.id}${agencyQuerySuffix}`}
                     className="mt-3 text-xs font-bold uppercase tracking-wider text-ink-green hover:text-brass flex items-center gap-1"
                   >
-                    <span>{t("def_side_link")}</span>
+                    {t("def_side_link") && <span>{t("def_side_link")}</span>}
                     <ChevronRight className="size-3" />
                   </Link>
                 </div>
               ))}
-              {initialProperties.length <= 1 && (
+              {initialProperties.length <= 1 &&
+                (t("def_portfolio_title") || t("def_portfolio_text")) && (
                 <div className="bg-card-white border border-line p-5 text-center text-muted-ink flex flex-col items-center justify-center h-full">
                   <Building
                     className="size-8 text-brass mb-2"
                     strokeWidth={1.5}
                   />
-                  <p className="text-xs font-semibold">
-                    {t("def_portfolio_title")}
-                  </p>
-                  <p className="text-[11px] mt-1 text-muted-ink">
-                    {t("def_portfolio_text")}
-                  </p>
+                  {t("def_portfolio_title") && (
+                    <p className="text-xs font-semibold">{t("def_portfolio_title")}</p>
+                  )}
+                  {t("def_portfolio_text") && (
+                    <p className="text-[11px] mt-1 text-muted-ink">{t("def_portfolio_text")}</p>
+                  )}
                 </div>
               )}
             </div>
@@ -251,32 +274,46 @@ export function DefaultHomeTemplate({
 
       {/* 02 — Curated Property Register */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 my-10">
+        {(t("def_register_eyebrow") || t("def_register_title") || sortOptions.length > 0) && (
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 pb-2 border-b border-line">
           <div>
-            <span className="text-xs font-bold uppercase tracking-[0.14em] text-brass block">
-              {t("def_register_eyebrow")}
-            </span>
-            <h2 className="font-serif text-2xl sm:text-[32px] font-bold text-ink-green mt-1">
-              {t("def_register_title")}
-            </h2>
+            {t("def_register_eyebrow") && (
+              <span className="text-xs font-bold uppercase tracking-[0.14em] text-brass block">
+                {t("def_register_eyebrow")}
+              </span>
+            )}
+            {t("def_register_title") && (
+              <h2 className="font-serif text-2xl sm:text-[32px] font-bold text-ink-green mt-1">
+                {t("def_register_title")}
+              </h2>
+            )}
           </div>
 
-          <div className="flex items-center gap-2">
-            <label className="text-xs font-bold uppercase tracking-wider text-muted-ink">
-              {t("def_sort_label")}
-            </label>
-            <select
-              value={sortOrder}
-              onChange={(e) => setSortOrder(e.target.value)}
-              className="bg-card-white px-3 py-1.5 text-xs font-semibold text-ink border border-line focus:border-ink-green focus:outline-none"
-            >
-              <option value="featured">{t("def_sort_featured")}</option>
-              <option value="price_asc">{t("def_sort_price_asc")}</option>
-              <option value="price_desc">{t("def_sort_price_desc")}</option>
-              <option value="newest">{t("def_sort_newest")}</option>
-            </select>
-          </div>
+          {sortOptions.length > 0 && (
+            <div className="flex items-center gap-2">
+              {t("def_sort_label") && (
+                <label className="text-xs font-bold uppercase tracking-wider text-muted-ink">
+                  {t("def_sort_label")}
+                </label>
+              )}
+              <select
+                value={sortOrder}
+                onChange={(e) => setSortOrder(e.target.value)}
+                aria-label={t("def_sort_label") || undefined}
+                className="bg-card-white px-3 py-1.5 text-xs font-semibold text-ink border border-line focus:border-ink-green focus:outline-none"
+              >
+                {/* "featured" is the default order; its option stays even when unnamed */}
+                <option value="featured">{t("def_sort_featured")}</option>
+                {sortOptions.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
+        )}
 
         {sortedProperties.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -295,9 +332,11 @@ export function DefaultHomeTemplate({
               className="size-12 mx-auto text-brass mb-3"
               strokeWidth={1.5}
             />
-            <h3 className="font-serif text-lg font-bold text-ink-green">
-              {t("def_register_empty")}
-            </h3>
+            {t("def_register_empty") && (
+              <h3 className="font-serif text-lg font-bold text-ink-green">
+                {t("def_register_empty")}
+              </h3>
+            )}
           </div>
         )}
       </section>
@@ -330,17 +369,25 @@ export function DefaultHomeTemplate({
             </div>
 
             <div className="lg:col-span-5 space-y-6 pt-2">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-[0.14em] text-brass block">
-                  {t("def_floor_eyebrow")}
-                </span>
-                <h2 className="font-serif text-2xl sm:text-[32px] font-bold text-ink-green mt-1">
-                  {t("def_floor_title")}
-                </h2>
-                <p className="text-xs sm:text-sm text-body-muted mt-3 leading-relaxed">
-                  {t("def_floor_text")}
-                </p>
-              </div>
+              {(t("def_floor_eyebrow") || t("def_floor_title") || t("def_floor_text")) && (
+                <div>
+                  {t("def_floor_eyebrow") && (
+                    <span className="text-xs font-bold uppercase tracking-[0.14em] text-brass block">
+                      {t("def_floor_eyebrow")}
+                    </span>
+                  )}
+                  {t("def_floor_title") && (
+                    <h2 className="font-serif text-2xl sm:text-[32px] font-bold text-ink-green mt-1">
+                      {t("def_floor_title")}
+                    </h2>
+                  )}
+                  {t("def_floor_text") && (
+                    <p className="text-xs sm:text-sm text-body-muted mt-3 leading-relaxed">
+                      {t("def_floor_text")}
+                    </p>
+                  )}
+                </div>
+              )}
 
               <div className="space-y-4">
                 {[
@@ -359,7 +406,9 @@ export function DefaultHomeTemplate({
                     title: t("def_step3_title"),
                     desc: t("def_step3_desc"),
                   },
-                ].map((s) => (
+                ]
+                  .filter((s) => s.title || s.desc)
+                  .map((s) => (
                   <div
                     key={s.step}
                     className="flex items-start gap-4 p-3 bg-card-white border border-line"
@@ -368,10 +417,12 @@ export function DefaultHomeTemplate({
                       {s.step}
                     </div>
                     <div>
-                      <h4 className="font-serif text-sm font-bold text-ink-green">
-                        {s.title}
-                      </h4>
-                      <p className="text-xs text-muted-ink mt-0.5">{s.desc}</p>
+                      {s.title && (
+                        <h4 className="font-serif text-sm font-bold text-ink-green">
+                          {s.title}
+                        </h4>
+                      )}
+                      {s.desc && <p className="text-xs text-muted-ink mt-0.5">{s.desc}</p>}
                     </div>
                   </div>
                 ))}

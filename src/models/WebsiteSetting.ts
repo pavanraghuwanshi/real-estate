@@ -64,7 +64,8 @@ export interface IWebsiteSettingDocument extends Document {
     coverPositionY?: number;
     coverZoom?: number;
     showHeroText?: boolean;
-    trustBadges?: Array<{ label: string }>;
+    /** A badge is shown on the website only when `show` is true. */
+    trustBadges?: Array<{ label: string; show?: boolean }>;
   };
   contact: {
     address?: string;
@@ -142,9 +143,12 @@ export interface IWebsiteSettingDocument extends Document {
   };
   /** Per-line wording overrides for the home templates (see lib/templateContent). */
   templateContent?: Record<string, string>;
-  /** Full-screen loader on custom domains (see lib/pageLoader). */
+  /** Full-screen loader on the public website (see lib/pageLoader). */
   pageLoader?: {
-    style?: "signature" | "minimal" | "logo" | "midnight" | "none";
+    useThemeColors?: boolean;
+    primaryColor?: string;
+    accentColor?: string;
+    backgroundColor?: string;
     eyebrow?: string;
     message?: string;
     tagline?: string;
@@ -194,6 +198,7 @@ const WebsiteSettingSchema = new Schema<IWebsiteSettingDocument>(
       trustBadges: [
         {
           label: { type: String, trim: true },
+          show: { type: Boolean, default: false },
         },
       ],
     },
@@ -308,11 +313,10 @@ const WebsiteSettingSchema = new Schema<IWebsiteSettingDocument>(
     },
     templateContent: { type: Schema.Types.Mixed, default: {} },
     pageLoader: {
-      style: {
-        type: String,
-        enum: ["signature", "minimal", "logo", "midnight", "none"],
-        default: "signature",
-      },
+      useThemeColors: { type: Boolean, default: true },
+      primaryColor: { type: String, trim: true },
+      accentColor: { type: String, trim: true },
+      backgroundColor: { type: String, trim: true },
       eyebrow: { type: String, trim: true },
       message: { type: String, trim: true },
       tagline: { type: String, trim: true },

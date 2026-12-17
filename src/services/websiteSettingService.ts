@@ -163,6 +163,12 @@ export async function upsertWebsiteSettings(
     showHeroText: existingHero.showHeroText !== false,
     trustBadges: Array.isArray(existingHero.trustBadges)
       ? existingHero.trustBadges
+          .map((b: any) => ({
+            label: String(b?.label ?? "").trim().slice(0, 40),
+            show: b?.show === true,
+          }))
+          .filter((b) => b.label)
+          .slice(0, 3)
       : [],
   };
 

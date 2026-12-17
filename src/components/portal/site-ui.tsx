@@ -438,7 +438,7 @@ export function PageHero({
   aspectClass,
 }: {
   eyebrow?: string;
-  title: React.ReactNode;
+  title?: React.ReactNode;
   subtitle?: React.ReactNode;
   imageUrl?: string;
   crumbs?: Crumb[];
@@ -531,13 +531,15 @@ export function PageHero({
               </nav>
             )}
             {hideText ? (
-              <h1 className="sr-only">{title}</h1>
+              title ? <h1 className="sr-only">{title}</h1> : null
             ) : (
               <>
                 {eyebrow && <Eyebrow light>{eyebrow}</Eyebrow>}
-                <h1 className="mt-4 font-sans text-3xl sm:text-5xl lg:text-6xl font-semibold leading-[1.05] tracking-tight">
-                  {title}
-                </h1>
+                {title && (
+                  <h1 className="mt-4 font-sans text-3xl sm:text-5xl lg:text-6xl font-semibold leading-[1.05] tracking-tight">
+                    {title}
+                  </h1>
+                )}
                 {subtitle && (
                   <div className="mt-4 max-w-xl text-sm sm:text-base text-white/80">{subtitle}</div>
                 )}

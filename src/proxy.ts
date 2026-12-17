@@ -167,6 +167,8 @@ export async function proxy(request: NextRequest) {
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-pathname", pathname);
+  // read by the root layout to theme the public-website page loader per agency
+  requestHeaders.set("x-search", request.nextUrl.search);
 
   return NextResponse.next({
     request: {
