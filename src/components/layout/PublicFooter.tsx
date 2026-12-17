@@ -19,6 +19,7 @@ import {
 } from "react-icons/fa6";
 import { appendTenantQuery, resolvePortalTenant } from "@/lib/portalUtils";
 import { isPlatformHost } from "@/lib/domains/normalize";
+import { RERA_VERIFICATION_SITE } from "@/lib/regulatory";
 
 interface PublicFooterProps {
   agencyName?: string;
@@ -114,6 +115,7 @@ export function PublicFooter({
   const displayName = settings?.branding?.companyName || agencyName || "Real Estate Agency";
   const aboutText = settings?.footer?.aboutText?.trim() || "";
   const badgeText = settings?.regulatory?.badgeText?.trim() || "";
+  const reraNumber = settings?.regulatory?.registrationNumber?.trim() || "";
   const copyrightText = settings?.footer?.copyrightText?.trim() || "";
 
   const contactAddress = settings?.contact?.address?.trim() || "";
@@ -329,10 +331,33 @@ export function PublicFooter({
             style={{ borderColor: "color-mix(in srgb, currentColor 15%, transparent)" }}
           >
             <span>{copyrightText || `© ${new Date().getFullYear()} ${displayName}. All rights reserved.`}</span>
-            {badgeText && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 font-medium" style={{ color: footerHeadingColor }}>
+            {(badgeText || reraNumber) && (
+              <span
+                className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-full bg-white/10 px-3 py-1.5 font-medium"
+                style={{ color: footerHeadingColor }}
+              >
                 <ShieldCheck className="size-3.5 shrink-0" strokeWidth={1.6} />
-                <span>{badgeText}</span>
+                {badgeText && <span>{badgeText}</span>}
+                {badgeText && reraNumber && <span className="opacity-40">·</span>}
+                {reraNumber && (
+                  <span>
+                    RERA No. <span className="font-mono tracking-wide select-all">{reraNumber}</span>
+                  </span>
+                )}
+                {reraNumber && (
+                  <>
+                    <span className="opacity-40">·</span>
+                    <a
+                      href={RERA_VERIFICATION_SITE.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Verify this registration number on the official RERA website"
+                      className="inline-flex items-center gap-0.5 underline underline-offset-2 hover:opacity-80"
+                    >
+                      {RERA_VERIFICATION_SITE.label} <ArrowUpRight className="size-3" />
+                    </a>
+                  </>
+                )}
               </span>
             )}
           </div>

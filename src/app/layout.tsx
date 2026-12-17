@@ -36,8 +36,9 @@ const PLATFORM_HOSTS = [
   normalizeHostname(process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || ''),
 ].filter(Boolean);
 
-// Runs before first paint: on a tenant custom domain, flags <html> and exposes
-// the domain (e.g. "9pillars" + ".com") as CSS variables for HostAwareLoader.
+// Runs before first paint: on a tenant custom domain, flags <html>. The loader
+// name normally comes from the server (the agency's Company Name); only when it
+// is missing does the script fall back to the domain (e.g. "9pillars" + ".com").
 // Also clears the old "visited pages" list that used to hide the loader on repeat visits.
 const hostScript = `(function(){try{
 localStorage.removeItem('site-visited-pages');
@@ -49,6 +50,7 @@ var d=h.replace(/^www\\./,''),i=d.indexOf('.');
 var b=i>0?d.slice(0,i):d,s=i>0?d.slice(i):'';
 var r=document.documentElement;
 r.setAttribute('data-custom-domain','');
+if(r.style.getPropertyValue('--cd-brand'))return;
 r.style.setProperty('--cd-brand',JSON.stringify(b));
 r.style.setProperty('--cd-suffix',JSON.stringify(s));
 }catch(e){}})();`;

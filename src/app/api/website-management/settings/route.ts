@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { normalizeRegulatory } from "@/lib/regulatory";
 import mongoose from "mongoose";
 import { getAuthenticatedContext } from "@/lib/auth/session";
 import { getAgencyAdminId, hasPermission, isAgencyAdminRole } from "@/policies/permissionPolicy";
@@ -240,6 +241,9 @@ export async function PATCH(request: NextRequest) {
       if (body?.[section] !== undefined) {
         updateFields[section] = body[section];
       }
+    }
+    if (updateFields.regulatory !== undefined) {
+      updateFields.regulatory = normalizeRegulatory(updateFields.regulatory);
     }
     if (body?.seo && typeof body.seo === "object") {
       updateFields.seo = normalizeSeo(body.seo);

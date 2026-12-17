@@ -40,11 +40,12 @@ export async function getPageLoaderPropsForRequest({
     const { resolveAdminByHostOrSlug } = await import("@/services/publicPortalService");
     const tenant = await resolveAdminByHostOrSlug(lookup);
     if (tenant?.settings) {
-      // On a custom domain the loader shows the domain name (set by the layout's
-      // host script); elsewhere it shows the agency name.
+      // The loader shows the same name as the customizer preview: Branding →
+      // Company Name, else the agency name. On a custom domain this replaces
+      // the domain-based name (e.g. "9pillars" + ".co.in") from the host script.
       value = getPageLoaderHtmlProps(
         tenant.settings,
-        onCustomDomain ? undefined : tenant.agencyName,
+        tenant.settings?.branding?.companyName?.trim() || tenant.agencyName,
       );
     }
   } catch (error) {

@@ -968,7 +968,9 @@ export function SignatureHomeTemplate({
       )}
 
       {/* ================================ CTA =============================== */}
-      {(ctaTitle || ctaTitleLight || ctaText || ctaContact || phone || whatsapp) && (
+      {/* Shown once a heading or text is written (Template Text → Contact banner);
+          phone/WhatsApp buttons alone would leave the band looking empty. */}
+      {(ctaTitle || ctaTitleLight || ctaText) && (
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-24">
         <FadeUp>
           <div

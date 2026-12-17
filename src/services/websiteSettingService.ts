@@ -1,4 +1,5 @@
 import { connectToDatabase } from "@/lib/mongodb/db";
+import { normalizeRegulatory } from "@/lib/regulatory";
 import {
   WebsiteSetting,
   IWebsiteSettingDocument,
@@ -263,7 +264,7 @@ export async function upsertWebsiteSettings(
         contact: payload.contact,
         socialLinks: payload.socialLinks,
         theme: payload.theme,
-        regulatory: payload.regulatory,
+        regulatory: normalizeRegulatory(payload.regulatory),
         footer: payload.footer,
         aboutUs: normalizedAboutUs,
         newsItems: normalizedNewsItems,

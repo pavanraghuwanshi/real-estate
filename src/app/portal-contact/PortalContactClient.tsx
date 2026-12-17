@@ -399,14 +399,15 @@ export function PortalContactClient({
                   <MapPin className="size-12" />
                 </div>
               )}
-              {(badgeText || address) && (
+              {(badgeText || registrationNumber || address) && (
                 <div className="absolute inset-x-4 bottom-4 flex items-center justify-between gap-3 rounded-[20px] bg-white/90 backdrop-blur-xl p-3 pl-4 shadow-lg">
                   <div className="min-w-0">
                     <div className="truncate text-sm font-semibold text-slate-900">{displayName}</div>
-                    {badgeText && (
+                    {(badgeText || registrationNumber) && (
                       <div className="truncate text-[11px] text-slate-500">
                         {badgeText}
-                        {registrationNumber ? ` · ${registrationNumber}` : ""}
+                        {badgeText && registrationNumber ? " · " : ""}
+                        {registrationNumber ? `RERA No. ${registrationNumber}` : ""}
                       </div>
                     )}
                   </div>

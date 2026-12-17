@@ -1,5 +1,6 @@
 "use client";
 
+import { RERA_VERIFICATION_SITE } from "@/lib/regulatory";
 import React, { useState, useEffect } from "react";
 import {
   X,
@@ -1909,7 +1910,7 @@ export function WebmasterModal({
             <div className="space-y-4">
               <h3 className="text-sm font-bold text-slate-900">Regulatory &amp; RERA Customization</h3>
               <p className="text-xs text-slate-500">
-                Customize the authority stamp appearing on your header, hero trust strip, and footer.
+                Your RERA badge and registration number appear in the website footer and on the Contact page. The footer also links to the official RERA website ({RERA_VERIFICATION_SITE.label}) so visitors can verify the number.
               </p>
 
               <div>
@@ -1934,6 +1935,24 @@ export function WebmasterModal({
                   onChange={(e) => handleChange("regulatory", "registrationNumber", e.target.value)}
                   className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 font-mono"
                 />
+              </div>
+
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-600">
+                <span className="font-semibold text-slate-800">Footer preview: </span>
+                {formData.regulatory?.badgeText || formData.regulatory?.registrationNumber ? (
+                  <>
+                    {formData.regulatory?.badgeText}
+                    {formData.regulatory?.badgeText && formData.regulatory?.registrationNumber ? " · " : ""}
+                    {formData.regulatory?.registrationNumber && (
+                      <span className="font-mono">RERA No. {formData.regulatory.registrationNumber}</span>
+                    )}
+                    {formData.regulatory?.registrationNumber && (
+                      <span className="text-blue-600"> · {RERA_VERIFICATION_SITE.label} ↗</span>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-slate-400">nothing shown (fill the fields above)</span>
+                )}
               </div>
             </div>
           )}
