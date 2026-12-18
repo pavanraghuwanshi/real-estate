@@ -38,7 +38,8 @@ const PLATFORM_HOSTS = [
 
 // Runs before first paint: on a tenant custom domain, flags <html>. The loader
 // name normally comes from the server (the agency's Company Name); only when it
-// is missing does the script fall back to the domain (e.g. "9pillars" + ".com").
+// is missing does the script fall back to the domain name alone (e.g. "9pillars",
+// without ".com" / ".co.in").
 // Also clears the old "visited pages" list that used to hide the loader on repeat visits.
 const hostScript = `(function(){try{
 localStorage.removeItem('site-visited-pages');
@@ -47,12 +48,11 @@ localStorage.removeItem('site-visited-pages');
 var h=location.hostname.toLowerCase().replace(/\\.+$/,'');
 if(!h||${JSON.stringify(PLATFORM_HOSTS)}.indexOf(h)!==-1)return;
 var d=h.replace(/^www\\./,''),i=d.indexOf('.');
-var b=i>0?d.slice(0,i):d,s=i>0?d.slice(i):'';
+var b=i>0?d.slice(0,i):d;
 var r=document.documentElement;
 r.setAttribute('data-custom-domain','');
 if(r.style.getPropertyValue('--cd-brand'))return;
 r.style.setProperty('--cd-brand',JSON.stringify(b));
-r.style.setProperty('--cd-suffix',JSON.stringify(s));
 }catch(e){}})();`;
 
 export default async function RootLayout({

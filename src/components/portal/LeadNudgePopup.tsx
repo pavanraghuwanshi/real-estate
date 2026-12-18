@@ -73,6 +73,16 @@ const safeSet = (key: string) => {
   }
 };
 
+/** Phone-sized screens (below Tailwind's `sm`): the pop-up never shows there,
+ * since it covers most of the page and interrupts browsing. */
+const isMobileViewport = () => {
+  try {
+    return window.matchMedia("(max-width: 639px)").matches;
+  } catch {
+    return false;
+  }
+};
+
 /** Listing filters the visitor may have applied (same names the listing pages use). */
 const FILTER_KEYS = [
   "propertyType",
@@ -221,7 +231,7 @@ export function LeadNudgePopup({
 
   // Start a fresh timer on every page (and whenever the filters change)
   useEffect(() => {
-    if (!cfg.enabled || safeGet(PAGE_KEY(pathname)) === "1") return;
+    if (!cfg.enabled || isMobileViewport() || safeGet(PAGE_KEY(pathname)) === "1") return;
 
     let cancelled = false;
     let found: SuggestedProperty | null = null;
@@ -240,6 +250,7 @@ export function LeadNudgePopup({
     let attempts = 0;
     const tryShow = () => {
       attempts += 1;
+      if (isMobileViewport()) return; // window shrank to phone size meanwhile
       const active = document.activeElement as HTMLElement | null;
       const typing =
         !!active && ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName);
@@ -285,9 +296,9 @@ export function LeadNudgePopup({
       {visible && !suppressed && suggestion && (
         <div
           key="lead-nudge"
-          className={`fixed z-[59] pointer-events-none inset-x-3 bottom-[92px] sm:bottom-0 sm:top-0 sm:pb-24 sm:inset-x-auto ${
+          className={`fixed z-[59] pointer-events-none inset-x-3 bottom-[92px] hidden sm:flex sm:bottom-0 sm:top-0 sm:pb-24 sm:inset-x-auto ${
             isLeft ? "sm:left-6" : "sm:right-6"
-          } flex items-end sm:items-center`}
+          } items-end sm:items-center`}
           style={{ perspective: 1200 }}
         >
           <motion.div

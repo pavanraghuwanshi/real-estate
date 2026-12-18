@@ -356,7 +356,8 @@ export function PublicHeader({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.98 }}
             transition={{ duration: 0.2 }}
-            className="lg:hidden mx-auto mt-2 max-w-[1400px] rounded-[28px] bg-white/95 backdrop-blur-xl border border-slate-200 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.35)] p-3"
+            // absolute: floats over the page below instead of pushing it down
+            className="lg:hidden absolute inset-x-3 sm:inset-x-5 top-full mx-auto mt-2 max-w-[1400px] max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-[28px] bg-white/95 backdrop-blur-xl border border-slate-200 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.35)] p-3"
           >
             <div className="grid gap-1">
               {mobileLinks
