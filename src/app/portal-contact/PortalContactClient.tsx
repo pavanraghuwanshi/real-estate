@@ -168,6 +168,8 @@ export function PortalContactClient({
     <div className="pb-10">
       <PageHero
         compact
+        // extra bottom room so the info cards (pulled up with -mt-10) don't cover the buttons
+        overlapBottom={infoCards.length > 0}
         crumbs={[{ label: "Home", href: homeHref }, { label: "Contact" }]}
         eyebrow="We're here to help"
         title={
