@@ -79,6 +79,8 @@ export interface IWebsiteSettingDocument extends Document {
     workingHours?: string;
     latitude?: number;
     longitude?: number;
+    /** Branch offices; `address` above is the head office. */
+    branches?: Array<{ name: string; address: string; phone?: string; mapUrl?: string }>;
   };
   socialLinks: {
     facebook?: string;
@@ -214,6 +216,15 @@ const WebsiteSettingSchema = new Schema<IWebsiteSettingDocument>(
       workingHours: { type: String, trim: true, default: "" },
       latitude: { type: Number },
       longitude: { type: Number },
+      branches: [
+        {
+          _id: false,
+          name: { type: String, trim: true, default: "" },
+          address: { type: String, trim: true, default: "" },
+          phone: { type: String, trim: true, default: "" },
+          mapUrl: { type: String, trim: true, default: "" },
+        },
+      ],
     },
     socialLinks: {
       facebook: { type: String, trim: true, default: "" },

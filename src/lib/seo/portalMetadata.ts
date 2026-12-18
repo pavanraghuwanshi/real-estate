@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { isPlatformHost, normalizeHostname } from "@/lib/domains/normalize";
 import { resolveAdminByHostOrSlug } from "@/services/publicPortalService";
+import { getOfficeBranches } from "@/lib/officeBranches";
 import type {
   SanitizedPublicProject,
   SanitizedPublicProperty,
@@ -385,6 +386,19 @@ export function buildRealEstateAgentJsonLd(options: {
     Boolean(addressObj.addressLocality) ||
     Boolean(addressObj.postalCode);
 
+  // Branch offices as schema.org departments of the agency
+  const branchOffices = getOfficeBranches(agencyBranding?.settings).map((b) =>
+    stripUndefined({
+      "@type": "RealEstateAgent",
+      name: [companyName, b.name].filter(Boolean).join(" – ") || undefined,
+      telephone: b.phone || undefined,
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: b.address.replace(/\s*\n\s*/g, ", "),
+      },
+    }),
+  );
+
   return stripUndefined({
     "@context": "https://schema.org",
     "@type": "RealEstateAgent",
@@ -400,6 +414,7 @@ export function buildRealEstateAgentJsonLd(options: {
     telephone: contact?.phone?.trim() || undefined,
     email: contact?.email?.trim() || undefined,
     address: hasAddress ? addressObj : undefined,
+    department: branchOffices.length > 0 ? branchOffices : undefined,
     sameAs: sameAs.length > 0 ? sameAs : undefined,
   });
 }

@@ -10,6 +10,7 @@ import { DEFAULT_LEAD_POPUP, normalizeLeadPopup } from "@/lib/leadPopup";
 import { isProjectTemplateId } from "@/lib/projectTemplates";
 import { normalizeTemplateContent } from "@/lib/templateContent";
 import { DEFAULT_PAGE_LOADER, normalizePageLoader } from "@/lib/pageLoader";
+import { normalizeOfficeBranches } from "@/lib/officeBranches";
 
 export async function getWebsiteSettingsByAdminId(adminId: string) {
   await connectToDatabase();
@@ -63,6 +64,7 @@ export async function getWebsiteSettingsByAdminId(adminId: string) {
       workingHours: "",
       latitude: undefined,
       longitude: undefined,
+      branches: [],
     },
     socialLinks: {
       facebook: "",
@@ -261,7 +263,9 @@ export async function upsertWebsiteSettings(
       $set: {
         branding: payload.branding,
         hero: normalizedHero,
-        contact: payload.contact,
+        contact: payload.contact
+          ? { ...payload.contact, branches: normalizeOfficeBranches(payload.contact.branches) }
+          : payload.contact,
         socialLinks: payload.socialLinks,
         theme: payload.theme,
         regulatory: normalizeRegulatory(payload.regulatory),

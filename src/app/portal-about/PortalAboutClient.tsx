@@ -13,6 +13,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { appendTenantQuery } from "@/lib/portalUtils";
+import { getOfficeBranches, officeBranchMapsLink } from "@/lib/officeBranches";
 import {
   Eyebrow,
   PageHero,
@@ -79,6 +80,7 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
   const contactPhone = settings?.contact?.phone || "";
   const contactAddress = settings?.contact?.address || "";
   const contactCity = settings?.contact?.city || "";
+  const officeBranches = getOfficeBranches(settings);
 
   return (
     <div className="pb-10">
@@ -165,10 +167,32 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
                   <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/15">
                     <MapPin className="size-4" />
                   </span>
-                  <span className="pt-1.5">
+                  <span className="pt-1.5 whitespace-pre-line">
+                    {officeBranches.length > 0 && (
+                      <span className="block text-xs font-semibold text-white/60">Head Office</span>
+                    )}
                     {contactAddress}
                     {contactCity && !contactAddress.includes(contactCity) ? `, ${contactCity}` : ""}
                   </span>
+                </div>
+              )}
+              {officeBranches.length > 0 && (
+                <div className="space-y-3 border-t border-white/15 pt-4">
+                  <div className="text-xs font-semibold uppercase tracking-[0.16em] text-white/60">
+                    Branch offices
+                  </div>
+                  {officeBranches.map((b, idx) => (
+                    <a
+                      key={`${b.name}-${idx}`}
+                      href={officeBranchMapsLink(b)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block text-sm text-white/85 hover:text-white"
+                    >
+                      <span className="block font-semibold">{b.name || "Branch Office"}</span>
+                      <span className="block whitespace-pre-line text-white/70">{b.address}</span>
+                    </a>
+                  ))}
                 </div>
               )}
               {contactPhone && (

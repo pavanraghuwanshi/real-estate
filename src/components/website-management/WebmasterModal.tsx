@@ -56,6 +56,12 @@ import {
   TEMPLATE_TEXT_MAX_CHARS,
   type HomeTemplateId,
 } from "@/lib/templateContent";
+import {
+  MAX_OFFICE_BRANCHES,
+  OFFICE_BRANCH_ADDRESS_MAX,
+  OFFICE_BRANCH_NAME_MAX,
+  type OfficeBranch,
+} from "@/lib/officeBranches";
 
 const LEAD_POPUP_ICON_LABELS: Record<string, string> = {
   calendar: "Calendar",
@@ -229,6 +235,33 @@ export function WebmasterModal({
         [key]: value,
       },
     }));
+  };
+
+  const branches: OfficeBranch[] = Array.isArray(formData.contact?.branches)
+    ? formData.contact.branches
+    : [];
+
+  const setBranches = (next: OfficeBranch[]) => handleChange("contact", "branches", next);
+
+  const addBranch = () => {
+    if (branches.length >= MAX_OFFICE_BRANCHES) return;
+    setBranches([...branches, { name: "", address: "", phone: "", mapUrl: "" }]);
+  };
+
+  const updateBranch = (idx: number, key: keyof OfficeBranch, value: string) => {
+    setBranches(branches.map((b, i) => (i === idx ? { ...b, [key]: value } : b)));
+  };
+
+  const removeBranch = (idx: number) => {
+    setBranches(branches.filter((_, i) => i !== idx));
+  };
+
+  const moveBranch = (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    if (target < 0 || target >= branches.length) return;
+    const next = [...branches];
+    [next[idx], next[target]] = [next[target], next[idx]];
+    setBranches(next);
   };
 
   const handleSeoPageChange = (key: string, value: string) => {
@@ -1622,7 +1655,7 @@ export function WebmasterModal({
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-xs font-semibold text-slate-700">
-                    Office Physical Address
+                    Main Office (Head Office) Address
                   </label>
                   <button
                     type="button"
@@ -1844,6 +1877,141 @@ export function WebmasterModal({
                 />
                 <p className="text-[11px] text-slate-500 mt-1">
                   If Latitude &amp; Longitude are given, the map automatically places a precise red pin at your exact office location.
+                </p>
+              </div>
+
+              {/* Branch offices */}
+              <div className="pt-4 border-t border-slate-200 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                      <Building className="size-4 text-blue-600" />
+                      Branch Offices
+                    </h3>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Add each branch by name. They appear on the Contact page, the About page and in the footer,
+                      after the head office. Rows without an address are not saved.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={addBranch}
+                    disabled={branches.length >= MAX_OFFICE_BRANCHES}
+                    className="inline-flex shrink-0 items-center gap-1 px-3 py-1.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg transition"
+                  >
+                    <Plus className="size-3.5" />
+                    Add Branch
+                  </button>
+                </div>
+
+                {branches.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-center text-xs text-slate-500">
+                    No branch offices yet. Click <span className="font-semibold">Add Branch</span> to add one.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {branches.map((branch, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                            Branch {idx + 1}
+                          </span>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => moveBranch(idx, -1)}
+                              disabled={idx === 0}
+                              className="px-2 py-0.5 text-xs font-bold text-slate-600 border border-slate-200 bg-white rounded disabled:opacity-40"
+                              title="Move up"
+                            >
+                              ↑
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => moveBranch(idx, 1)}
+                              disabled={idx === branches.length - 1}
+                              className="px-2 py-0.5 text-xs font-bold text-slate-600 border border-slate-200 bg-white rounded disabled:opacity-40"
+                              title="Move down"
+                            >
+                              ↓
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeBranch(idx)}
+                              className="p-1 text-rose-600 hover:bg-rose-50 border border-rose-200 bg-white rounded"
+                              title="Remove branch"
+                            >
+                              <Trash2 className="size-3.5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                          <div>
+                            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                              Branch Name *
+                            </label>
+                            <input
+                              type="text"
+                              value={branch.name || ""}
+                              maxLength={OFFICE_BRANCH_NAME_MAX}
+                              onChange={(e) => updateBranch(idx, "name", e.target.value)}
+                              placeholder="e.g. Bhopal Branch"
+                              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                              Branch Phone (optional)
+                            </label>
+                            <input
+                              type="text"
+                              value={branch.phone || ""}
+                              onChange={(e) => updateBranch(idx, "phone", e.target.value)}
+                              placeholder="e.g. +91 98765 43210"
+                              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                            Full Address *
+                          </label>
+                          <textarea
+                            rows={3}
+                            value={branch.address || ""}
+                            maxLength={OFFICE_BRANCH_ADDRESS_MAX}
+                            onChange={(e) => updateBranch(idx, "address", e.target.value)}
+                            placeholder={"e.g. Geet Bungalow, Phase 5,\nAyodhya Bypass Road,\nBhopal, Madhya Pradesh – 462041"}
+                            className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500"
+                          />
+                          <p className="text-[10px] text-slate-400 mt-0.5">
+                            Line breaks are kept on the website.
+                          </p>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                            Google Maps Link (optional)
+                          </label>
+                          <input
+                            type="text"
+                            value={branch.mapUrl || ""}
+                            onChange={(e) => updateBranch(idx, "mapUrl", e.target.value)}
+                            placeholder="https://maps.app.goo.gl/... (leave empty to search the address)"
+                            className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 font-mono text-[11px]"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <p className="text-[10px] text-slate-400">
+                  {branches.length} / {MAX_OFFICE_BRANCHES} branches
                 </p>
               </div>
             </div>

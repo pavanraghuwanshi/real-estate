@@ -14,6 +14,7 @@ import {
 } from "@/services/websiteSettingService";
 import { normalizeTemplateContent } from "@/lib/templateContent";
 import { normalizePageLoader } from "@/lib/pageLoader";
+import { normalizeOfficeBranches } from "@/lib/officeBranches";
 import { invalidateDomainCache } from "@/services/domainService";
 import { invalidatePageLoaderCache } from "@/services/pageLoaderService";
 
@@ -241,6 +242,12 @@ export async function PATCH(request: NextRequest) {
       if (body?.[section] !== undefined) {
         updateFields[section] = body[section];
       }
+    }
+    if (updateFields.contact && typeof updateFields.contact === "object") {
+      updateFields.contact = {
+        ...updateFields.contact,
+        branches: normalizeOfficeBranches(updateFields.contact.branches),
+      };
     }
     if (updateFields.regulatory !== undefined) {
       updateFields.regulatory = normalizeRegulatory(updateFields.regulatory);

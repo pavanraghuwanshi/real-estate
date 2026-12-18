@@ -20,6 +20,7 @@ import {
 import { appendTenantQuery, resolvePortalTenant } from "@/lib/portalUtils";
 import { isPlatformHost } from "@/lib/domains/normalize";
 import { RERA_VERIFICATION_SITE } from "@/lib/regulatory";
+import { getOfficeBranches, officeBranchMapsLink } from "@/lib/officeBranches";
 
 interface PublicFooterProps {
   agencyName?: string;
@@ -119,6 +120,36 @@ export function PublicFooter({
   const copyrightText = settings?.footer?.copyrightText?.trim() || "";
 
   const contactAddress = settings?.contact?.address?.trim() || "";
+  const officeBranches = getOfficeBranches(settings);
+  const contactCity = settings?.contact?.city?.trim() || "";
+  // "Bhopal Branch" -> "Bhopal": the chip already says it is an office
+  const placeName = (name: string) =>
+    name.replace(/\s*[-–]?\s*\b(branch|office)\b\s*$/i, "").trim() || name;
+  const headLat = settings?.contact?.latitude;
+  const headLng = settings?.contact?.longitude;
+  const officeLocations = [
+    ...(contactAddress
+      ? [
+          {
+            label: contactCity || "Head Office",
+            address: contactAddress,
+            phone: settings?.contact?.phone?.trim() || "",
+            mapsHref:
+              headLat && headLng
+                ? `https://www.google.com/maps/search/?api=1&query=${headLat},${headLng}`
+                : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(contactAddress)}`,
+            isHead: true,
+          },
+        ]
+      : []),
+    ...officeBranches.map((b) => ({
+      label: placeName(b.name || "Branch"),
+      address: b.address,
+      phone: b.phone || "",
+      mapsHref: officeBranchMapsLink(b),
+      isHead: false,
+    })),
+  ];
   const contactPhone = settings?.contact?.phone?.trim() || "";
   const contactAlternatePhone = settings?.contact?.alternatePhone?.trim() || "";
   const contactEmail = settings?.contact?.email?.trim() || "";
@@ -165,6 +196,8 @@ export function PublicFooter({
     { href: appendTenantQuery("/portal-testimonials", tenant), label: "Client stories" },
     { href: appendTenantQuery("/portal-contact", tenant), label: "Contact & office visit" },
   ];
+
+  const officesHref = `${appendTenantQuery("/portal-contact", tenant)}#offices`;
 
   const headingClass = "text-xs font-semibold uppercase tracking-[0.16em] mb-4";
   const linkClass = "text-sm opacity-80 hover:opacity-100 hover:translate-x-0.5 inline-block transition-all";
@@ -268,12 +301,13 @@ export function PublicFooter({
             <div className="col-span-2 lg:col-span-1">
               <div className={headingClass} style={{ color: footerHeadingColor }}>Visit or call</div>
               <div className="space-y-3 text-sm">
-                {contactAddress && (
+                {/* With branches, every address (head office included) is in "Our offices" below */}
+                {contactAddress && officeBranches.length === 0 && (
                   <div className="flex items-start gap-3 opacity-85">
                     <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10">
                       <MapPin className="size-4" strokeWidth={1.6} />
                     </span>
-                    <span className="pt-1">{contactAddress}</span>
+                    <span className="pt-1 whitespace-pre-line">{contactAddress}</span>
                   </div>
                 )}
                 {(contactPhone || contactAlternatePhone) && (
@@ -324,6 +358,96 @@ export function PublicFooter({
               </div>
             </div>
           </div>
+
+          {/* Our offices: every location at a glance */}
+          {officeBranches.length > 0 && (
+            <div
+              className="py-8 border-t"
+              style={{ borderColor: "color-mix(in srgb, currentColor 15%, transparent)" }}
+            >
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
+                <div className="flex items-center gap-3">
+                  <span className="grid size-10 place-items-center rounded-full bg-white/10 border border-white/15">
+                    <Building className="size-5" strokeWidth={1.6} />
+                  </span>
+                  <div>
+                    <div className={`${headingClass} !mb-0.5`} style={{ color: footerHeadingColor }}>
+                      Our offices
+                    </div>
+                    <div className="text-lg font-semibold tracking-tight">
+                      {officeLocations.length} locations
+                    </div>
+                  </div>
+                </div>
+                <Link
+                  href={officesHref}
+                  onClick={(e) => {
+                    // Already on the contact page: scroll to the offices, no navigation or reload
+                    const target = document.getElementById("offices");
+                    if (!target) return;
+                    e.preventDefault();
+                    target.scrollIntoView({ behavior: "smooth", block: "start" });
+                    window.history.replaceState(null, "", "#offices");
+                  }}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold opacity-85 hover:opacity-100 hover:underline"
+                >
+                  View all addresses <ArrowUpRight className="size-4" />
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                {officeLocations.map((office, idx) => (
+                  <div
+                    key={`${office.label}-${idx}`}
+                    className="flex flex-col rounded-[20px] border p-5 transition-colors hover:bg-white/5"
+                    style={{
+                      borderColor: office.isHead
+                        ? footerHeadingColor
+                        : "color-mix(in srgb, currentColor 18%, transparent)",
+                    }}
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <MapPin
+                        className="size-4 shrink-0"
+                        strokeWidth={1.8}
+                        style={{ color: footerHeadingColor }}
+                      />
+                      <span className="text-[15px] font-semibold">{office.label}</span>
+                      {office.isHead && (
+                        <span
+                          className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                          style={{ backgroundColor: footerHeadingColor, color: footerBgColor }}
+                        >
+                          Head Office
+                        </span>
+                      )}
+                    </div>
+                    <address className="mt-3 flex-1 not-italic whitespace-pre-line text-[13px] leading-relaxed opacity-75">
+                      {office.address}
+                    </address>
+                    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold">
+                      {office.phone && (
+                        <a
+                          href={`tel:${office.phone.replace(/\s+/g, "")}`}
+                          className="inline-flex items-center gap-1.5 opacity-85 hover:opacity-100 hover:underline"
+                        >
+                          <Phone className="size-3.5" strokeWidth={1.8} /> {office.phone}
+                        </a>
+                      )}
+                      <a
+                        href={office.mapsHref}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 hover:underline"
+                        style={{ color: footerHeadingColor }}
+                      >
+                        Directions <ArrowUpRight className="size-3.5" />
+                      </a>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Bottom bar */}
           <div

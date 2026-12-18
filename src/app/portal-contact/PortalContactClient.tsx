@@ -31,6 +31,7 @@ import {
   sitePrimaryButtonClass,
 } from "@/components/portal/site-ui";
 import { appendTenantQuery } from "@/lib/portalUtils";
+import { getOfficeBranches, officeBranchMapsLink } from "@/lib/officeBranches";
 
 interface PortalContactClientProps {
   agencyBranding?: {
@@ -62,6 +63,7 @@ export function PortalContactClient({
   const longitude = settings?.contact?.longitude;
   const badgeText = settings?.regulatory?.badgeText?.trim() || "";
   const registrationNumber = settings?.regulatory?.registrationNumber;
+  const branches = getOfficeBranches(settings);
 
   // Build pinpoint Google Map URL anchored strictly to the office coordinates or address
   const isEmbedUrlValid =
@@ -158,7 +160,13 @@ export function PortalContactClient({
   const whatsappDigits = whatsapp ? String(whatsapp).replace(/[^0-9]/g, "") : "";
 
   const infoCards = [
-    address && { Icon: MapPin, label: "Office address", value: address, href: mapsLink, external: true },
+    address && {
+      Icon: MapPin,
+      label: branches.length > 0 ? "Head office" : "Office address",
+      value: address,
+      href: mapsLink,
+      external: true,
+    },
     phone && { Icon: Phone, label: "Call us", value: [phone, alternatePhone].filter(Boolean).join(" · "), href: `tel:${phone.replace(/\s+/g, "")}` },
     email && { Icon: Mail, label: "Email", value: email, href: `mailto:${email}` },
     workingHours && { Icon: Clock, label: "Working hours", value: workingHours },
@@ -426,6 +434,86 @@ export function PortalContactClient({
             </div>
           </Reveal>
         </section>
+
+        {/* Head office + branch offices */}
+        {branches.length > 0 && (
+          <section id="offices" className="mt-16 scroll-mt-24">
+            <Reveal>
+              <Eyebrow>Our presence</Eyebrow>
+              <h2 className="mt-3 text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
+                Visit us at any of our offices
+              </h2>
+            </Reveal>
+            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {[
+                ...(address
+                  ? [{ name: "Head Office", address, phone, mapsHref: mapsLink, isHead: true }]
+                  : []),
+                ...branches.map((b) => ({
+                  name: b.name || "Branch Office",
+                  address: b.address,
+                  phone: b.phone || "",
+                  mapsHref: officeBranchMapsLink(b),
+                  isHead: false,
+                })),
+              ].map((office, idx) => (
+                <Reveal key={`${office.name}-${idx}`} delay={Math.min(idx, 5) * 0.05}>
+                  <div
+                    className={`flex h-full flex-col rounded-[24px] border p-6 ${
+                      office.isHead
+                        ? "border-slate-900 bg-slate-900 text-white"
+                        : "border-slate-200/70 bg-white text-slate-900"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`grid size-10 shrink-0 place-items-center rounded-full ${
+                          office.isHead ? "bg-white/15" : "bg-slate-100 text-slate-700"
+                        }`}
+                      >
+                        <MapPin className="size-4" strokeWidth={1.8} />
+                      </span>
+                      <h3 className="text-base font-semibold">{office.name}</h3>
+                    </div>
+                    <address
+                      className={`mt-4 flex-1 not-italic whitespace-pre-line text-sm leading-relaxed ${
+                        office.isHead ? "text-white/80" : "text-slate-600"
+                      }`}
+                    >
+                      {office.address}
+                    </address>
+                    <div className="mt-5 flex flex-wrap items-center gap-2">
+                      {office.phone && (
+                        <a
+                          href={`tel:${office.phone.replace(/\s+/g, "")}`}
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
+                            office.isHead
+                              ? "border-white/30 hover:bg-white/10"
+                              : "border-slate-300 hover:border-slate-900"
+                          }`}
+                        >
+                          <Phone className="size-3.5" /> {office.phone}
+                        </a>
+                      )}
+                      <a
+                        href={office.mapsHref}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                          office.isHead
+                            ? "bg-white text-slate-900 hover:bg-brass hover:text-white"
+                            : "bg-slate-900 text-white hover:bg-ink-green"
+                        }`}
+                      >
+                        Directions <ArrowUpRight className="size-3.5" />
+                      </a>
+                    </div>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );
