@@ -12,6 +12,7 @@ import { DefaultHomeTemplate } from "@/components/portal/DefaultHomeTemplate";
 import { SignatureHomeTemplate } from "@/components/portal/SignatureHomeTemplate";
 import { HeroCoverMedia, PageHero } from "@/components/portal/site-ui";
 import { PropertyFilterBar } from "@/components/portal/PropertyFilterBar";
+import { RegisterPropertyCTA } from "@/components/portal/RegisterPropertyCTA";
 import {
   extractYouTubeVideoId,
   getInstagramEmbedUrl,
@@ -201,10 +202,25 @@ export default function PublicPortalClient({
   );
 
   const heroSettings = agencyBranding?.settings?.hero;
+
+  // "Register your property for free" — shown on every home template when the
+  // agency has switched it on (Website Management → Templates)
+  const guestListingEnabled =
+    agencyBranding?.settings?.enableGuestPropertyListing === true;
+  const registerPropertyCta = (variant: "modern" | "classic") =>
+    guestListingEnabled && (activeAdminId || activeAgencySlug) ? (
+      <RegisterPropertyCTA
+        adminId={activeAdminId}
+        agencySlug={activeAgencySlug}
+        agencyName={agencyBranding?.agencyName}
+        variant={variant}
+      />
+    ) : null;
   const heroCoverUrl = heroSettings?.coverImageUrl?.trim() || "";
 
   if (homeTemplate === "template2") {
     return (
+      <>
       <SignatureHomeTemplate
         properties={initialProperties}
         projects={initialProjects}
@@ -219,6 +235,8 @@ export default function PublicPortalClient({
         newsItems={newsItems}
         enable3d={agencyBranding?.settings?.enable3dEffects !== false}
       />
+      {registerPropertyCta("modern")}
+      </>
     );
   }
 
@@ -261,6 +279,8 @@ export default function PublicPortalClient({
           youtubeChannelUrl={youtubeChannelUrl}
           t={t}
         />
+
+        {registerPropertyCta("modern")}
       </div>
     );
   }
@@ -744,6 +764,8 @@ export default function PublicPortalClient({
         </section>
       )}
         </>
+
+      {registerPropertyCta("classic")}
     </div>
   );
 }

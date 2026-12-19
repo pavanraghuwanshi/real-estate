@@ -3459,6 +3459,88 @@ export function WebmasterModal({
                 </span>
               </label>
 
+              <label className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-white px-4 py-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={formData.enableGuestPropertyListing === true}
+                  onChange={(e) =>
+                    setFormData((prev: any) => ({
+                      ...prev,
+                      enableGuestPropertyListing: e.target.checked,
+                    }))
+                  }
+                  className="mt-0.5 size-4 accent-emerald-600 cursor-pointer"
+                />
+                <span>
+                  <span className="block text-xs font-bold text-emerald-900">
+                    Allow owners to &quot;Register your property for free&quot; on the website
+                  </span>
+                  <span className="block text-[11px] text-emerald-700/80 leading-snug mt-0.5">
+                    Shows a &quot;Register your property free&quot; banner on the home page (all
+                    templates) and a small pop-up on every page. Submitted properties appear in
+                    Properties &amp; Inventory &rarr; Guest Property for you to review. When off,
+                    the option is hidden and no submissions are accepted.
+                  </span>
+                </span>
+              </label>
+
+              {formData.enableGuestPropertyListing === true && (
+                <div className="-mt-2 rounded-xl border border-emerald-100 bg-white px-4 py-3">
+                  <span className="block text-[11px] font-bold text-slate-700 mb-2">
+                    Pop-up position (left side of the screen)
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {(
+                      [
+                        { id: "top", label: "Top left" },
+                        { id: "middle", label: "Middle left" },
+                        { id: "bottom", label: "Bottom left" },
+                      ] as const
+                    ).map((opt) => {
+                      const active =
+                        (formData.guestListingBubblePosition || "bottom") === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() =>
+                            setFormData((prev: any) => ({
+                              ...prev,
+                              guestListingBubblePosition: opt.id,
+                            }))
+                          }
+                          className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                            active
+                              ? "border-emerald-600 bg-emerald-600 text-white"
+                              : "border-slate-200 bg-white text-slate-700 hover:border-emerald-300"
+                          }`}
+                        >
+                          {/* mini screen showing where the pop-up sits */}
+                          <span
+                            className={`relative block h-5 w-7 rounded-[3px] border ${
+                              active ? "border-white/70" : "border-slate-300"
+                            }`}
+                          >
+                            <span
+                              className={`absolute left-0.5 h-1.5 w-3 rounded-[1px] ${
+                                active ? "bg-white" : "bg-emerald-500"
+                              } ${
+                                opt.id === "top"
+                                  ? "top-0.5"
+                                  : opt.id === "middle"
+                                    ? "top-1/2 -translate-y-1/2"
+                                    : "bottom-0.5"
+                              }`}
+                            />
+                          </span>
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {[
                   {

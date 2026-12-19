@@ -35,7 +35,8 @@ import { appendTenantQuery, formatPropertyListingPrice, resolvePortalTenant } fr
 import { isPlatformHost } from "@/lib/domains/normalize";
 import { normalizeLeadPopup, type LeadPopupIcon } from "@/lib/leadPopup";
 
-const PAGE_KEY = (path: string) => `site-nudge-dismissed:${path}`;
+/** The card hides itself after this long unless the visitor is hovering over it. */
+const AUTO_HIDE_MS = 10_000;
 
 const BENEFIT_ICONS: Record<LeadPopupIcon, LucideIcon> = {
   calendar: CalendarCheck,
@@ -58,20 +59,6 @@ interface LeadNudgePopupProps {
   onVisibleChange?: (visible: boolean) => void;
 }
 
-const safeGet = (key: string) => {
-  try {
-    return window.sessionStorage.getItem(key);
-  } catch {
-    return null;
-  }
-};
-const safeSet = (key: string) => {
-  try {
-    window.sessionStorage.setItem(key, "1");
-  } catch {
-    /* storage unavailable — ignore */
-  }
-};
 
 /** Phone-sized screens (below Tailwind's `sm`): the pop-up never shows there,
  * since it covers most of the page and interrupts browsing. */
@@ -224,6 +211,8 @@ export function LeadNudgePopup({
   const reduceMotion = useReducedMotion();
   const [visible, setVisible] = useState(false);
   const [suggestion, setSuggestion] = useState<SuggestedProperty | null>(null);
+  const [paused, setPaused] = useState(false);
+  const remainingRef = useRef(AUTO_HIDE_MS);
   const suppressedRef = useRef(suppressed);
   useEffect(() => {
     suppressedRef.current = suppressed;
@@ -231,7 +220,7 @@ export function LeadNudgePopup({
 
   // Start a fresh timer on every page (and whenever the filters change)
   useEffect(() => {
-    if (!cfg.enabled || isMobileViewport() || safeGet(PAGE_KEY(pathname)) === "1") return;
+    if (!cfg.enabled || isMobileViewport()) return;
 
     let cancelled = false;
     let found: SuggestedProperty | null = null;
@@ -260,6 +249,9 @@ export function LeadNudgePopup({
         if (attempts < 24) timer = window.setTimeout(tryShow, found ? 5000 : 1500);
         return;
       }
+      // every appearance gets a fresh 10s before it auto-hides
+      remainingRef.current = AUTO_HIDE_MS;
+      setPaused(false);
       setVisible(true);
     };
     timer = window.setTimeout(tryShow, delayMs);
@@ -276,10 +268,25 @@ export function LeadNudgePopup({
     onVisibleChange?.(visible && !suppressed);
   }, [visible, suppressed, onVisibleChange]);
 
-  const dismiss = () => {
-    setVisible(false);
-    safeSet(PAGE_KEY(pathname));
-  };
+  // Hide the card (the countdown is reset when it next appears, in tryShow)
+  const hideCard = () => setVisible(false);
+
+  // ✕ / "View" only close it for this visit — it comes back on every page visit
+  const dismiss = hideCard;
+
+  // Auto-hide after 10s on screen. The countdown pauses while the visitor is
+  // hovering/focused on the card or the card is suppressed, then resumes.
+  const showing = visible && !suppressed && Boolean(suggestion);
+
+  useEffect(() => {
+    if (!showing || paused) return;
+    const startedAt = Date.now();
+    const timer = window.setTimeout(hideCard, remainingRef.current);
+    return () => {
+      window.clearTimeout(timer);
+      remainingRef.current = Math.max(0, remainingRef.current - (Date.now() - startedAt));
+    };
+  }, [showing, paused]);
 
   const float = (delay = 0, distance = 8) =>
     reduceMotion
@@ -318,6 +325,12 @@ export function LeadNudgePopup({
             transition={{ type: "spring", stiffness: 170, damping: 20 }}
             style={{ transformOrigin: isLeft ? "left center" : "right center" }}
             className="pointer-events-auto relative w-full sm:w-[370px] rounded-[30px] p-[2px] overflow-hidden shadow-[0_50px_120px_-30px_rgba(15,23,42,0.7)]"
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+            onFocus={() => setPaused(true)}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPaused(false);
+            }}
           >
             {/* animated glowing border */}
             <motion.span
@@ -332,6 +345,15 @@ export function LeadNudgePopup({
             />
 
             <div className="relative rounded-[28px] bg-white overflow-hidden max-h-[calc(100vh-7rem)] overflow-y-auto">
+              {/* auto-hide countdown (pauses on hover) */}
+              <span
+                aria-hidden
+                className="lead-nudge-countdown absolute inset-x-0 top-0 z-20 h-[3px] origin-left bg-white/70"
+                style={{
+                  animationDuration: `${AUTO_HIDE_MS}ms`,
+                  animationPlayState: paused ? "paused" : "running",
+                }}
+              />
               {/* Hero band */}
               <div
                 className={`relative px-6 pt-6 ${cfg.benefits.length ? "pb-14" : "pb-6"} text-white overflow-hidden`}

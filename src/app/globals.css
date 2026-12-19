@@ -260,6 +260,17 @@ html[data-public-site] .host-loader-platform {
   animation: site-shimmer 3.6s ease-in-out infinite;
   pointer-events: none;
 }
+/* Lead suggestion card: shrinking bar showing time left before auto-hide */
+@keyframes lead-nudge-countdown {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+.lead-nudge-countdown {
+  animation-name: lead-nudge-countdown;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
 @keyframes site-shimmer {
   0%, 55% { left: -60%; }
   85%, 100% { left: 130%; }

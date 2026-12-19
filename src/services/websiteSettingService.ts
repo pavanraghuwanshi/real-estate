@@ -118,6 +118,8 @@ export async function getWebsiteSettingsByAdminId(adminId: string) {
     },
     homeTemplate: "template2",
     enable3dEffects: true,
+    enableGuestPropertyListing: false,
+    guestListingBubblePosition: "bottom",
     leadPopup: DEFAULT_LEAD_POPUP,
     projectTemplate: "classic",
     templateContent: {},
@@ -252,6 +254,11 @@ export async function upsertWebsiteSettings(
       ? payload.homeTemplate
       : "template2";
   const normalizedEnable3dEffects = payload.enable3dEffects !== false;
+  const normalizedGuestListing = payload.enableGuestPropertyListing === true;
+  const normalizedGuestBubblePosition =
+    payload.guestListingBubblePosition === "top" || payload.guestListingBubblePosition === "middle"
+      ? payload.guestListingBubblePosition
+      : "bottom";
   const normalizedLeadPopup = normalizeLeadPopup(payload.leadPopup);
   const normalizedProjectTemplate = isProjectTemplateId(payload.projectTemplate)
     ? payload.projectTemplate
@@ -276,6 +283,8 @@ export async function upsertWebsiteSettings(
         navbarVisibility: normalizedNavbarVisibility,
         homeTemplate: normalizedHomeTemplate,
         enable3dEffects: normalizedEnable3dEffects,
+        enableGuestPropertyListing: normalizedGuestListing,
+        guestListingBubblePosition: normalizedGuestBubblePosition,
         leadPopup: normalizedLeadPopup,
         projectTemplate: normalizedProjectTemplate,
         templateContent: normalizeTemplateContent(payload.templateContent),

@@ -130,6 +130,10 @@ export interface IWebsiteSettingDocument extends Document {
   homeTemplate?: "default" | "template1" | "template2";
   /** Interactive 3D effects for template2 (treated as enabled unless false). */
   enable3dEffects?: boolean;
+  /** "Register your property for free" banner, bubble and form on the public site (off unless enabled). */
+  enableGuestPropertyListing?: boolean;
+  /** Vertical spot of the "Register your property" bubble on the left edge. */
+  guestListingBubblePosition?: "top" | "middle" | "bottom";
   /** Default design for project detail pages (projects may override). */
   projectTemplate?: "classic" | "launchpad" | "metro" | "skyline" | "prestige";
   /** Property-suggestion pop-up shown after a visitor stays on a page. */
@@ -298,6 +302,12 @@ const WebsiteSettingSchema = new Schema<IWebsiteSettingDocument>(
       default: "template2",
     },
     enable3dEffects: { type: Boolean, default: true },
+    enableGuestPropertyListing: { type: Boolean, default: false },
+    guestListingBubblePosition: {
+      type: String,
+      enum: ["top", "middle", "bottom"],
+      default: "bottom",
+    },
     projectTemplate: {
       type: String,
       enum: ["classic", "launchpad", "metro", "skyline", "prestige"],

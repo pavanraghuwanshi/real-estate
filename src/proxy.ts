@@ -25,6 +25,7 @@ const PUBLIC_PATHS = [
 const PROTECTED_APP_PREFIXES = [
   "/dashboard",
   "/properties",
+  "/guest-properties",
   "/projects",
   "/leads",
   "/appointments",

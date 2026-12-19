@@ -23,9 +23,9 @@ import {
   X,
 } from "lucide-react";
 import { LeadNudgePopup } from "@/components/portal/LeadNudgePopup";
+import { RegisterPropertyBubble } from "@/components/portal/RegisterPropertyBubble";
 import { FieldShell, siteInputClass, sitePrimaryButtonClass } from "@/components/portal/site-ui";
 
-const GREETING_KEY = "site-contact-greeting-dismissed";
 
 interface FloatingContactDockProps {
   settings?: any;
@@ -68,22 +68,17 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
 
   const initial = (settings?.branding?.companyName?.trim() || "H").charAt(0).toUpperCase();
 
-  // Friendly greeting bubble a few seconds after landing (once per visit)
+  // Friendly greeting bubble a few seconds after every page visit.
+  // ✕ hides it for the current page only; it returns on the next page/reload.
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (window.sessionStorage.getItem(GREETING_KEY) === "1") return;
     const t = window.setTimeout(() => setShowGreeting(true), 4000);
-    return () => window.clearTimeout(t);
-  }, []);
+    return () => {
+      window.clearTimeout(t);
+      setShowGreeting(false);
+    };
+  }, [pathname]);
 
-  const dismissGreeting = () => {
-    setShowGreeting(false);
-    try {
-      window.sessionStorage.setItem(GREETING_KEY, "1");
-    } catch {
-      /* storage unavailable — ignore */
-    }
-  };
+  const dismissGreeting = () => setShowGreeting(false);
 
   const close = () => {
     setOpen(false);
@@ -140,6 +135,18 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
           onVisibleChange={handleNudgeVisible}
         />
       </Suspense>
+
+      {/* "Own a property? Register it free" bubble — bottom-left, only when the
+          agency enabled it in Website Management → Templates */}
+      {settings?.enableGuestPropertyListing === true && (
+        <RegisterPropertyBubble
+          adminId={adminId}
+          // only the suggestion card (when placed on the left) shares this corner
+          suppressed={nudgeVisible && settings?.leadPopup?.position === "left"}
+          greetingShowing={showGreeting && !open && !nudgeVisible}
+          position={settings?.guestListingBubblePosition}
+        />
+      )}
 
       {/* Dock buttons */}
       <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[60] flex flex-col items-end gap-3">
