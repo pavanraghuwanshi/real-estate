@@ -187,7 +187,7 @@ export function PublicFooter({
   const exploreLinks = [
     { href: appendTenantQuery("/portal-properties", tenant), label: "Home" },
     { href: appendTenantQuery("/portal-listings?transactionType=Sale", tenant), label: "Properties for sale" },
-    { href: appendTenantQuery("/portal-listings?transactionType=Rent", tenant), label: "Homes for rent" },
+    { href: appendTenantQuery("/portal-listings?transactionType=Rent", tenant), label: "Property for long term lease/rent" },
     { href: appendTenantQuery("/portal-projects", tenant), label: "New launches" },
     { href: appendTenantQuery("/portal-listings?category=Commercial", tenant), label: "Commercial spaces" },
   ];

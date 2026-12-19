@@ -136,7 +136,7 @@ export function PublicHeader({
   };
 
   const navLinkClass = (active: boolean) =>
-    `px-3.5 py-2 rounded-full text-[13px] transition-colors whitespace-nowrap ${
+    `px-2.5 xl:px-3.5 py-2 rounded-full text-[13px] transition-colors whitespace-nowrap ${
       active
         ? "bg-slate-900 text-white font-semibold"
         : "text-slate-600 font-medium hover:text-slate-900 hover:bg-slate-100"
@@ -211,12 +211,12 @@ export function PublicHeader({
 
   return (
     <header className="sticky top-0 z-40 px-3 sm:px-5 pt-3">
-      <div className="mx-auto max-w-[1400px] rounded-full bg-white/80 backdrop-blur-xl border border-white shadow-[0_10px_40px_-15px_rgba(15,23,42,0.25)] ring-1 ring-slate-200/60">
-        <div className="h-16 pl-3 pr-2 sm:pl-4 flex items-center justify-between gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+      <div className="mx-auto max-w-[1440px] rounded-full bg-white/80 backdrop-blur-xl border border-white shadow-[0_10px_40px_-15px_rgba(15,23,42,0.25)] ring-1 ring-slate-200/60">
+        <div className="h-16 pl-3 pr-2 sm:pl-4 flex items-center justify-between gap-3 xl:gap-4">
           {/* Logo / brand */}
           <Link
             href={homeHref}
-            className="flex items-center gap-2.5 min-w-0 lg:justify-self-start group"
+            className="flex items-center gap-2.5 min-w-0 group"
           >
             {logoUrl ? (
               <div className="h-10 max-w-[140px] flex items-center">
@@ -244,7 +244,7 @@ export function PublicHeader({
           </Link>
 
           {/* Desktop navigation */}
-          <nav className="hidden lg:flex lg:justify-self-center items-center gap-0.5">
+          <nav className="hidden lg:flex shrink-0 items-center gap-0.5">
             {showHome && (
               <Link href={homeHref} onClick={reloadIfCurrentPage} className={navLinkClass(isHomeActive)}>
                 Home
@@ -285,7 +285,7 @@ export function PublicHeader({
               <button
                 type="button"
                 onClick={() => setRegisterOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[13px] font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 transition-colors whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 xl:px-3.5 py-2 rounded-full text-[13px] font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 transition-colors whitespace-nowrap cursor-pointer"
               >
                 <Home className="size-3.5" />
                 <span>List Property</span>
@@ -297,22 +297,22 @@ export function PublicHeader({
           </nav>
 
           {/* Right: phone + contact CTA + mobile toggle */}
-          <div className="flex items-center justify-end gap-2 lg:justify-self-end">
+          <div className="flex items-center justify-end gap-2 shrink-0">
             {officePhone && (
               <a
                 href={`tel:${officePhone}`}
-                className="group hidden xl:inline-flex items-center gap-2.5 rounded-full border border-emerald-200/80 bg-emerald-50/70 py-1.5 pl-1.5 pr-4 transition-colors hover:border-emerald-300 hover:bg-emerald-50"
+                className="group hidden xl:inline-flex shrink-0 whitespace-nowrap items-center gap-2.5 rounded-full border border-emerald-200/80 bg-emerald-50/70 py-1.5 pl-1.5 pr-4 transition-colors hover:border-emerald-300 hover:bg-emerald-50"
                 title={`Call ${displayName}: ${officePhone}`}
               >
-                <span className="relative grid size-8 place-items-center rounded-full bg-emerald-500 text-white shadow-[0_6px_14px_-4px_rgba(16,185,129,0.7)]">
+                <span className="relative grid size-8 shrink-0 place-items-center rounded-full bg-emerald-500 text-white shadow-[0_6px_14px_-4px_rgba(16,185,129,0.7)]">
                   <span className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-40 motion-reduce:hidden" />
                   <Phone className="relative size-3.5 site-ring motion-reduce:animate-none" strokeWidth={2.25} />
                 </span>
-                <span className="flex flex-col leading-tight">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-700">
+                <span className="flex flex-col leading-tight whitespace-nowrap">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-700 whitespace-nowrap">
                     Call us now
                   </span>
-                  <span className="text-[13px] font-bold text-slate-900">{officePhone}</span>
+                  <span className="text-[13px] font-bold text-slate-900 whitespace-nowrap">{officePhone}</span>
                 </span>
               </a>
             )}
@@ -320,21 +320,21 @@ export function PublicHeader({
               <Link
                 href={appendTenantQuery("/portal-contact", tenant)}
                 onClick={reloadIfCurrentPage}
-                className="site-shimmer relative inline-flex items-center gap-2 overflow-hidden rounded-full px-4 sm:pl-5 sm:pr-2 py-2 text-[13px] font-semibold text-white shadow-[0_12px_28px_-10px_rgba(15,23,42,0.6)] transition-transform hover:-translate-y-0.5"
+                className="site-shimmer relative inline-flex shrink-0 whitespace-nowrap items-center gap-2 overflow-hidden rounded-full px-4 sm:pl-5 sm:pr-2 py-2 text-[13px] font-semibold text-white shadow-[0_12px_28px_-10px_rgba(15,23,42,0.6)] transition-transform hover:-translate-y-0.5"
                 style={{
                   background: isContactActive
                     ? "var(--ink-green)"
                     : "linear-gradient(135deg, var(--ink-green), color-mix(in srgb, var(--ink-green) 55%, var(--brass)))",
                 }}
               >
-                <span className="relative hidden sm:inline-flex items-center gap-1.5">
-                  <span className="relative flex size-2">
+                <span className="relative hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <span className="relative flex size-2 shrink-0">
                     <span className="absolute inset-0 rounded-full bg-emerald-300 animate-ping motion-reduce:hidden" />
                     <span className="relative size-2 rounded-full bg-emerald-300" />
                   </span>
                   Talk to an expert
                 </span>
-                <span className="relative hidden sm:grid size-7 place-items-center rounded-full bg-white/20">
+                <span className="relative hidden sm:grid size-7 shrink-0 place-items-center rounded-full bg-white/20">
                   <ArrowRight className="size-3.5" />
                 </span>
                 <Phone className="relative size-3.5 sm:hidden" />
@@ -344,7 +344,7 @@ export function PublicHeader({
               officePhone && (
                 <a
                   href={`tel:${officePhone}`}
-                  className="site-shimmer relative inline-flex items-center gap-2 overflow-hidden rounded-full px-4 py-2.5 text-[13px] font-semibold text-white"
+                  className="site-shimmer relative inline-flex shrink-0 whitespace-nowrap items-center gap-2 overflow-hidden rounded-full px-4 py-2.5 text-[13px] font-semibold text-white"
                   style={{
                     background:
                       "linear-gradient(135deg, var(--ink-green), color-mix(in srgb, var(--ink-green) 55%, var(--brass)))",
