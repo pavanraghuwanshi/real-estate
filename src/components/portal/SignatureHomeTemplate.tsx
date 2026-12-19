@@ -599,7 +599,7 @@ export function SignatureHomeTemplate({
 
       {/* ============================ PROJECTS ============================ */}
       {projects.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-24">
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-12">
           <FadeUp>
             <SectionHeading
               eyebrow={t("sig_projects_eyebrow") || "FEATURED PROJECTS"}
