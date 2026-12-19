@@ -31,6 +31,7 @@ interface ProjectInquiryModalProps {
     brochureUrl?: string;
   } | null;
   adminId?: string;
+  onSuccess?: () => void;
 }
 
 export function ProjectInquiryModal({
@@ -38,6 +39,7 @@ export function ProjectInquiryModal({
   onClose,
   project,
   adminId,
+  onSuccess,
 }: ProjectInquiryModalProps) {
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
@@ -88,6 +90,7 @@ export function ProjectInquiryModal({
 
       onClose();
       setFormData({ name: "", phone: "", email: "", message: "" });
+      onSuccess?.();
 
       Swal.fire({
         icon: "success",

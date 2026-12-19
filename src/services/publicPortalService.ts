@@ -163,6 +163,9 @@ export interface SanitizedPublicProject {
     images: string[];
     videos?: string[];
     brochureUrl?: string;
+    pdfPublicPages?: number[];
+    pdfShowcasePage?: number;
+    pdfPageNotes?: Array<{ pageNumber: number; title?: string; description?: string }>;
     masterPlanUrl?: string;
     socialMediaUrl?: string;
     socialMediaUrls?: string[];
@@ -424,6 +427,22 @@ export function sanitizePublicProject(doc: any): SanitizedPublicProject {
           : [],
       videos: project.media?.videos || [],
       brochureUrl: project.media?.brochureUrl,
+      pdfPublicPages: Array.isArray(project.media?.pdfPublicPages)
+        ? project.media.pdfPublicPages.filter((n: any) => typeof n === "number" && n > 0)
+        : [],
+      pdfShowcasePage:
+        typeof project.media?.pdfShowcasePage === "number" && project.media.pdfShowcasePage > 0
+          ? project.media.pdfShowcasePage
+          : 1,
+      pdfPageNotes: Array.isArray(project.media?.pdfPageNotes)
+        ? project.media.pdfPageNotes
+            .filter((n: any) => typeof n?.pageNumber === "number" && n.pageNumber > 0)
+            .map((n: any) => ({
+              pageNumber: n.pageNumber,
+              title: String(n.title || "").trim(),
+              description: String(n.description || "").trim(),
+            }))
+        : [],
       masterPlanUrl: project.media?.masterPlanUrl,
       socialMediaUrl: project.media?.socialMediaUrl || "",
       socialMediaUrls: normalizeSocialMediaUrls(

@@ -38,6 +38,9 @@ export interface IProjectDocument extends Document {
     images: string[];
     videos?: string[];
     brochureUrl?: string;
+    pdfPublicPages?: number[];
+    pdfShowcasePage?: number;
+    pdfPageNotes?: Array<{ pageNumber: number; title?: string; description?: string }>;
     masterPlanUrl?: string;
     socialMediaUrl?: string;
     socialMediaUrls?: string[];
@@ -51,7 +54,7 @@ export interface IProjectDocument extends Document {
   isPublishedOnWebsite: boolean;
   featuredOnWebsite: boolean;
   /** Public page design for this project; "inherit" = website default. */
-  websiteTemplate?: "inherit" | "classic" | "launchpad" | "metro" | "skyline" | "prestige";
+  websiteTemplate?: "inherit" | "classic" | "launchpad" | "metro" | "skyline" | "prestige" | "pdf";
   towers?: string[];
   seo?: {
     metaTitle?: string;
@@ -125,6 +128,15 @@ const ProjectSchema = new Schema<IProjectDocument>(
       images: [{ type: String }],
       videos: [{ type: String }],
       brochureUrl: { type: String },
+      pdfPublicPages: [{ type: Number }],
+      pdfShowcasePage: { type: Number },
+      pdfPageNotes: [
+        {
+          pageNumber: { type: Number, required: true },
+          title: { type: String, trim: true, default: "" },
+          description: { type: String, trim: true, default: "" },
+        },
+      ],
       masterPlanUrl: { type: String },
       socialMediaUrl: { type: String, trim: true },
       socialMediaUrls: [{ type: String, trim: true }],
@@ -150,7 +162,7 @@ const ProjectSchema = new Schema<IProjectDocument>(
     featuredOnWebsite: { type: Boolean, default: false },
     websiteTemplate: {
       type: String,
-      enum: ["inherit", "classic", "launchpad", "metro", "skyline", "prestige"],
+      enum: ["inherit", "classic", "launchpad", "metro", "skyline", "prestige", "pdf"],
       default: "inherit",
     },
     towers: [{ type: String, trim: true }],

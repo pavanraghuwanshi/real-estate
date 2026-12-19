@@ -289,6 +289,27 @@ export function ProjectTemplateThumb({ id, className = "h-24" }: { id: ProjectTe
           </div>
         </div>
       );
+    case "pdf":
+      return (
+        <div className={`${base} bg-gradient-to-br from-amber-50 via-stone-50 to-amber-100 border border-amber-200/80`}>
+          <div className="flex flex-1 gap-1.5">
+            <div className="flex-1 space-y-1">
+              <div className="h-1.5 w-1/2 rounded bg-amber-700/80" />
+              <div className="h-2 w-4/5 rounded bg-stone-800/80" />
+              <div className="h-1.5 w-2/3 rounded bg-stone-500/60" />
+            </div>
+            <div className="w-2/5 rounded border border-amber-300 bg-white p-0.5 shadow-2xs flex flex-col justify-between">
+              <div className="h-2.5 rounded-xs bg-amber-600/85" />
+              <div className="h-1 w-3/4 rounded bg-stone-300" />
+            </div>
+          </div>
+          <div className="flex gap-1">
+            <div className="h-2.5 flex-1 rounded-xs bg-white border border-amber-200" />
+            <div className="h-2.5 flex-1 rounded-xs bg-white border border-amber-200" />
+            <div className="h-2.5 flex-1 rounded-xs bg-white border border-amber-200" />
+          </div>
+        </div>
+      );
     default:
       return (
         <div className={`${base} items-center justify-center bg-gradient-to-br from-slate-200 to-slate-100`}>

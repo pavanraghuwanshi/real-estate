@@ -39,6 +39,7 @@ import { SafeUser } from "@/types";
 import { toast } from "sonner";
 import { uploadFileWithProgress, isPdfAsset } from "@/lib/uploadWithProgress";
 import { BrochurePreviewModal } from "@/components/common/BrochurePreviewModal";
+import { PdfPageSelector, type PdfPageNote } from "@/components/projects/PdfPageSelector";
 import {
   MapPreviewModal,
   extractGoogleMapsEmbedSrc,
@@ -243,6 +244,7 @@ export function ProjectsClient({
     furnishing: "Unfurnished",
     amenities: [] as string[],
     isPublishedOnWebsite: true,
+    websiteTemplate: "inherit" as string,
   });
   const [uploadedCoverImage, setUploadedCoverImage] = useState<string>("");
   const [uploadedCoverShowOnWebsite, setUploadedCoverShowOnWebsite] = useState<boolean>(true);
@@ -292,6 +294,12 @@ export function ProjectsClient({
   const [isUploadingEditImage, setIsUploadingEditImage] = useState(false);
   const [uploadedBrochureUrl, setUploadedBrochureUrl] = useState<string>("");
   const [editBrochureUrl, setEditBrochureUrl] = useState<string>("");
+  const [uploadedPdfPublicPages, setUploadedPdfPublicPages] = useState<number[]>([]);
+  const [editPdfPublicPages, setEditPdfPublicPages] = useState<number[]>([]);
+  const [uploadedPdfShowcasePage, setUploadedPdfShowcasePage] = useState<number>(1);
+  const [editPdfShowcasePage, setEditPdfShowcasePage] = useState<number>(1);
+  const [uploadedPdfPageNotes, setUploadedPdfPageNotes] = useState<PdfPageNote[]>([]);
+  const [editPdfPageNotes, setEditPdfPageNotes] = useState<PdfPageNote[]>([]);
   const [imageUploadProgress, setImageUploadProgress] = useState<number | null>(null);
   const [editImageUploadProgress, setEditImageUploadProgress] = useState<number | null>(null);
   const [brochureUploadProgress, setBrochureUploadProgress] = useState<number | null>(null);
@@ -561,6 +569,9 @@ export function ProjectsClient({
         : [],
     );
     setEditBrochureUrl(p.brochureUrl || "");
+    setEditPdfPublicPages(Array.isArray(p.pdfPublicPages) ? p.pdfPublicPages : []);
+    setEditPdfShowcasePage(typeof p.pdfShowcasePage === "number" && p.pdfShowcasePage > 0 ? p.pdfShowcasePage : 1);
+    setEditPdfPageNotes(Array.isArray(p.pdfPageNotes) ? p.pdfPageNotes : []);
     refreshMasterOptions();
     setIsEditModalOpen(true);
   };
@@ -690,6 +701,9 @@ export function ProjectsClient({
               .filter((f) => Boolean(f.title || f.imageUrl))
               .slice(0, 6),
             brochureUrl: editBrochureUrl || "",
+            pdfPublicPages: editPdfPublicPages,
+            pdfShowcasePage: editPdfShowcasePage,
+            pdfPageNotes: editPdfPageNotes,
             socialMediaUrl: editFormData.socialMediaUrls[0] || "",
             socialMediaUrls: editFormData.socialMediaUrls,
           },
@@ -845,6 +859,9 @@ export function ProjectsClient({
               .filter((f) => Boolean(f.title || f.imageUrl))
               .slice(0, 6),
             brochureUrl: uploadedBrochureUrl || "",
+            pdfPublicPages: uploadedPdfPublicPages,
+            pdfShowcasePage: uploadedPdfShowcasePage,
+            pdfPageNotes: uploadedPdfPageNotes,
             socialMediaUrl: formData.socialMediaUrls[0] || "",
             socialMediaUrls: formData.socialMediaUrls,
           },
@@ -864,6 +881,9 @@ export function ProjectsClient({
       setUploadedProjectImages([]);
       setUploadedFeatureImages([]);
       setUploadedBrochureUrl("");
+      setUploadedPdfPublicPages([]);
+      setUploadedPdfShowcasePage(1);
+      setUploadedPdfPageNotes([]);
       setFormData({
         name: "",
         developerName: "",
@@ -884,6 +904,7 @@ export function ProjectsClient({
         furnishing: "Unfurnished",
         amenities: [],
         isPublishedOnWebsite: true,
+        websiteTemplate: "inherit",
       });
 
       startTransition(() => {
@@ -2234,7 +2255,11 @@ export function ProjectsClient({
                     <div className="flex items-center gap-2 min-w-0">
                       <FileText className="size-4 text-amber-600 shrink-0" />
                       <span className="text-xs font-semibold text-slate-800 truncate">
-                        {isPdfAsset(uploadedBrochureUrl) ? "PDF Brochure Attached" : "Image Brochure Attached"}
+                        {isPdfAsset(uploadedBrochureUrl)
+                          ? "PDF Brochure Attached"
+                          : uploadedBrochureUrl.startsWith("/api/files/")
+                            ? "Project Brochure Attached"
+                            : "Image Brochure Attached"}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
@@ -2252,13 +2277,60 @@ export function ProjectsClient({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setUploadedBrochureUrl("")}
+                        onClick={() => {
+                          setUploadedBrochureUrl("");
+                          setUploadedPdfPublicPages([]);
+                          setUploadedPdfPageNotes([]);
+                        }}
                         className="text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
                       >
                         Remove
                       </button>
                     </div>
                   </div>
+                )}
+
+                {uploadedBrochureUrl && (
+                  <PdfPageSelector
+                    brochureUrl={uploadedBrochureUrl}
+                    selectedPages={uploadedPdfPublicPages}
+                    onChangeSelectedPages={setUploadedPdfPublicPages}
+                    showcasePage={uploadedPdfShowcasePage}
+                    onChangeShowcasePage={setUploadedPdfShowcasePage}
+                    pageNotes={uploadedPdfPageNotes}
+                    onChangePageNotes={setUploadedPdfPageNotes}
+                    onSetCoverImage={(url) => {
+                      setUploadedCoverImage(url);
+                      setUploadedProjectImages([url]);
+                    }}
+                  />
+                )}
+
+                <label className="flex items-start gap-2.5 rounded-lg border border-amber-200/90 bg-white/90 px-3 py-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.websiteTemplate === "pdf"}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        websiteTemplate: e.target.checked ? "pdf" : "inherit",
+                      }))
+                    }
+                    className="mt-0.5 size-4 rounded text-amber-600 focus:ring-amber-500"
+                  />
+                  <div>
+                    <span className="block text-xs font-bold text-slate-800">
+                      Use attached PDF as Project Website Template
+                    </span>
+                    <span className="block text-[10px] text-slate-500">
+                      Uses this PDF&apos;s theme colors, pages, images, and content on the public project page instead of the default template.
+                    </span>
+                  </div>
+                </label>
+                {formData.websiteTemplate === "pdf" && !uploadedBrochureUrl && (
+                  <p className="text-[11px] font-medium text-amber-700">
+                    Upload a project PDF above to render the PDF template on the public page.
+                  </p>
                 )}
               </div>
 
@@ -3015,7 +3087,11 @@ export function ProjectsClient({
                     <div className="flex items-center gap-2 min-w-0">
                       <FileText className="size-4 text-amber-600 shrink-0" />
                       <span className="text-xs font-semibold text-slate-800 truncate">
-                        {isPdfAsset(editBrochureUrl) ? "PDF Brochure Attached" : "Image Brochure Attached"}
+                        {isPdfAsset(editBrochureUrl)
+                          ? "PDF Brochure Attached"
+                          : editBrochureUrl.startsWith("/api/files/")
+                            ? "Project Brochure Attached"
+                            : "Image Brochure Attached"}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
@@ -3033,13 +3109,60 @@ export function ProjectsClient({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setEditBrochureUrl("")}
+                        onClick={() => {
+                          setEditBrochureUrl("");
+                          setEditPdfPublicPages([]);
+                          setEditPdfPageNotes([]);
+                        }}
                         className="text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
                       >
                         Remove
                       </button>
                     </div>
                   </div>
+                )}
+
+                {editBrochureUrl && (
+                  <PdfPageSelector
+                    brochureUrl={editBrochureUrl}
+                    selectedPages={editPdfPublicPages}
+                    onChangeSelectedPages={setEditPdfPublicPages}
+                    showcasePage={editPdfShowcasePage}
+                    onChangeShowcasePage={setEditPdfShowcasePage}
+                    pageNotes={editPdfPageNotes}
+                    onChangePageNotes={setEditPdfPageNotes}
+                    onSetCoverImage={(url) => {
+                      setEditCoverImage(url);
+                      setEditProjectImages([url]);
+                    }}
+                  />
+                )}
+
+                <label className="flex items-start gap-2.5 rounded-lg border border-amber-200/90 bg-white/90 px-3 py-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={editFormData.websiteTemplate === "pdf"}
+                    onChange={(e) =>
+                      setEditFormData((prev) => ({
+                        ...prev,
+                        websiteTemplate: e.target.checked ? "pdf" : "inherit",
+                      }))
+                    }
+                    className="mt-0.5 size-4 rounded text-amber-600 focus:ring-amber-500"
+                  />
+                  <div>
+                    <span className="block text-xs font-bold text-slate-800">
+                      Use attached PDF as Project Website Template
+                    </span>
+                    <span className="block text-[10px] text-slate-500">
+                      Uses this PDF&apos;s theme colors, pages, images, and content on the public project page.
+                    </span>
+                  </div>
+                </label>
+                {editFormData.websiteTemplate === "pdf" && !editBrochureUrl && (
+                  <p className="text-[11px] font-medium text-amber-700">
+                    Upload a project PDF above to render the PDF template on the public page.
+                  </p>
                 )}
               </div>
 

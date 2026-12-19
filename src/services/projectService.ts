@@ -44,6 +44,9 @@ export interface SsrProjectItem {
   images?: string[];
   featureImages?: Array<{ title: string; imageUrl: string; showOnWebsite?: boolean }>;
   brochureUrl?: string;
+  pdfPublicPages?: number[];
+  pdfShowcasePage?: number;
+  pdfPageNotes?: Array<{ pageNumber: number; title?: string; description?: string }>;
   socialMediaUrl?: string;
   socialMediaUrls?: string[];
   slug?: string;
@@ -239,6 +242,22 @@ export async function getSsrProjects({
         }))
       : [],
     brochureUrl: doc.media?.brochureUrl || "",
+    pdfPublicPages: Array.isArray(doc.media?.pdfPublicPages)
+      ? doc.media.pdfPublicPages.filter((n: any) => typeof n === "number" && n > 0)
+      : [],
+    pdfShowcasePage:
+      typeof doc.media?.pdfShowcasePage === "number" && doc.media.pdfShowcasePage > 0
+        ? doc.media.pdfShowcasePage
+        : 1,
+    pdfPageNotes: Array.isArray(doc.media?.pdfPageNotes)
+      ? doc.media.pdfPageNotes
+          .filter((n: any) => typeof n?.pageNumber === "number" && n.pageNumber > 0)
+          .map((n: any) => ({
+            pageNumber: n.pageNumber,
+            title: String(n.title || "").trim(),
+            description: String(n.description || "").trim(),
+          }))
+      : [],
     socialMediaUrl: doc.media?.socialMediaUrl || "",
     socialMediaUrls: normalizeSocialMediaUrls(
       doc.media?.socialMediaUrls,

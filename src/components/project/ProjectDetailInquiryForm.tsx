@@ -27,6 +27,7 @@ interface ProjectDetailInquiryFormProps {
   projectCode?: string;
   adminId?: string;
   brochureUrl?: string;
+  onSuccess?: () => void;
 }
 
 export function ProjectDetailInquiryForm({
@@ -35,6 +36,7 @@ export function ProjectDetailInquiryForm({
   projectCode,
   adminId,
   brochureUrl,
+  onSuccess,
 }: ProjectDetailInquiryFormProps) {
   const [submitting, setSubmitting] = useState(false);
   const [unlockedBrochureUrl, setUnlockedBrochureUrl] = useState<string>("");
@@ -82,6 +84,7 @@ export function ProjectDetailInquiryForm({
       if (brochureUrl) {
         setUnlockedBrochureUrl(brochureUrl);
       }
+      onSuccess?.();
       const brochureHref = brochureUrl ? withDownloadQuery(brochureUrl) : "";
       Swal.fire({
         icon: "success",

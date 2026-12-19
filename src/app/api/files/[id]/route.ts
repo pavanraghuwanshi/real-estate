@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb/db";
 import { StoredFile } from "@/models/StoredFile";
+import { getAuthenticatedContext } from "@/lib/auth/session";
+import { deleteStoredFileByUrl } from "@/lib/storedFileCleanup";
 import mongoose from "mongoose";
 import fs from "fs";
 import path from "path";
@@ -88,5 +90,43 @@ export async function GET(
   } catch (error: any) {
     console.error("GET /api/files/[id] error:", error);
     return new NextResponse("Internal Server Error", { status: 500 });
+  }
+}
+
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  try {
+    const authContext = await getAuthenticatedContext(req);
+    if (!authContext) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { id } = await params;
+    if (!id) {
+      return NextResponse.json({ success: false, error: "File ID required" }, { status: 400 });
+    }
+
+    await connectToDatabase();
+    if (mongoose.Types.ObjectId.isValid(id)) {
+      const existing = await StoredFile.findById(id).select("uploadedById").lean();
+      if (existing) {
+        const isOwner = existing.uploadedById?.toString() === authContext.user._id;
+        const isAdminRole = ["super_admin", "admin"].includes(authContext.role.slug);
+        if (!isOwner && !isAdminRole) {
+          return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
+        }
+      }
+    }
+
+    await deleteStoredFileByUrl(`/api/files/${id}`);
+    return NextResponse.json({ success: true });
+  } catch (error: any) {
+    console.error("DELETE /api/files/[id] error:", error);
+    return NextResponse.json(
+      { success: false, error: error?.message || "Failed to delete file" },
+      { status: 500 },
+    );
   }
 }

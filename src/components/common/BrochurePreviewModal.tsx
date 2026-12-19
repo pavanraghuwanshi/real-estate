@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { Download, ExternalLink, FileText, X } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Download, ExternalLink, FileText, Loader2, X } from "lucide-react";
 import { isPdfAsset, withDownloadQuery } from "@/lib/uploadWithProgress";
 
 interface BrochurePreviewModalProps {
@@ -19,9 +19,48 @@ export function BrochurePreviewModal({
   brochureUrl,
   mimeType,
 }: BrochurePreviewModalProps) {
+  const [detectedPdf, setDetectedPdf] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || !brochureUrl) return;
+    if (isPdfAsset(brochureUrl, mimeType)) {
+      setDetectedPdf(true);
+      return;
+    }
+
+    let cancelled = false;
+    setDetectedPdf(null);
+
+    (async () => {
+      try {
+        const res = await fetch(brochureUrl, { method: "GET" });
+        const ct = (res.headers.get("content-type") || "").toLowerCase();
+        if (ct.includes("pdf")) {
+          if (!cancelled) setDetectedPdf(true);
+          return;
+        }
+        const buf = await res.arrayBuffer();
+        const bytes = new Uint8Array(buf.slice(0, 4));
+        const isPdfMagic =
+          bytes.length >= 4 &&
+          bytes[0] === 0x25 &&
+          bytes[1] === 0x50 &&
+          bytes[2] === 0x44 &&
+          bytes[3] === 0x46;
+        if (!cancelled) setDetectedPdf(isPdfMagic);
+      } catch {
+        if (!cancelled) setDetectedPdf(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, brochureUrl, mimeType]);
+
   if (!isOpen || !brochureUrl) return null;
 
-  const isPdf = isPdfAsset(brochureUrl, mimeType);
+  const isPdf = detectedPdf === true;
   const downloadHref = withDownloadQuery(brochureUrl);
 
   return (
@@ -78,7 +117,12 @@ export function BrochurePreviewModal({
 
         {/* Body */}
         <div className="flex-1 overflow-auto bg-slate-100 p-4 flex items-center justify-center min-h-[420px]">
-          {isPdf ? (
+          {detectedPdf === null ? (
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
+              <Loader2 className="size-4 animate-spin text-blue-600" />
+              Loading brochure preview…
+            </div>
+          ) : isPdf ? (
             <iframe
               src={brochureUrl}
               title={`${title} Brochure PDF`}

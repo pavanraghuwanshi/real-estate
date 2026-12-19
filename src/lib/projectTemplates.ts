@@ -4,7 +4,7 @@
  *  - Each project can override it (Projects → Edit → "Website page design").
  */
 
-export const PROJECT_TEMPLATE_IDS = ["classic", "launchpad", "metro", "skyline", "prestige"] as const;
+export const PROJECT_TEMPLATE_IDS = ["classic", "launchpad", "metro", "skyline", "prestige", "pdf"] as const;
 export type ProjectTemplateId = (typeof PROJECT_TEMPLATE_IDS)[number];
 
 /** Value stored on a project: a template id, or "inherit" = use the website default. */
@@ -50,6 +50,13 @@ export const PROJECT_TEMPLATES: Array<{
     tagline: "Magazine style · premium",
     description:
       "Tall cinematic hero with a stats ribbon, large intro text, alternating photo stories, amenities on a dark panel and a private-viewing enquiry section.",
+  },
+  {
+    id: "pdf",
+    name: "PDF Brochure",
+    tagline: "Custom PDF theme · full brochure",
+    description:
+      "Uses your attached project PDF's theme colors, pages, images and extracted content to build a bespoke interactive brochure landing page.",
   },
 ];
 

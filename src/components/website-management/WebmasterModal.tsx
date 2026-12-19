@@ -3788,7 +3788,7 @@ export function WebmasterModal({
                   single project its own design from <b>Projects → Edit → Website page design</b>.
                 </p>
                 <div className="mt-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                  {PROJECT_TEMPLATES.map((tpl) => {
+                  {PROJECT_TEMPLATES.filter((tpl) => tpl.id !== "pdf").map((tpl) => {
                     const selected = (formData.projectTemplate || "classic") === tpl.id;
                     return (
                       <div

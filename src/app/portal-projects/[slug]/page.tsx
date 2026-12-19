@@ -47,6 +47,7 @@ import {
 } from "lucide-react";
 import { SiteShell, Tilt3D, Tower3D } from "@/components/portal/site-ui";
 import { ProjectLandingTemplate } from "@/components/project/ProjectLandingTemplates";
+import { PdfBrochureTemplate } from "@/components/project/PdfBrochureTemplate";
 import { resolveProjectTemplate } from "@/lib/projectTemplates";
 
 function getAmenityMeta(amenity: string) {
@@ -276,6 +277,43 @@ export default async function PublicProjectDetailPage({
     projectChoice: project.websiteTemplate,
     siteDefault: agencyBranding?.settings?.projectTemplate,
   });
+
+  if (projectTemplate === "pdf") {
+    return (
+      <SiteShell settings={agencyBranding?.settings}>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        />
+        <PublicHeader
+          agencyName={agencyBranding?.agencyName || project.agency?.agencyName}
+          agencySlug={agencyBranding?.agencySlug || agencySlug || undefined}
+          adminId={agencyBranding?.adminId || targetAdminId}
+          settings={agencyBranding?.settings}
+          isCustomDomain={isCustomDomain}
+        />
+        <main className="flex-1 pt-2">
+          <PdfBrochureTemplate
+            project={project}
+            adminId={agencyBranding?.adminId || targetAdminId}
+            agencyName={agencyBranding?.agencyName || project.agency?.agencyName}
+            officePhone={officePhone}
+            whatsappNumber={agencyBranding?.settings?.contact?.whatsappNumber}
+            backHref={backToProjectsHref}
+            youtubeChannelUrl={agencyBranding?.settings?.socialLinks?.youtube}
+          />
+        </main>
+        <PublicFooter
+          agencyName={agencyBranding?.agencyName || project.agency?.agencyName}
+          agencySlug={agencyBranding?.agencySlug || agencySlug || undefined}
+          adminId={agencyBranding?.adminId || targetAdminId}
+          topLocations={topLocations}
+          settings={agencyBranding?.settings}
+          isCustomDomain={isCustomDomain}
+        />
+      </SiteShell>
+    );
+  }
 
   if (projectTemplate !== "classic") {
     return (
