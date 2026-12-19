@@ -137,16 +137,17 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
       </Suspense>
 
       {/* "Own a property? Register it free" bubble — bottom-left, only when the
-          agency enabled it in Website Management → Templates */}
-      {settings?.enableGuestPropertyListing === true && (
-        <RegisterPropertyBubble
-          adminId={adminId}
-          // only the suggestion card (when placed on the left) shares this corner
-          suppressed={nudgeVisible && settings?.leadPopup?.position === "left"}
-          greetingShowing={showGreeting && !open && !nudgeVisible}
-          position={settings?.guestListingBubblePosition}
-        />
-      )}
+          agency enabled both property registration and the floating pop-up */}
+      {settings?.enableGuestPropertyListing === true &&
+        settings?.enableGuestListingBubble !== false && (
+          <RegisterPropertyBubble
+            adminId={adminId}
+            // only the suggestion card (when placed on the left) shares this corner
+            suppressed={nudgeVisible && settings?.leadPopup?.position === "left"}
+            greetingShowing={showGreeting && !open && !nudgeVisible}
+            position={settings?.guestListingBubblePosition}
+          />
+        )}
 
       {/* Dock buttons */}
       <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[60] flex flex-col items-end gap-3">

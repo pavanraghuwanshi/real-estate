@@ -595,6 +595,7 @@ export function WebmasterModal({
                           about: true,
                           testimonials: true,
                           contact: true,
+                          listProperty: true,
                         },
                       }))
                     }
@@ -616,6 +617,7 @@ export function WebmasterModal({
                           about: false,
                           testimonials: false,
                           contact: false,
+                          listProperty: false,
                         },
                       }))
                     }
@@ -668,6 +670,11 @@ export function WebmasterModal({
                     label: "Contact",
                     desc: "Office details, inquiry form & contact page",
                   },
+                  {
+                    key: "listProperty",
+                    label: "List Property",
+                    desc: "Free property registration button (requires Property Registration enabled)",
+                  },
                 ].map((item) => {
                   const navState = formData.navbarVisibility || {};
                   const checked = navState[item.key] !== false;
@@ -696,6 +703,7 @@ export function WebmasterModal({
                               about: true,
                               testimonials: true,
                               contact: true,
+                              listProperty: true,
                               ...(prev.navbarVisibility || {}),
                               [item.key]: isChecked,
                             },
@@ -731,6 +739,7 @@ export function WebmasterModal({
                     { key: "about", label: "About Us" },
                     { key: "testimonials", label: "Testimonials" },
                     { key: "contact", label: "Contact" },
+                    { key: "listProperty", label: "List Property" },
                   ]
                     .filter((n) => (formData.navbarVisibility || {})[n.key] !== false)
                     .map((n) => (
@@ -750,6 +759,7 @@ export function WebmasterModal({
                     "about",
                     "testimonials",
                     "contact",
+                    "listProperty",
                   ].every((k) => (formData.navbarVisibility || {})[k] === false) && (
                     <span className="text-slate-400 italic">
                       No navbar links selected
@@ -3476,19 +3486,45 @@ export function WebmasterModal({
                     Allow owners to &quot;Register your property for free&quot; on the website
                   </span>
                   <span className="block text-[11px] text-emerald-700/80 leading-snug mt-0.5">
-                    Shows a &quot;Register your property free&quot; banner on the home page (all
-                    templates) and a small pop-up on every page. Submitted properties appear in
-                    Properties &amp; Inventory &rarr; Guest Property for you to review. When off,
-                    the option is hidden and no submissions are accepted.
+                    Shows a &quot;List Property&quot; option in the navbar, a &quot;Register your
+                    property free&quot; banner on the home page (all templates) and an optional
+                    floating pop-up card on every page. Submitted properties appear in Properties
+                    &amp; Inventory &rarr; Guest Property for you to review. When off, everything is
+                    hidden and no submissions are accepted.
                   </span>
                 </span>
               </label>
 
               {formData.enableGuestPropertyListing === true && (
-                <div className="-mt-2 rounded-xl border border-emerald-100 bg-white px-4 py-3">
-                  <span className="block text-[11px] font-bold text-slate-700 mb-2">
-                    Pop-up position (left side of the screen)
-                  </span>
+                <div className="-mt-2 rounded-xl border border-emerald-100 bg-white px-4 py-3 space-y-3">
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.enableGuestListingBubble !== false}
+                      onChange={(e) =>
+                        setFormData((prev: any) => ({
+                          ...prev,
+                          enableGuestListingBubble: e.target.checked,
+                        }))
+                      }
+                      className="mt-0.5 size-4 accent-emerald-600 cursor-pointer"
+                    />
+                    <span>
+                      <span className="block text-xs font-bold text-slate-800">
+                        Show floating &quot;Register My Property&quot; pop-up card on every page
+                      </span>
+                      <span className="block text-[11px] text-slate-500 leading-snug mt-0.5">
+                        Turn off to hide only the left-side pop-up card while keeping the navbar
+                        &quot;List Property&quot; option and home page banner active.
+                      </span>
+                    </span>
+                  </label>
+
+                  {formData.enableGuestListingBubble !== false && (
+                    <div className="pt-1 border-t border-slate-100">
+                      <span className="block text-[11px] font-bold text-slate-700 mb-2">
+                        Pop-up position (left side of the screen)
+                      </span>
                   <div className="flex flex-wrap gap-2">
                     {(
                       [
@@ -3538,6 +3574,8 @@ export function WebmasterModal({
                       );
                     })}
                   </div>
+                    </div>
+                  )}
                 </div>
               )}
 

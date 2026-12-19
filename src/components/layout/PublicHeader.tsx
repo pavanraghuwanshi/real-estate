@@ -11,9 +11,11 @@ import {
   Building,
   Phone,
   ArrowRight,
+  Home,
 } from "lucide-react";
 import { appendTenantQuery, resolvePortalTenant } from "@/lib/portalUtils";
 import { isPlatformHost } from "@/lib/domains/normalize";
+import { RegisterPropertyModal } from "@/components/portal/RegisterPropertyCTA";
 
 interface PublicHeaderProps {
   agencyName?: string;
@@ -67,6 +69,7 @@ export function PublicHeader({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [buyDropdownOpen, setBuyDropdownOpen] = useState(false);
   const [rentDropdownOpen, setRentDropdownOpen] = useState(false);
+  const [registerOpen, setRegisterOpen] = useState(false);
 
   const displayName = settings?.branding?.companyName || agencyName || "Real Estate Agency";
   const displayTagline = settings?.branding?.tagline?.trim() || "";
@@ -105,6 +108,8 @@ export function PublicHeader({
   const showAbout = navVis.about !== false;
   const showTestimonials = navVis.testimonials !== false;
   const showContact = navVis.contact !== false;
+  const showListProperty =
+    settings?.enableGuestPropertyListing === true && navVis.listProperty !== false;
 
   // Clicking a link to the page that is already open does nothing in a
   // client-side navigation, so visitors think the button is broken. Reload
@@ -276,6 +281,19 @@ export function PublicHeader({
                 Reviews
               </Link>
             )}
+            {showListProperty && (
+              <button
+                type="button"
+                onClick={() => setRegisterOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[13px] font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <Home className="size-3.5" />
+                <span>List Property</span>
+                <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white leading-none">
+                  Free
+                </span>
+              </button>
+            )}
           </nav>
 
           {/* Right: phone + contact CTA + mobile toggle */}
@@ -379,6 +397,24 @@ export function PublicHeader({
                     {l.label}
                   </Link>
                 ))}
+              {showListProperty && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setRegisterOpen(true);
+                  }}
+                  className="flex items-center justify-between rounded-[16px] px-4 py-3 text-sm font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200/80 hover:bg-emerald-100 transition-colors cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Home className="size-4 text-emerald-700" />
+                    List Property
+                  </span>
+                  <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                    Free
+                  </span>
+                </button>
+              )}
               {officePhone && (
                 <a
                   href={`tel:${officePhone}`}
@@ -391,6 +427,15 @@ export function PublicHeader({
           </motion.div>
         )}
       </AnimatePresence>
+
+      {showListProperty && (
+        <RegisterPropertyModal
+          open={registerOpen}
+          onClose={() => setRegisterOpen(false)}
+          adminId={tenant.adminId}
+          agencySlug={tenant.agency}
+        />
+      )}
     </header>
   );
 }
