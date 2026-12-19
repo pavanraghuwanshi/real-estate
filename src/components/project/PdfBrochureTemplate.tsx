@@ -698,8 +698,7 @@ export function PdfBrochureTemplate({
             <p className="mt-2.5 flex items-center justify-center gap-1.5 text-sm font-medium text-white/90">
               <MapPin className="size-4 shrink-0 text-amber-300" />
               <span>
-                {[project.location?.city, project.location?.landmark].filter(Boolean).join(" · ") ||
-                  project.location?.address}
+                {[project.location?.city, project.location?.landmark].filter(Boolean).join(" · ")}
               </span>
             </p>
 
@@ -826,7 +825,7 @@ export function PdfBrochureTemplate({
                 <p className="mt-2.5 flex items-center gap-1.5 text-sm font-medium text-slate-600">
                   <MapPin className="size-4 shrink-0" style={{ color: theme.primary }} />
                   <span>
-                    {[project.location?.address, project.location?.landmark, project.location?.city]
+                    {[project.location?.landmark, project.location?.city]
                       .filter(Boolean)
                       .join(", ")}
                   </span>

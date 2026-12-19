@@ -726,8 +726,8 @@ export function SignatureHomeTemplate({
                         <ArrowUpRight className="size-3.5" />
                       </Link>
                       {proj.location?.city && (
-                        <span className="text-xs font-medium text-slate-500">
-                          {proj.location.address ? `${proj.location.address}, ` : ""}
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
+                          <MapPin className="size-3.5" />
                           {proj.location.city}
                         </span>
                       )}

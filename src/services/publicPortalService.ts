@@ -398,7 +398,8 @@ export function sanitizePublicProject(doc: any): SanitizedPublicProject {
     developerName: project.developerName,
     projectType: project.projectType,
     location: {
-      address: project.location?.address || "",
+      // Exact location address is CRM-only and intentionally omitted from public pages
+      address: "",
       city: project.location?.city || "",
       landmark: project.location?.landmark,
       pincode: project.location?.pincode,
