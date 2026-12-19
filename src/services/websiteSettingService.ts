@@ -115,10 +115,12 @@ export async function getWebsiteSettingsByAdminId(adminId: string) {
       about: true,
       testimonials: true,
       contact: true,
+      listProperty: true,
     },
     homeTemplate: "template2",
     enable3dEffects: true,
     enableGuestPropertyListing: false,
+    enableGuestListingBubble: true,
     guestListingBubblePosition: "bottom",
     leadPopup: DEFAULT_LEAD_POPUP,
     projectTemplate: "classic",
@@ -246,6 +248,7 @@ export async function upsertWebsiteSettings(
     about: existingNav.about !== false,
     testimonials: existingNav.testimonials !== false,
     contact: existingNav.contact !== false,
+    listProperty: existingNav.listProperty !== false,
   };
 
   // Template Design 2 (3D) is the default when no valid template is chosen
@@ -255,6 +258,7 @@ export async function upsertWebsiteSettings(
       : "template2";
   const normalizedEnable3dEffects = payload.enable3dEffects !== false;
   const normalizedGuestListing = payload.enableGuestPropertyListing === true;
+  const normalizedGuestListingBubble = payload.enableGuestListingBubble !== false;
   const normalizedGuestBubblePosition =
     payload.guestListingBubblePosition === "top" || payload.guestListingBubblePosition === "middle"
       ? payload.guestListingBubblePosition
@@ -284,6 +288,7 @@ export async function upsertWebsiteSettings(
         homeTemplate: normalizedHomeTemplate,
         enable3dEffects: normalizedEnable3dEffects,
         enableGuestPropertyListing: normalizedGuestListing,
+        enableGuestListingBubble: normalizedGuestListingBubble,
         guestListingBubblePosition: normalizedGuestBubblePosition,
         leadPopup: normalizedLeadPopup,
         projectTemplate: normalizedProjectTemplate,

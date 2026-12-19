@@ -40,6 +40,7 @@ export interface IWebsiteNavbarVisibility {
   about?: boolean;
   testimonials?: boolean;
   contact?: boolean;
+  listProperty?: boolean;
 }
 
 export interface IWebsiteSettingDocument extends Document {
@@ -132,6 +133,8 @@ export interface IWebsiteSettingDocument extends Document {
   enable3dEffects?: boolean;
   /** "Register your property for free" banner, bubble and form on the public site (off unless enabled). */
   enableGuestPropertyListing?: boolean;
+  /** Floating "Register your property" pop-up card on the left edge (only active when enableGuestPropertyListing is true). */
+  enableGuestListingBubble?: boolean;
   /** Vertical spot of the "Register your property" bubble on the left edge. */
   guestListingBubblePosition?: "top" | "middle" | "bottom";
   /** Default design for project detail pages (projects may override). */
@@ -303,6 +306,7 @@ const WebsiteSettingSchema = new Schema<IWebsiteSettingDocument>(
     },
     enable3dEffects: { type: Boolean, default: true },
     enableGuestPropertyListing: { type: Boolean, default: false },
+    enableGuestListingBubble: { type: Boolean, default: true },
     guestListingBubblePosition: {
       type: String,
       enum: ["top", "middle", "bottom"],
@@ -351,6 +355,7 @@ const WebsiteSettingSchema = new Schema<IWebsiteSettingDocument>(
       about: { type: Boolean, default: true },
       testimonials: { type: Boolean, default: true },
       contact: { type: Boolean, default: true },
+      listProperty: { type: Boolean, default: true },
     },
     seo: {
       metaTitle: { type: String, trim: true, default: "" },

@@ -108,7 +108,7 @@ export function PublicListingsClient({
     transactionType === "Sale"
       ? "Homes for sale"
       : transactionType === "Rent"
-        ? "Homes for rent"
+        ? "Properties for rent"
         : transactionType === "Lease"
           ? "Spaces for lease"
           : "Find your perfect property";
