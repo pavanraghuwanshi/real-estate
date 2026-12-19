@@ -255,6 +255,8 @@ export function ProjectsClient({
   const [uploadingFeatureIdx, setUploadingFeatureIdx] = useState<number | null>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [createValidationError, setCreateValidationError] = useState(false);
+  const [editValidationError, setEditValidationError] = useState(false);
 
   // Edit Project Modal State
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -569,6 +571,7 @@ export function ProjectsClient({
         : [],
     );
     setEditBrochureUrl(p.brochureUrl || "");
+    setEditValidationError(false);
     setEditPdfPublicPages(Array.isArray(p.pdfPublicPages) ? p.pdfPublicPages : []);
     setEditPdfShowcasePage(typeof p.pdfShowcasePage === "number" && p.pdfShowcasePage > 0 ? p.pdfShowcasePage : 1);
     setEditPdfPageNotes(Array.isArray(p.pdfPageNotes) ? p.pdfPageNotes : []);
@@ -643,6 +646,17 @@ export function ProjectsClient({
   const handleUpdateProject = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingProjectId) return;
+    if (
+      !editFormData.name.trim() ||
+      !editFormData.developerName.trim() ||
+      !editFormData.city.trim() ||
+      !editFormData.address.trim()
+    ) {
+      setEditValidationError(true);
+      toast.error("Project name, developer, city, and location address are mandatory");
+      return;
+    }
+    setEditValidationError(false);
 
     const mapCheck = validateGoogleMapsEmbedInput(editFormData.googleMapsEmbedUrl);
     if (!mapCheck.valid) {
@@ -802,10 +816,17 @@ export function ProjectsClient({
 
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name.trim() || !formData.developerName.trim() || !formData.city.trim()) {
-      toast.error("Project name, developer, and city are mandatory");
+    if (
+      !formData.name.trim() ||
+      !formData.developerName.trim() ||
+      !formData.city.trim() ||
+      !formData.address.trim()
+    ) {
+      setCreateValidationError(true);
+      toast.error("Project name, developer, city, and location address are mandatory");
       return;
     }
+    setCreateValidationError(false);
 
     const mapCheck = validateGoogleMapsEmbedInput(formData.googleMapsEmbedUrl);
     if (!mapCheck.valid) {
@@ -2094,15 +2115,25 @@ export function ProjectsClient({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Location Address
+                  Location Address <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
+                  required
                   placeholder="e.g. Off Sarjapur Road, Near Wipro Campus"
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  className="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className={`w-full px-3 py-1.5 text-xs border rounded-lg focus:outline-none focus:ring-2 ${
+                    createValidationError && !formData.address.trim()
+                      ? "border-rose-500 bg-rose-50/40 focus:ring-rose-500"
+                      : "border-slate-200 focus:ring-blue-500"
+                  }`}
                 />
+                {createValidationError && !formData.address.trim() && (
+                  <p className="mt-1 text-[11px] font-semibold text-rose-600">
+                    Location address is required.
+                  </p>
+                )}
               </div>
 
               {(() => {
@@ -2927,14 +2958,24 @@ export function ProjectsClient({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Location Address
+                  Location Address <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
+                  required
                   value={editFormData.address}
                   onChange={(e) => setEditFormData({ ...editFormData, address: e.target.value })}
-                  className="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className={`w-full px-3 py-1.5 text-xs border rounded-lg focus:outline-none focus:ring-2 ${
+                    editValidationError && !editFormData.address.trim()
+                      ? "border-rose-500 bg-rose-50/40 focus:ring-rose-500"
+                      : "border-slate-200 focus:ring-indigo-500"
+                  }`}
                 />
+                {editValidationError && !editFormData.address.trim() && (
+                  <p className="mt-1 text-[11px] font-semibold text-rose-600">
+                    Location address is required.
+                  </p>
+                )}
               </div>
 
               {(() => {

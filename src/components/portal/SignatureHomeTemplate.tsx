@@ -602,31 +602,161 @@ export function SignatureHomeTemplate({
         <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-24">
           <FadeUp>
             <SectionHeading
-              eyebrow={t("sig_projects_eyebrow")}
-              title={t("sig_projects_title")}
-              subtitle={t("sig_projects_subtitle")}
+              eyebrow={t("sig_projects_eyebrow") || "FEATURED PROJECTS"}
+              title={t("sig_projects_title") || "Our Projects"}
+              subtitle={
+                t("sig_projects_subtitle") ||
+                "Explore our handpicked residential and commercial developments."
+              }
               action={
                 <CityPills
                   cities={projectCities}
                   value={projectCity}
                   onChange={setProjectCity}
-                  allLabel={t("sig_city_all")}
+                  allLabel={t("sig_city_all") || "All"}
                 />
               }
             />
           </FadeUp>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 lg:grid-rows-2 gap-4 lg:h-[620px]">
-            {visibleProjects.map((proj, idx) => {
+          {visibleProjects.length === 1 ? (
+            (() => {
+              const proj = visibleProjects[0];
               const img = proj.media?.coverImage || proj.media?.images?.[0] || "";
               const href = `/portal-projects/${proj.slug || proj.id}${agencyQuerySuffix}`;
-              const big = idx === 0;
               const price = getProjectPrice(proj);
               const possession = formatPossession(proj.possessionDate);
               return (
-                <motion.div
-                  key={proj.id}
-                  className={`${big ? "sm:col-span-2 lg:row-span-2" : ""} min-h-[260px]`}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                  <Link
+                    href={href}
+                    className="group relative lg:col-span-7 flex min-h-[340px] lg:min-h-[440px] flex-col justify-end overflow-hidden rounded-[28px] bg-deep-green text-white shadow-lg"
+                  >
+                    {img ? (
+                      <img
+                        src={img}
+                        alt={proj.name}
+                        loading="lazy"
+                        className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="absolute inset-0 grid place-items-center">
+                        <Building2 className="size-16 text-white/30" strokeWidth={1.2} />
+                      </div>
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                    <div className="absolute left-5 top-5 flex flex-wrap gap-2">
+                      {(prettify(proj.constructionStatus) || prettify(proj.projectType) || t("sig_project_badge")) && (
+                        <span className="rounded-full bg-white/95 px-3.5 py-1 text-[11px] font-bold capitalize text-slate-900">
+                          {prettify(proj.constructionStatus) || prettify(proj.projectType) || t("sig_project_badge")}
+                        </span>
+                      )}
+                      {proj.reraNumber && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-black/45 backdrop-blur px-3 py-1 text-[11px] font-medium text-white">
+                          <ShieldCheck className="size-3" /> {t("sig_rera") || "RERA"}
+                        </span>
+                      )}
+                    </div>
+                    <span className="absolute right-5 top-5 grid size-10 place-items-center rounded-full bg-white/15 backdrop-blur-md border border-white/30 transition-transform group-hover:rotate-45">
+                      <ArrowUpRight className="size-4" />
+                    </span>
+                    <div className="relative p-6 sm:p-8">
+                      {proj.developerName && (
+                        <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/75">
+                          {proj.developerName}
+                        </div>
+                      )}
+                      <h3 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight">
+                        {proj.name}
+                      </h3>
+                      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/85">
+                        {proj.location?.city && (
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="size-3.5" /> {proj.location.city}
+                          </span>
+                        )}
+                        {possession && (
+                          <span className="inline-flex items-center gap-1">
+                            <CalendarClock className="size-3.5" /> {[t("sig_possession"), possession].filter(Boolean).join(" ")}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </Link>
+
+                  <div className="lg:col-span-5 rounded-[28px] border border-slate-200/80 bg-white p-6 sm:p-8 shadow-sm flex flex-col justify-between gap-6">
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-[0.16em]" style={{ color: "var(--brass)" }}>
+                          {proj.projectType || "Featured Development"}
+                        </span>
+                        {price && (
+                          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-900">
+                            {price}
+                          </span>
+                        )}
+                      </div>
+                      <div>
+                        <h4 className="text-xl font-bold text-slate-900">{proj.name}</h4>
+                        <p className="mt-2 text-sm leading-relaxed text-slate-600 line-clamp-4">
+                          {proj.description?.trim() ||
+                            `Discover ${proj.name} by ${proj.developerName}${proj.location?.city ? ` in ${proj.location.city}` : ""}. Explore floor plans, amenities, and pricing details.`}
+                        </p>
+                      </div>
+                      {Array.isArray(proj.amenities) && proj.amenities.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {proj.amenities.slice(0, 5).map((am) => (
+                            <span
+                              key={am}
+                              className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-medium text-slate-700"
+                            >
+                              {am}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100">
+                      <Link
+                        href={href}
+                        className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800"
+                      >
+                        Explore Project
+                        <ArrowUpRight className="size-3.5" />
+                      </Link>
+                      {proj.location?.city && (
+                        <span className="text-xs font-medium text-slate-500">
+                          {proj.location.address ? `${proj.location.address}, ` : ""}
+                          {proj.location.city}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()
+          ) : (
+            <div
+              className={
+                visibleProjects.length === 2
+                  ? "grid grid-cols-1 sm:grid-cols-2 gap-4 lg:h-[440px]"
+                  : visibleProjects.length === 3
+                    ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 lg:grid-rows-2 gap-4 lg:h-[540px]"
+                    : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 lg:grid-rows-2 gap-4 lg:h-[620px]"
+              }
+            >
+              {visibleProjects.map((proj, idx) => {
+                const img = proj.media?.coverImage || proj.media?.images?.[0] || "";
+                const href = `/portal-projects/${proj.slug || proj.id}${agencyQuerySuffix}`;
+                const big = visibleProjects.length >= 3 && idx === 0;
+                const wideSecondRow = visibleProjects.length === 3 && idx > 0;
+                const price = getProjectPrice(proj);
+                const possession = formatPossession(proj.possessionDate);
+                return (
+                  <motion.div
+                    key={proj.id}
+                    className={`${big ? "sm:col-span-2 lg:row-span-2" : wideSecondRow ? "lg:col-span-2" : ""} min-h-[260px]`}
                   initial={{ opacity: 0, y: 30, rotateX: is3d ? 14 : 0 }}
                   whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
                   viewport={{ once: true, margin: "-60px" }}
@@ -701,10 +831,13 @@ export function SignatureHomeTemplate({
                 </motion.div>
               );
             })}
-          </div>
+            </div>
+          )}
 
           <div className="mt-10 flex justify-center">
-            <PillLink href={`/portal-projects${agencyQuerySuffix}`}>{t("sig_browse_projects")}</PillLink>
+            <PillLink href={`/portal-projects${agencyQuerySuffix}`}>
+              {t("sig_browse_projects") || "Explore All Projects"}
+            </PillLink>
           </div>
         </section>
       )}

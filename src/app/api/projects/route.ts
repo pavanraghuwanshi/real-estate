@@ -124,8 +124,11 @@ export async function POST(req: NextRequest) {
       seo,
     } = body;
 
-    if (!name?.trim() || !developerName?.trim() || !location?.city?.trim()) {
-      return errorResponse("Project name, developer name, and city are mandatory", 400);
+    if (!name?.trim() || !developerName?.trim() || !location?.city?.trim() || !location?.address?.trim()) {
+      return errorResponse(
+        "Project name, developer name, city, and location address are mandatory",
+        400,
+      );
     }
 
     const deletedProject = await Project.findOne({
