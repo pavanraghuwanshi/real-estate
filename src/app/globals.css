@@ -214,11 +214,6 @@ html[data-public-site] .host-loader-platform {
   html[data-custom-domain] select {
     font-size: 16px !important;
   }
-  /* leave room so the floating WhatsApp / Contact buttons never cover the
-     last lines of the page footer */
-  .site-modern {
-    padding-bottom: 72px;
-  }
 }
 html[data-public-site],
 html[data-custom-domain] {
