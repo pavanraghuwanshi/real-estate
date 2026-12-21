@@ -247,7 +247,7 @@ export default function PublicPortalClient({
 
   if (homeTemplate === "default") {
     return (
-      <div className="pb-20">
+      <div className="pb-4 sm:pb-20">
         <PageHero
           eyebrow={heroSettings?.eyebrowText?.trim() || undefined}
           title={heroSettings?.headline?.trim() || t("home_hero_headline") || undefined}
@@ -300,7 +300,7 @@ export default function PublicPortalClient({
   const heroSubheadline = heroSettings?.subheadline?.trim() || "";
 
   return (
-    <div className="site-classic min-h-screen bg-paper pb-20">
+    <div className="site-classic min-h-screen bg-paper pb-4 sm:pb-20">
       {/* Hero: solid ink-green plate, or the agency's cover banner */}
       <section
         className={`relative w-full overflow-hidden pt-12 pb-24 border-b-2 border-brass bg-ink-green text-paper ${

@@ -498,7 +498,7 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
 
       {/* Gallery */}
       {d.gallery.length > 1 && (
-        <section id="lp-gallery" className="scroll-mt-32 mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-20">
+        <section id="lp-gallery" className="scroll-mt-32 mx-auto max-w-7xl px-4 pb-12 sm:pb-16 sm:px-6 lg:px-8 lg:pb-20">
           <Reveal>
             <Kicker>Gallery</Kicker>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Experience {project.name}</h2>
@@ -518,7 +518,7 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
 
       {/* Videos */}
       {(d.videos.length > 0 || d.socialUrls.length > 0) && (
-        <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-20">
+        <section className="mx-auto max-w-7xl px-4 pb-12 sm:pb-16 sm:px-6 lg:px-8 lg:pb-20">
           {d.videos.length > 0 && (
             <div className="grid gap-4 md:grid-cols-2">
               {d.videos.slice(0, 2).map((src) => (
@@ -651,7 +651,7 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
       {/* Closing CTA */}
       <section className="px-4 pb-6 sm:px-8 sm:pb-8">
         <div
-          className="relative overflow-hidden rounded-[32px] px-6 py-16 text-center"
+          className="relative overflow-hidden rounded-[32px] px-6 py-10 sm:py-16 text-center"
           style={{
             background:
               "radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--brass) 45%, transparent), transparent 60%), linear-gradient(135deg, var(--ink-green), var(--deep-green))",
@@ -844,7 +844,7 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
 
       {/* Overview */}
       {project.description && (
-        <section className="mx-auto max-w-4xl px-4 py-16 text-center sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-4xl px-4 py-10 sm:py-16 text-center sm:px-6 lg:px-8">
           <Reveal>
             <Kicker>Overview</Kicker>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Your gateway to better living</h2>
@@ -855,7 +855,7 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
 
       {/* Gallery tabs */}
       {(d.gallery.length > 1 || hasVideos) && (
-        <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-7xl px-4 pb-12 sm:pb-16 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <Kicker>Gallery</Kicker>
@@ -1001,7 +1001,7 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
       )}
 
       {/* Location */}
-      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-7xl px-4 pb-12 sm:pb-16 sm:px-6 lg:px-8">
         <div className="grid overflow-hidden rounded-[32px] bg-white shadow-sm lg:grid-cols-12">
           <div className="p-8 lg:col-span-5 lg:p-10">
             <Kicker>Prime location</Kicker>
@@ -1047,7 +1047,7 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
       </section>
 
       {/* Developer */}
-      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-7xl px-4 pb-12 sm:pb-16 sm:px-6 lg:px-8">
         <div className="grid gap-6 rounded-[32px] border border-slate-200 bg-white p-8 lg:grid-cols-12 lg:items-center lg:p-10">
           <div className="lg:col-span-8">
             <Kicker>The developer</Kicker>
@@ -1073,9 +1073,9 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
       </section>
 
       {/* Urgency band */}
-      <section className="px-3 pb-16 sm:px-5">
+      <section className="px-3 pb-12 sm:pb-16 sm:px-5">
         <div
-          className="mx-auto flex max-w-[1400px] flex-col items-center gap-6 rounded-[36px] px-6 py-14 text-center text-white"
+          className="mx-auto flex max-w-[1400px] flex-col items-center gap-6 rounded-[36px] px-6 py-10 sm:py-14 text-center text-white"
           style={{
             background:
               "radial-gradient(ellipse at 85% 0%, color-mix(in srgb, var(--brass) 50%, transparent), transparent 55%), linear-gradient(135deg, var(--ink-green), var(--deep-green))",
@@ -1109,7 +1109,7 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
       </section>
 
       {/* Callback form */}
-      <section id="mt-callback" className="scroll-mt-28 mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
+      <section id="mt-callback" className="scroll-mt-28 mx-auto max-w-7xl px-4 pb-12 sm:pb-20 sm:px-6 lg:px-8">
         <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-5">
             <Kicker>Get a callback</Kicker>
@@ -1428,13 +1428,13 @@ function SkylineTemplate(props: ProjectLandingTemplateProps) {
       </div>
 
       {(d.videos.length > 0 || d.socialUrls.length > 0) && (
-        <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-7xl px-4 pt-12 sm:pt-16 sm:px-6 lg:px-8">
           <VideosBlock d={d} project={project} youtubeChannelUrl={youtubeChannelUrl} />
         </section>
       )}
 
       {d.floorPlans.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-7xl px-4 pt-12 sm:pt-16 sm:px-6 lg:px-8">
           <div className="mb-8 text-center">
             <Kicker>Floor plans</Kicker>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight">Find the layout that fits</h2>
@@ -1584,7 +1584,7 @@ function PrestigeTemplate(props: ProjectLandingTemplateProps) {
 
       {/* Intro */}
       {project.description && (
-        <section className="mx-auto max-w-4xl px-4 py-20 text-center sm:px-6">
+        <section className="mx-auto max-w-4xl px-4 py-12 sm:py-20 text-center sm:px-6">
           <Reveal>
             <Kicker>The residence</Kicker>
             <p className="mt-5 whitespace-pre-line text-xl leading-relaxed text-slate-700 sm:text-2xl">
@@ -1596,7 +1596,7 @@ function PrestigeTemplate(props: ProjectLandingTemplateProps) {
 
       {/* Alternating story rows */}
       {rows.length > 0 && (
-        <section className={`mx-auto max-w-7xl space-y-16 px-4 sm:px-6 lg:px-8 ${project.description ? "" : "pt-20"}`}>
+        <section className={`mx-auto max-w-7xl space-y-12 sm:space-y-16 px-4 sm:px-6 lg:px-8 ${project.description ? "" : "pt-12 sm:pt-20"}`}>
           {rows.map((row, i) => (
             <Reveal key={`${row.imageUrl}-${i}`}>
               <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
@@ -1628,8 +1628,8 @@ function PrestigeTemplate(props: ProjectLandingTemplateProps) {
 
       {/* Amenities on dark panel */}
       {amenities.length > 0 && (
-        <section className="px-3 pt-20 sm:px-5">
-          <div className="mx-auto max-w-[1400px] rounded-[36px] bg-slate-950 px-6 py-16 text-white sm:px-12">
+        <section className="px-3 pt-12 sm:pt-20 sm:px-5">
+          <div className="mx-auto max-w-[1400px] rounded-[36px] bg-slate-950 px-6 py-10 sm:py-16 text-white sm:px-12">
             <div className="grid gap-10 lg:grid-cols-12">
               <div className="lg:col-span-4">
                 <Kicker>Amenities</Kicker>
@@ -1653,13 +1653,13 @@ function PrestigeTemplate(props: ProjectLandingTemplateProps) {
       )}
 
       {(d.videos.length > 0 || d.socialUrls.length > 0) && (
-        <section className="mx-auto max-w-7xl px-4 pt-20 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-7xl px-4 pt-12 sm:pt-20 sm:px-6 lg:px-8">
           <VideosBlock d={d} project={project} youtubeChannelUrl={youtubeChannelUrl} />
         </section>
       )}
 
       {d.floorPlans.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 pt-20 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-7xl px-4 pt-12 sm:pt-20 sm:px-6 lg:px-8">
           <div className="mb-8 text-center">
             <Kicker>Floor plans</Kicker>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Considered layouts</h2>
@@ -1669,7 +1669,7 @@ function PrestigeTemplate(props: ProjectLandingTemplateProps) {
       )}
 
       {/* Location + form */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-7xl px-4 py-12 sm:py-20 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-5">
             <Kicker>Private viewing</Kicker>

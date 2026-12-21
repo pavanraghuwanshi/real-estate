@@ -360,7 +360,7 @@ export function SignatureHomeTemplate({
   };
 
   return (
-    <div className="bg-[#f4f5f2] text-slate-900 pb-24 overflow-x-clip">
+    <div className="bg-[#f4f5f2] text-slate-900 pb-4 sm:pb-24 overflow-x-clip">
       {/* ============================== HERO ============================== */}
       <section className="px-3 sm:px-5 pt-4 sm:pt-6">
         {/* Phones / tablets: the banner is its own card and the filter bar sits
@@ -602,7 +602,7 @@ export function SignatureHomeTemplate({
             })}
           </div>
 
-          <div className="mt-10 flex justify-center">
+          <div className="mt-6 sm:mt-10 flex justify-center">
             <PillLink href={`/portal-listings${agencyQuerySuffix}`}>{t("sig_view_all_properties")}</PillLink>
           </div>
         </section>
@@ -853,7 +853,7 @@ export function SignatureHomeTemplate({
             </div>
           )}
 
-          <div className="mt-10 flex justify-center">
+          <div className="mt-6 sm:mt-10 flex justify-center">
             <PillLink href={`/portal-projects${agencyQuerySuffix}`}>
               {t("sig_browse_projects") || "Explore All Projects"}
             </PillLink>

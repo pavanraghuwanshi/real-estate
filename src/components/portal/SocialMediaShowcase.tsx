@@ -53,14 +53,14 @@ export function SocialMediaShowcase({
       className={
         compactSingle
           ? "bg-slate-950 text-white rounded-[28px] p-5"
-          : "px-3 sm:px-5 my-12"
+          : "px-3 sm:px-5 mt-9 mb-2 sm:my-12"
       }
     >
       <div
         className={
           compactSingle
             ? "space-y-4"
-            : "relative mx-auto max-w-[1400px] overflow-hidden rounded-[36px] bg-slate-950 text-white px-5 sm:px-10 lg:px-14 py-12 space-y-8"
+            : "relative mx-auto max-w-[1400px] overflow-hidden rounded-[28px] sm:rounded-[36px] bg-slate-950 text-white px-4 sm:px-10 lg:px-14 py-5 sm:py-12 space-y-5 sm:space-y-8"
         }
       >
         {!compactSingle && (eyebrow || heading) && (
@@ -86,8 +86,8 @@ export function SocialMediaShowcase({
             compactSingle
               ? "grid grid-cols-1 max-w-md gap-4 items-stretch"
               : columns === 5
-                ? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 items-stretch"
-                : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch"
+                ? "flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-px-4 sm:scroll-px-0 -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0 sm:grid sm:overflow-visible sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 sm:gap-4 items-stretch [&>*]:w-[78%] [&>*]:shrink-0 [&>*]:snap-start sm:[&>*]:w-auto"
+                : "flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-px-4 sm:scroll-px-0 -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0 sm:grid sm:overflow-visible sm:grid-cols-2 lg:grid-cols-4 sm:gap-5 items-stretch [&>*]:w-[78%] [&>*]:shrink-0 [&>*]:snap-start sm:[&>*]:w-auto"
           }
         >
           {validItems.map((item) => {

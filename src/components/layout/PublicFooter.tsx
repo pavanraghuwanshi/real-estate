@@ -203,7 +203,7 @@ export function PublicFooter({
   const linkClass = "text-sm opacity-80 hover:opacity-100 hover:translate-x-0.5 inline-block transition-all";
 
   return (
-    <footer id="contact" className="px-3 sm:px-5 pb-4 sm:pb-5 mt-16">
+    <footer id="contact" className="px-3 sm:px-5 pb-4 sm:pb-5 mt-8 sm:mt-16">
       <div
         className="relative mx-auto max-w-[1400px] overflow-hidden rounded-[32px] sm:rounded-[40px]"
         style={

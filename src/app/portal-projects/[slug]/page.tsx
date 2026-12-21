@@ -515,7 +515,7 @@ export default async function PublicProjectDetailPage({
         </div>
 
         {/* 2. About The Project & Key Highlights */}
-        <section id="overview" className="py-14 sm:py-18 px-4 sm:px-6 lg:px-8">
+        <section id="overview" className="py-10 sm:py-18 px-4 sm:px-6 lg:px-8">
           <div className="max-w-7xl mx-auto space-y-10">
             <div className="text-center max-w-3xl mx-auto">
               <span className="text-xs font-bold uppercase tracking-[0.18em] text-brass block">
@@ -584,7 +584,7 @@ export default async function PublicProjectDetailPage({
 
         {/* 4. Lifestyle Amenities */}
         {project.amenities && project.amenities.length > 0 && (
-          <section id="amenities" className="py-14 sm:py-16 px-4 sm:px-6 lg:px-8">
+          <section id="amenities" className="py-10 sm:py-16 px-4 sm:px-6 lg:px-8">
             <div className="max-w-7xl mx-auto space-y-8">
               <div className="text-center max-w-2xl mx-auto">
                 <span className="text-xs font-bold uppercase tracking-[0.18em] text-brass block">
@@ -634,7 +634,7 @@ export default async function PublicProjectDetailPage({
         {/* 5. Visual Experience — Explore Project (2-Column Feature Cards) & Master Plan */}
         <section
           id="gallery"
-          className="py-14 sm:py-16 px-4 sm:px-6 lg:px-8 mx-3 sm:mx-5 my-6 rounded-[36px] bg-white border border-slate-200/70"
+          className="py-10 sm:py-16 px-4 sm:px-6 lg:px-8 mx-3 sm:mx-5 my-6 rounded-[36px] bg-white border border-slate-200/70"
         >
           <div className="max-w-7xl mx-auto space-y-12">
             {(() => {
@@ -717,7 +717,7 @@ export default async function PublicProjectDetailPage({
           );
           if (socialUrls.length === 0) return null;
           return (
-            <section id="walkthrough" className="py-14 sm:py-16 px-4 sm:px-6 lg:px-8">
+            <section id="walkthrough" className="py-10 sm:py-16 px-4 sm:px-6 lg:px-8">
               <div className="max-w-7xl mx-auto">
                 <SocialMediaShowcase
                   compactSingle={socialUrls.length === 1}
@@ -740,7 +740,7 @@ export default async function PublicProjectDetailPage({
         {/* 7. Trust & Authority Band */}
         <section className="px-3 sm:px-5">
           <div
-            className="relative mx-auto max-w-[1400px] overflow-hidden rounded-[36px] px-6 py-14 text-white text-center space-y-4"
+            className="relative mx-auto max-w-[1400px] overflow-hidden rounded-[36px] px-6 py-10 sm:py-14 text-white text-center space-y-4"
             style={{
               background:
                 "radial-gradient(ellipse at 85% 20%, color-mix(in srgb, var(--brass) 40%, transparent), transparent 55%), linear-gradient(135deg, var(--deep-green), var(--ink-green))",
@@ -769,7 +769,7 @@ export default async function PublicProjectDetailPage({
         </section>
 
         {/* 8. Get In Touch / Book a Free Site Visit */}
-        <section id="contact" className="py-14 sm:py-18 px-4 sm:px-6 lg:px-8">
+        <section id="contact" className="py-10 sm:py-18 px-4 sm:px-6 lg:px-8">
           <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-5 space-y-6">
               <div>

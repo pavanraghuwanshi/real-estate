@@ -136,7 +136,7 @@ export function RegisterPropertyCTA({
 
   return (
     <>
-      <section className={`relative py-16 sm:py-20 ${isClassic ? "bg-paper" : ""}`}>
+      <section className={`relative pt-8 pb-2 sm:py-20 ${isClassic ? "bg-paper" : ""}`}>
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div
             className={`relative overflow-hidden px-6 py-10 sm:px-12 sm:py-14 text-white ${

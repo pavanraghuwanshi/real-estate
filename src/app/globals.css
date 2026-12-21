@@ -214,6 +214,24 @@ html[data-public-site] .host-loader-platform {
   html[data-custom-domain] select {
     font-size: 16px !important;
   }
+
+  /* Tighter vertical rhythm on phones: the large gaps between sections
+     (mt/mb/my-12…28, sized for desktop) are scaled down. sm: and larger
+     classes are untouched; negative margins (-mt-*) are separate classes. */
+  .site-modern .mt-12 { margin-top: 2.25rem; }
+  .site-modern .mt-14 { margin-top: 2.5rem; }
+  .site-modern .mt-16 { margin-top: 2.75rem; }
+  .site-modern .mt-20 { margin-top: 3rem; }
+  .site-modern .mt-24 { margin-top: 3.25rem; }
+  .site-modern .mt-28 { margin-top: 3.5rem; }
+  .site-modern .mb-12 { margin-bottom: 2.25rem; }
+  .site-modern .mb-14 { margin-bottom: 2.5rem; }
+  .site-modern .mb-16 { margin-bottom: 2.75rem; }
+  .site-modern .mb-20 { margin-bottom: 3rem; }
+  .site-modern .my-12 { margin-top: 2.25rem; margin-bottom: 2.25rem; }
+  .site-modern .my-14 { margin-top: 2.5rem; margin-bottom: 2.5rem; }
+  .site-modern .my-16 { margin-top: 2.75rem; margin-bottom: 2.75rem; }
+  .site-modern .my-20 { margin-top: 3rem; margin-bottom: 3rem; }
 }
 html[data-public-site],
 html[data-custom-domain] {
