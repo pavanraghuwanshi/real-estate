@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
+import { useSiteModal } from "@/hooks/useSiteModal";
 
 interface GalleryImageSliderProps {
   images: string[];
@@ -44,14 +45,11 @@ export function GalleryImageSlider({
     },
   };
 
+  // fullscreen viewer: lock page scroll and hide the floating chat buttons
+  useSiteModal(isFullscreen);
+
   useEffect(() => {
     if (!isFullscreen) return;
-    // keep the page behind the fullscreen viewer from scrolling
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const restoreScroll = () => {
-      document.body.style.overflow = prevOverflow;
-    };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setIsFullscreen(false);
@@ -64,7 +62,6 @@ export function GalleryImageSlider({
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
-      restoreScroll();
     };
   }, [isFullscreen, count]);
 

@@ -79,7 +79,7 @@ export function RegisterPropertyBubble({
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -40, scale: 0.9 }}
             transition={{ type: "spring", stiffness: 260, damping: 20 }}
-            className="fixed bottom-4 left-3 z-[59] flex h-12 items-center rounded-full p-[2px] overflow-hidden shadow-[0_15px_35px_-12px_rgba(15,23,42,0.55)]"
+            className="site-floating fixed bottom-4 left-3 z-[59] flex h-12 items-center rounded-full p-[2px] overflow-hidden shadow-[0_15px_35px_-12px_rgba(15,23,42,0.55)]"
           >
             <motion.span
               aria-hidden
@@ -130,7 +130,7 @@ export function RegisterPropertyBubble({
         {!phone && visible && !suppressed && !formOpen && (
           <div
             key="register-property-bubble-wrap"
-            className={`pointer-events-none fixed inset-y-0 left-4 sm:left-6 z-[59] flex ${pos.wrap}`}
+            className={`site-floating pointer-events-none fixed inset-y-0 left-4 sm:left-6 z-[59] flex ${pos.wrap}`}
           >
             <motion.div
               key="register-property-bubble"

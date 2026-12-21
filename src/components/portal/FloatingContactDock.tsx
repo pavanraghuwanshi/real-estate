@@ -161,7 +161,7 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
         )}
 
       {/* Dock buttons */}
-      <div className="fixed bottom-4 right-3 sm:bottom-6 sm:right-6 z-[60] flex flex-col items-end gap-2.5 sm:gap-3">
+      <div className="site-floating fixed bottom-4 right-3 sm:bottom-6 sm:right-6 z-[60] flex flex-col items-end gap-2.5 sm:gap-3">
         {/* Greeting bubble */}
         <AnimatePresence>
           {showGreeting && !open && !nudgeVisible && (

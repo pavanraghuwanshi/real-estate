@@ -19,6 +19,7 @@ import {
   sitePrimaryButtonClass,
 } from "@/components/portal/site-ui";
 import { withDownloadQuery } from "@/lib/uploadWithProgress";
+import { focusOnDesktop, useSiteModal } from "@/hooks/useSiteModal";
 
 interface PropertyInquiryModalProps {
   isOpen: boolean;
@@ -40,6 +41,9 @@ export function PropertyInquiryModal({
   adminId,
 }: PropertyInquiryModalProps) {
   const [submitting, setSubmitting] = useState(false);
+  // hide the floating chat buttons + lock page scroll while open
+  useSiteModal(Boolean(isOpen && property));
+
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
@@ -126,7 +130,7 @@ export function PropertyInquiryModal({
   return (
     <AnimatePresence>
       {isOpen && property && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 sm:p-4" style={{ perspective: 1400 }}>
+        <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ perspective: 1400 }}>
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -142,13 +146,13 @@ export function PropertyInquiryModal({
             exit={{ opacity: 0, rotateX: 12, y: 30, scale: 0.97 }}
             transition={{ type: "spring", stiffness: 260, damping: 26 }}
             style={{ transformOrigin: "bottom center" }}
-            className="relative z-10 w-full max-w-lg max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain rounded-[28px] sm:rounded-[32px] bg-white shadow-[0_40px_100px_-30px_rgba(0,0,0,0.6)]"
+            className="relative z-10 w-full max-w-lg max-h-[92dvh] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-t-[28px] sm:rounded-[32px] bg-white shadow-[0_40px_100px_-30px_rgba(0,0,0,0.6)]"
             role="dialog"
             aria-modal="true"
           >
             {/* Header band */}
             <div
-              className="relative px-6 sm:px-7 pt-6 pb-5 text-white"
+              className="relative px-5 sm:px-7 pt-5 sm:pt-6 pb-4 sm:pb-5 text-white"
               style={{
                 background:
                   "radial-gradient(ellipse at 90% 0%, color-mix(in srgb, var(--brass) 55%, transparent), transparent 60%), linear-gradient(135deg, var(--deep-green), var(--ink-green))",
@@ -171,18 +175,18 @@ export function PropertyInquiryModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close"
-                className="absolute right-5 top-5 grid size-9 place-items-center rounded-full bg-white/15 hover:bg-white/30 transition-colors cursor-pointer"
+                className="absolute right-4 top-4 sm:right-5 sm:top-5 grid size-9 place-items-center rounded-full bg-white/15 hover:bg-white/30 transition-colors cursor-pointer"
               >
                 <X className="size-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-3 p-6 sm:p-7">
+            <form onSubmit={handleSubmit} className="space-y-3 p-5 sm:p-7">
               <FieldShell label="Full name" icon={<User className="size-3.5" />} required>
                 <input
                   type="text"
                   required
-                  autoFocus
+                  ref={focusOnDesktop}
                   autoComplete="name"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -226,7 +230,7 @@ export function PropertyInquiryModal({
                 />
               </FieldShell>
 
-              <div className="flex items-center gap-2 pt-2">
+              <div className="sticky bottom-0 z-10 -mx-5 flex items-center gap-2 border-t border-slate-100 bg-white px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-2">
                 <button
                   type="button"
                   onClick={onClose}

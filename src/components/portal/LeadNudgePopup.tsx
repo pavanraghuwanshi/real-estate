@@ -303,7 +303,7 @@ export function LeadNudgePopup({
       {visible && !suppressed && suggestion && (
         <div
           key="lead-nudge"
-          className={`fixed z-[59] pointer-events-none inset-x-3 bottom-[92px] hidden sm:flex sm:bottom-0 sm:top-0 sm:pb-24 sm:inset-x-auto ${
+          className={`site-floating fixed z-[59] pointer-events-none inset-x-3 bottom-[92px] hidden sm:flex sm:bottom-0 sm:top-0 sm:pb-24 sm:inset-x-auto ${
             isLeft ? "sm:left-6" : "sm:right-6"
           } items-end sm:items-center`}
           style={{ perspective: 1200 }}

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { useSiteModal } from "@/hooks/useSiteModal";
 import Swal from "sweetalert2";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -212,6 +213,8 @@ export function RegisterPropertyModal({
   adminId?: string;
   agencySlug?: string;
 }) {
+  // hide the floating chat buttons + lock page scroll while open
+  useSiteModal(open);
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [images, setImages] = useState<string[]>([]);

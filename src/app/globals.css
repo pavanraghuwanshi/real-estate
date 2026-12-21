@@ -233,6 +233,12 @@ html[data-public-site] .host-loader-platform {
   .site-modern .my-16 { margin-top: 2.75rem; margin-bottom: 2.75rem; }
   .site-modern .my-20 { margin-top: 3rem; margin-bottom: 3rem; }
 }
+/* While a form / pop-up is open (useSiteModal), the floating WhatsApp /
+   Contact buttons and pop-up cards step aside so they never cover it. */
+html[data-site-modal] .site-floating {
+  display: none !important;
+}
+
 html[data-public-site],
 html[data-custom-domain] {
   -webkit-text-size-adjust: 100%;
