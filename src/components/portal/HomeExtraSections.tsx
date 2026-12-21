@@ -39,6 +39,7 @@ import { getSiteText } from "@/lib/siteText";
 import type { SanitizedPublicProperty } from "@/services/publicPortalService";
 import {
   isListSectionVisible,
+  latestSubtitle,
   normalizeHomeSections,
   type HomeListSection,
   type HomeSectionItem,
@@ -308,7 +309,7 @@ export function LatestPropertiesSection({
 
   return (
     <SectionShell variant={variant} id="latest-properties" compact>
-      <Heading variant={variant} eyebrow={cfg.eyebrow} title={cfg.title} subtitle={cfg.subtitle} action={tabsUi} />
+      <Heading variant={variant} eyebrow={cfg.eyebrow} title={cfg.title} subtitle={latestSubtitle(cfg.subtitle)} action={tabsUi} />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
         {items.map((p) => (
           <PropertyCard key={p.id} property={p} agencySlug={agencySlug} />

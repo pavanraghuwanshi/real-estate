@@ -170,11 +170,19 @@ export const HOME_LIST_SECTION_META: Record<
 
 export const HOME_LIST_SECTION_KEYS = Object.keys(HOME_LIST_SECTION_META) as HomeListSectionKey[];
 
+/** Latest Properties subtitle as shown: own text, else the default; "-" hides it. */
+export function latestSubtitle(subtitle?: string): string {
+  const own = (subtitle || "").trim();
+  if (own === "-") return "";
+  return own || DEFAULT_LATEST_SECTION.subtitle;
+}
+
 export const DEFAULT_LATEST_SECTION: HomeLatestSection = {
   enabled: true,
   eyebrow: "Fresh on the market",
   title: "Latest Properties",
-  subtitle: "",
+  // shown while the agency's subtitle is empty; "-" hides it (see latestSubtitle)
+  subtitle: "The newest homes and spaces for sale and rent, added as soon as they are listed.",
   limit: 6,
 };
 
@@ -236,6 +244,7 @@ export function normalizeHomeSections(raw: unknown): HomeSections {
       eyebrow:
         latest.eyebrow === undefined ? DEFAULT_LATEST_SECTION.eyebrow : str(latest.eyebrow, 60),
       title: str(latest.title, 100) || DEFAULT_LATEST_SECTION.title,
+      // kept as written ("" = default wording, "-" = hidden): resolved by latestSubtitle()
       subtitle: str(latest.subtitle, 300),
       limit: Number.isFinite(limit) ? Math.min(12, Math.max(3, Math.round(limit))) : 6,
     },

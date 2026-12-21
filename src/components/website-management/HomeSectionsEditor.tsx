@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import {
+  DEFAULT_LATEST_SECTION,
   HOME_LIST_SECTION_KEYS,
   HOME_LIST_SECTION_META,
   HOME_SERVICE_ICONS,
@@ -146,7 +147,7 @@ export function HomeSectionsEditor({
     </button>
   );
 
-  const headingFields = (key: EditorKey) => (
+  const headingFields = (key: EditorKey, subtitleDefault?: string) => (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
       <div>
         <label className={labelCls}>Small label above heading</label>
@@ -169,14 +170,28 @@ export function HomeSectionsEditor({
         />
       </div>
       <div>
-        <label className={labelCls}>Subtitle (optional)</label>
-        <input
-          type="text"
-          maxLength={300}
-          value={sections[key].subtitle || ""}
-          onChange={(e) => setSection(key, { subtitle: e.target.value })}
-          className={inputCls}
-        />
+        <label className={labelCls}>{subtitleDefault ? "Subheading" : "Subtitle (optional)"}</label>
+        {subtitleDefault ? (
+          <textarea
+            rows={2}
+            maxLength={300}
+            value={sections[key].subtitle ?? ""}
+            placeholder={`Empty — default: ${subtitleDefault}`}
+            onChange={(e) => setSection(key, { subtitle: e.target.value })}
+            className={inputCls}
+          />
+        ) : (
+          <input
+            type="text"
+            maxLength={300}
+            value={sections[key].subtitle || ""}
+            onChange={(e) => setSection(key, { subtitle: e.target.value })}
+            className={inputCls}
+          />
+        )}
+        {subtitleDefault && (
+          <p className="mt-1 text-[10px] text-slate-400">Empty uses the default shown · write - to hide it.</p>
+        )}
       </div>
     </div>
   );
@@ -453,7 +468,7 @@ export function HomeSectionsEditor({
             </div>
             {toggle("latestProperties")}
           </div>
-          {headingFields("latestProperties")}
+          {headingFields("latestProperties", DEFAULT_LATEST_SECTION.subtitle)}
           <div className="max-w-xs">
             <label className={labelCls}>Properties per tab</label>
             <select
