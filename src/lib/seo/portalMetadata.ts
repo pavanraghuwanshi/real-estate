@@ -21,6 +21,8 @@ export interface PortalSeoSettings {
   googleSiteVerification?: string;
   robotsIndex?: boolean;
   pages?: {
+    homeTitle?: string;
+    homeDescription?: string;
     propertiesTitle?: string;
     propertiesDescription?: string;
     projectsTitle?: string;
@@ -31,6 +33,7 @@ export interface PortalSeoSettings {
 }
 
 export type PortalPageType =
+  | "home"
   | "properties"
   | "projects"
   | "contact"
@@ -191,7 +194,13 @@ export function buildPortalMetadata({
   let description = overrides?.description?.trim() || "";
 
   if (!title) {
-    if (pageType === "properties") {
+    if (pageType === "home") {
+      title =
+        seo?.pages?.homeTitle?.trim() ||
+        seo?.metaTitle?.trim() ||
+        companyName ||
+        DEFAULT_PAGE_COPY.properties.title;
+    } else if (pageType === "properties") {
       title =
         seo?.pages?.propertiesTitle?.trim() ||
         seo?.metaTitle?.trim() ||
@@ -226,7 +235,13 @@ export function buildPortalMetadata({
   }
 
   if (!description) {
-    if (pageType === "properties") {
+    if (pageType === "home") {
+      description =
+        seo?.pages?.homeDescription?.trim() ||
+        seo?.metaDescription?.trim() ||
+        subheadline ||
+        DEFAULT_PAGE_COPY.properties.description;
+    } else if (pageType === "properties") {
       description =
         seo?.pages?.propertiesDescription?.trim() ||
         seo?.metaDescription?.trim() ||
@@ -330,7 +345,7 @@ export function buildPortalMetadata({
  * and builds Next.js Metadata.
  */
 export async function getPortalPageMetadata(options: {
-  pageType: "properties" | "projects" | "contact";
+  pageType: "home" | "properties" | "projects" | "contact";
   pathname: string;
   searchParams?: { agency?: string; adminId?: string };
 }): Promise<Metadata> {

@@ -109,8 +109,6 @@ export interface SiteContent {
     topBarLink: string;
     /** When filled, replaces the default menu. */
     menu: SiteMenuItem[];
-    listPropertyLabel: string;
-    contactLabel: string;
   };
   home: {
     heroButtons: SiteLink[];
@@ -324,8 +322,6 @@ export function normalizeSiteContent(raw: any): SiteContent {
         })
         .filter(Boolean)
         .slice(0, SITE_LIMITS.menu) as SiteMenuItem[],
-      listPropertyLabel: str(h.listPropertyLabel, 40),
-      contactLabel: str(h.contactLabel, 40),
     },
     home: {
       heroButtons: links(home.heroButtons, SITE_LIMITS.heroButtons),

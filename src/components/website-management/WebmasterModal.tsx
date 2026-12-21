@@ -43,6 +43,7 @@ import {
 import { toast } from "sonner";
 import { HERO_COVER_RATIO_OPTIONS } from "@/lib/websiteHero";
 import { PROJECT_TEMPLATES, type ProjectTemplateId } from "@/lib/projectTemplates";
+import { SITE_TEXT_DEFAULTS } from "@/lib/siteText";
 import { HeroBannerAdjuster } from "@/components/website-management/HeroBannerAdjuster";
 import { HomeSectionsEditor, type EditorKey } from "@/components/website-management/HomeSectionsEditor";
 import {
@@ -111,6 +112,99 @@ function clampToMaxChars(text: string, maxChars: number): string {
 function initialFormSettings(settings: any) {
   return settings || {};
 }
+
+
+/** Navbar Control: each menu section with the names it uses (first = main name). */
+const NAVBAR_ITEMS: Array<{
+  key: string;
+  label: string;
+  desc: string;
+  texts: Array<{ key: string; label: string; hint?: string }>;
+}> = [
+  { key: "home", label: "Home", desc: "Main agency portal landing page", texts: [{ key: "pw_nav_home", label: "Menu name" }] },
+  {
+    key: "buy",
+    label: "Buy (Dropdown)",
+    desc: "For Sale, New Projects & Commercial Buy links",
+    texts: [
+      { key: "pw_nav_buy", label: "Menu name" },
+      { key: "pw_nav_buy_homes", label: "Dropdown: homes for sale" },
+      { key: "pw_nav_buy_projects", label: "Dropdown: new projects" },
+      { key: "pw_nav_buy_commercial", label: "Dropdown: commercial for sale" },
+      { key: "pw_m_buy", label: "Phone menu name" },
+      { key: "pw_m_commercial", label: "Phone menu: commercial" },
+    ],
+  },
+  {
+    key: "rent",
+    label: "Rent (Dropdown)",
+    desc: "Rental Homes, Villas & Commercial Lease links",
+    texts: [
+      { key: "pw_nav_rent", label: "Menu name" },
+      { key: "pw_nav_rent_homes", label: "Dropdown: rental homes" },
+      { key: "pw_nav_rent_commercial", label: "Dropdown: commercial lease" },
+      { key: "pw_m_rent", label: "Phone menu name" },
+    ],
+  },
+  {
+    key: "properties",
+    label: "Properties",
+    desc: "Full curated property listings directory",
+    texts: [
+      { key: "pw_nav_properties", label: "Menu name" },
+      { key: "pw_m_all", label: "Phone menu name" },
+    ],
+  },
+  {
+    key: "projects",
+    label: "Projects",
+    desc: "New launches & township developments",
+    texts: [
+      { key: "pw_nav_projects", label: "Menu name" },
+      { key: "pw_m_projects", label: "Phone menu name" },
+    ],
+  },
+  {
+    key: "about",
+    label: "About Us",
+    desc: "Agency story, mission, vision & credentials",
+    texts: [
+      { key: "pw_nav_about", label: "Menu name" },
+      { key: "pw_m_about", label: "Phone menu name" },
+    ],
+  },
+  {
+    key: "testimonials",
+    label: "Testimonials",
+    desc: "Client reviews, YouTube & Instagram success stories",
+    texts: [
+      { key: "pw_nav_reviews", label: "Menu name" },
+      { key: "pw_m_testimonials", label: "Phone menu name" },
+    ],
+  },
+  {
+    key: "contact",
+    label: "Contact",
+    desc: "Office details, inquiry form & contact page",
+    texts: [
+      { key: "pw_contact_btn", label: "Button name" },
+      { key: "pw_contact_short", label: "Button name on phones" },
+      { key: "pw_m_contact", label: "Phone menu name" },
+      { key: "pw_call_label", label: "Label above the phone number" },
+      { key: "pw_call_now", label: "Call button (when Contact is unticked)" },
+      { key: "pw_m_call", label: "Phone menu call button", hint: "{phone} is replaced with the office number." },
+    ],
+  },
+  {
+    key: "listProperty",
+    label: "List Property",
+    desc: "Free property registration button (requires Property Registration enabled)",
+    texts: [
+      { key: "pw_list_property", label: "Button name" },
+      { key: "pw_free_badge", label: "“Free” badge", hint: "Write - to hide the badge." },
+    ],
+  },
+];
 
 export function WebmasterModal({
   isOpen,
@@ -674,65 +768,75 @@ export function WebmasterModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {[
-                  {
-                    key: "home",
-                    label: "Home",
-                    desc: "Main agency portal landing page",
-                  },
-                  {
-                    key: "buy",
-                    label: "Buy (Dropdown)",
-                    desc: "For Sale, New Projects & Commercial Buy links",
-                  },
-                  {
-                    key: "rent",
-                    label: "Rent (Dropdown)",
-                    desc: "Rental Homes, Villas & Commercial Lease links",
-                  },
-                  {
-                    key: "properties",
-                    label: "Properties",
-                    desc: "Full curated property listings directory",
-                  },
-                  {
-                    key: "projects",
-                    label: "Projects",
-                    desc: "New launches & township developments",
-                  },
-                  {
-                    key: "about",
-                    label: "About Us",
-                    desc: "Agency story, mission, vision & credentials",
-                  },
-                  {
-                    key: "testimonials",
-                    label: "Testimonials",
-                    desc: "Client reviews, YouTube & Instagram success stories",
-                  },
-                  {
-                    key: "contact",
-                    label: "Contact",
-                    desc: "Office details, inquiry form & contact page",
-                  },
-                  {
-                    key: "listProperty",
-                    label: "List Property",
-                    desc: "Free property registration button (requires Property Registration enabled)",
-                  },
-                ].map((item) => {
+              {(() => {
+                // Menu names: the box shows the name used now; text equal to
+                // the default is not saved, so the default keeps applying.
+                const saved: Record<string, string> = formData.templateContent || {};
+                const navText = (key: string) => saved[key] ?? SITE_TEXT_DEFAULTS[key] ?? "";
+                const setNavText = (key: string, value: string | undefined) =>
+                  setFormData((prev: any) => {
+                    const next = { ...(prev.templateContent || {}) };
+                    if (value === undefined || value.trim() === (SITE_TEXT_DEFAULTS[key] || "").trim()) delete next[key];
+                    else next[key] = value.slice(0, TEMPLATE_TEXT_MAX_CHARS);
+                    return { ...prev, templateContent: next };
+                  });
+                const renderNavText = (txt: { key: string; label: string; hint?: string }) => (
+                  <div key={txt.key}>
+                    <div className="flex items-center justify-between gap-2 mb-0.5">
+                      <span className="text-[10px] font-semibold text-slate-500">{txt.label}</span>
+                      {saved[txt.key] !== undefined && (
+                        <button
+                          type="button"
+                          onClick={() => setNavText(txt.key, undefined)}
+                          className="text-[10px] font-semibold text-slate-400 hover:text-red-600 cursor-pointer"
+                          title="Bring the default name back"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      type="text"
+                      value={navText(txt.key)}
+                      placeholder={`Empty — default: ${SITE_TEXT_DEFAULTS[txt.key] || ""}`}
+                      onChange={(e) => setNavText(txt.key, e.target.value)}
+                      className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-900 bg-white focus:outline-none focus:border-blue-400"
+                    />
+                    {txt.hint && <p className="mt-0.5 text-[10px] text-slate-400">{txt.hint}</p>}
+                  </div>
+                );
+                const customMenuOn =
+                  (formData.homeTemplate || "template2") === "template2" &&
+                  Array.isArray(formData.siteContent?.header?.menu) &&
+                  formData.siteContent.header.menu.length > 0;
+                return (
+                  <>
+                    <p className="text-[11px] text-slate-500">
+                      Change any name in the boxes (the current names are the default). Reset
+                      brings the default back{customMenuOn ? "" : "."}
+                      {customMenuOn && (
+                        <span className="text-amber-700">
+                          . Note: a custom menu is set in Header &amp; Menu, so the computer menu
+                          uses that; the List Property / Contact buttons and the phone menu
+                          names below still apply.
+                        </span>
+                      )}
+                    </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 items-start gap-3">
+                {NAVBAR_ITEMS.map((item) => {
                   const navState = formData.navbarVisibility || {};
                   const checked = navState[item.key] !== false;
+                  const [main, ...more] = item.texts;
                   return (
-                    <label
+                    <div
                       key={item.key}
-                      className={`flex items-start gap-3 p-3.5 rounded-xl border transition cursor-pointer ${
+                      className={`p-3.5 rounded-xl border transition ${
                         checked
                           ? "border-blue-300 bg-blue-50/50"
                           : "border-slate-200 bg-slate-50/60 opacity-75 hover:opacity-100"
                       }`}
                     >
+                    <label className="flex items-start gap-3 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={checked}
@@ -766,9 +870,26 @@ export function WebmasterModal({
                         </div>
                       </div>
                     </label>
+                    <div className="mt-2.5 pl-7 space-y-2">
+                      {renderNavText(main)}
+                      {more.length > 0 && (
+                        <details className="group">
+                          <summary className="cursor-pointer select-none text-[10px] font-semibold text-blue-700">
+                            More names ({more.length})
+                          </summary>
+                          <div className="mt-2 space-y-2">
+                            {more.map(renderNavText)}
+                          </div>
+                        </details>
+                      )}
+                    </div>
+                    </div>
                   );
                 })}
               </div>
+                  </>
+                );
+              })()}
 
               {/* Live Navbar Preview Strip */}
               <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
@@ -776,17 +897,11 @@ export function WebmasterModal({
                   Live Navbar Preview
                 </div>
                 <div className="bg-white border border-slate-200 rounded-lg px-4 py-2.5 flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-800">
-                  {[
-                    { key: "home", label: "Home" },
-                    { key: "buy", label: "Buy ▾" },
-                    { key: "rent", label: "Rent ▾" },
-                    { key: "properties", label: "Properties" },
-                    { key: "projects", label: "Projects" },
-                    { key: "about", label: "About Us" },
-                    { key: "testimonials", label: "Testimonials" },
-                    { key: "contact", label: "Contact" },
-                    { key: "listProperty", label: "List Property" },
-                  ]
+                  {NAVBAR_ITEMS.map((item) => {
+                    const key = item.texts[0].key;
+                    const name = (formData.templateContent || {})[key]?.trim() || SITE_TEXT_DEFAULTS[key] || item.label;
+                    return { key: item.key, label: item.key === "buy" || item.key === "rent" ? `${name} ▾` : name };
+                  })
                     .filter((n) => (formData.navbarVisibility || {})[n.key] !== false)
                     .map((n) => (
                       <span
@@ -2626,9 +2741,58 @@ export function WebmasterModal({
                   </p>
                 </div>
 
+                <div className="grid grid-cols-1 gap-3 p-3.5 rounded-xl border border-blue-200 bg-blue-50/40">
+                  <div className="text-xs font-bold text-slate-800">
+                    Home Page (/ and /portal-properties)
+                    <span className="ml-1.5 font-normal text-slate-500">
+                      — the title shown in Google and on the browser tab for your main page
+                    </span>
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-[11px] font-semibold text-slate-700">
+                        Home Page Title
+                      </label>
+                      <span className="text-[10px] text-slate-400">
+                        {(formData.seo?.pages?.homeTitle || "").length} characters
+                      </span>
+                    </div>
+                    <input
+                      type="text"
+                      value={formData.seo?.pages?.homeTitle || ""}
+                      onChange={(e) => handleSeoPageChange("homeTitle", e.target.value)}
+                      placeholder="e.g. 9PILLARS | Real Estate Advisory in Nagpur | Square Feet to Acres"
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500"
+                    />
+                    <p className="mt-1 text-[10px] text-slate-400">
+                      Used exactly as written. Empty: the Default Meta Title above, else your Company Name.
+                    </p>
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-[11px] font-semibold text-slate-700">
+                        Home Page Meta Description
+                      </label>
+                      <span className="text-[10px] text-slate-400">
+                        {(formData.seo?.pages?.homeDescription || "").length} characters
+                      </span>
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={formData.seo?.pages?.homeDescription || ""}
+                      onChange={(e) => handleSeoPageChange("homeDescription", e.target.value)}
+                      placeholder="e.g. 9PILLARS, established 2005: residential, commercial, industrial and land advisory in Nagpur."
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500"
+                    />
+                    <p className="mt-1 text-[10px] text-slate-400">
+                      Recommended 140–160 characters. Empty: the Default Meta Description above.
+                    </p>
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-3.5 rounded-xl border border-slate-200 bg-slate-50/50">
                   <div className="md:col-span-2 text-xs font-bold text-slate-800">
-                    Properties Listing Page (/portal-properties)
+                    Property Listings Page (/portal-listings)
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-700 mb-1">
@@ -3207,10 +3371,16 @@ export function WebmasterModal({
             const editingTemplate: HomeTemplateId =
               textTemplate ?? ((formData.homeTemplate || "template2") as HomeTemplateId);
             const content: Record<string, string> = formData.templateContent || {};
-            const setText = (key: string, value: string | undefined) =>
+            // lines with default wording show it in the box; text equal to the
+            // default is not saved, so later default changes still apply
+            const shownText = (fld: { key: string; defaultText?: string }) =>
+              content[fld.key] ?? fld.defaultText ?? "";
+            const isChanged = (fld: { key: string; defaultText?: string }) =>
+              Boolean(content[fld.key]?.trim()) && content[fld.key].trim() !== (fld.defaultText || "").trim();
+            const setText = (key: string, value: string | undefined, defaultText?: string) =>
               setFormData((prev: any) => {
                 const next = { ...(prev.templateContent || {}) };
-                if (value === undefined) delete next[key];
+                if (value === undefined || (defaultText && value.trim() === defaultText.trim())) delete next[key];
                 else next[key] = value.slice(0, TEMPLATE_TEXT_MAX_CHARS);
                 return { ...prev, templateContent: next };
               });
@@ -3220,7 +3390,7 @@ export function WebmasterModal({
                 ...group,
                 fields: query
                   ? group.fields.filter((fld) =>
-                      [fld.label, content[fld.key] || "", group.title]
+                      [fld.label, shownText(fld), group.title]
                         .join(" ")
                         .toLowerCase()
                         .includes(query),
@@ -3229,16 +3399,28 @@ export function WebmasterModal({
               }))
               .filter((group) => group.fields.length > 0);
             const allFields = TEMPLATE_TEXT_GROUPS[editingTemplate].flatMap((g) => g.fields);
-            const filledCount = allFields.filter((fld) => content[fld.key]?.trim()).length;
+            const filledCount = allFields.filter(isChanged).length;
+            const hasDefaults = allFields.some((fld) => fld.defaultText);
 
             return (
               <div className="space-y-4">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">Template Text</h3>
                   <p className="text-xs text-slate-500">
-                    Write every heading, button and label shown on your Home page. Nothing is
-                    pre-written: a line appears on your website only after you fill it in, and an
-                    empty line is hidden. Use{" "}
+                    {hasDefaults ? (
+                      <>
+                        Every heading, button and label of the website, section by section in the
+                        order they appear on the Home page. Each box shows the wording used now:
+                        change it to use your own, Reset brings the default back, and{" "}
+                        <code className="px-1 rounded bg-slate-100">-</code> hides a line. Use{" "}
+                      </>
+                    ) : (
+                      <>
+                        Write every heading, button and label shown on your Home page. Nothing is
+                        pre-written: a line appears on your website only after you fill it in, and
+                        an empty line is hidden. Use{" "}
+                      </>
+                    )}
                     <code className="px-1 rounded bg-slate-100">{"{company}"}</code> to insert your
                     company name.
                   </p>
@@ -3285,7 +3467,7 @@ export function WebmasterModal({
                 </div>
 
                 <p className="text-[11px] text-slate-500">
-                  {filledCount} of {allFields.length} lines filled in. Search dropdowns show only
+                  {filledCount} of {allFields.length} lines {hasDefaults ? "changed" : "filled in"}. Search dropdowns show only
                   the options you name; a dropdown with no named options is hidden.
                 </p>
 
@@ -3302,13 +3484,17 @@ export function WebmasterModal({
                     <summary className="cursor-pointer select-none px-4 py-3 text-xs font-bold text-slate-800">
                       {group.title}
                       <span className="ml-2 font-normal text-slate-400">
-                        {group.fields.filter((fld) => content[fld.key]?.trim()).length} /{" "}
-                        {group.fields.length} filled
+                        {group.fields.filter(isChanged).length} / {group.fields.length}{" "}
+                        {group.fields.some((fld) => fld.defaultText) ? "changed" : "filled"}
                       </span>
                     </summary>
+                    {group.description && (
+                      <p className="px-4 -mt-1 pb-3 text-[11px] text-slate-500">{group.description}</p>
+                    )}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3 px-4 pb-4">
                       {group.fields.map((fld) => {
-                        const value = content[fld.key] ?? "";
+                        const value = shownText(fld);
+                        const canReset = fld.defaultText ? isChanged(fld) || content[fld.key] !== undefined : Boolean(value);
                         const inputCls =
                           "w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-blue-400";
                         return (
@@ -3317,14 +3503,14 @@ export function WebmasterModal({
                               <label className="text-[11px] font-semibold text-slate-600">
                                 {fld.label}
                               </label>
-                              {value && (
+                              {canReset && (
                                 <button
                                   type="button"
                                   onClick={() => setText(fld.key, undefined)}
                                   className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500 hover:text-red-600 cursor-pointer"
-                                  title={fld.defaultText ? "Clear this line (the default wording comes back)" : "Clear this line (it will be hidden on the website)"}
+                                  title={fld.defaultText ? "Bring the default wording back" : "Clear this line (it will be hidden on the website)"}
                                 >
-                                  <X className="size-3" /> Clear
+                                  <X className="size-3" /> {fld.defaultText ? "Reset" : "Clear"}
                                 </button>
                               )}
                             </div>
@@ -3332,16 +3518,16 @@ export function WebmasterModal({
                               <textarea
                                 rows={2}
                                 value={value}
-                                placeholder={fld.defaultText ? `${fld.defaultText}` : "Empty — hidden on the website"}
-                                onChange={(e) => setText(fld.key, e.target.value)}
+                                placeholder={fld.defaultText ? `Empty — default: ${fld.defaultText}` : "Empty — hidden on the website"}
+                                onChange={(e) => setText(fld.key, e.target.value, fld.defaultText)}
                                 className={inputCls}
                               />
                             ) : (
                               <input
                                 type="text"
                                 value={value}
-                                placeholder={fld.defaultText ? `${fld.defaultText}` : "Empty — hidden on the website"}
-                                onChange={(e) => setText(fld.key, e.target.value)}
+                                placeholder={fld.defaultText ? `Empty — default: ${fld.defaultText}` : "Empty — hidden on the website"}
+                                onChange={(e) => setText(fld.key, e.target.value, fld.defaultText)}
                                 className={inputCls}
                               />
                             )}

@@ -165,9 +165,9 @@ export function PublicHeader({
   const w = getSiteText(settings, { company: displayName });
   const customMenu = siteContent.header.menu;
   const toSiteHref = (href: string) => resolveSiteHref(href, (p) => appendTenantQuery(p, tenant));
-  const listPropertyLabel = siteContent.header.listPropertyLabel || "List Property";
+  const listPropertyLabel = w("pw_list_property") || "List Property";
   const showFreeBadge = !/free/i.test(listPropertyLabel);
-  const contactLabel = siteContent.header.contactLabel || "Talk to an expert";
+  const contactLabel = w("pw_contact_btn") || "Talk to an expert";
 
   // Highlight the single menu link that best matches the current page: same
   // path, and every filter in the link (e.g. transactionType=Rent) present in

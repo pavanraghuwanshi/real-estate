@@ -1,6 +1,8 @@
 import mongoose, { Document, Schema, Types } from "mongoose";
 
 export interface IWebsiteSeoPages {
+  homeTitle?: string;
+  homeDescription?: string;
   propertiesTitle?: string;
   propertiesDescription?: string;
   projectsTitle?: string;
@@ -372,6 +374,8 @@ const WebsiteSettingSchema = new Schema<IWebsiteSettingDocument>(
       googleSiteVerification: { type: String, trim: true, default: "" },
       robotsIndex: { type: Boolean, default: true },
       pages: {
+        homeTitle: { type: String, trim: true, default: "" },
+        homeDescription: { type: String, trim: true, default: "" },
         propertiesTitle: { type: String, trim: true, default: "" },
         propertiesDescription: { type: String, trim: true, default: "" },
         projectsTitle: { type: String, trim: true, default: "" },

@@ -5,8 +5,10 @@
  *
  * Public pages are rendered on the server, so after tapping a link (e.g.
  * Buy → Rent in the menu) the old page stays on screen until the new one
- * arrives. This shows a thin progress bar at once and, if loading takes a
- * moment, a centred "Loading…" card, until the URL actually changes.
+ * arrives. Next.js shows the route's loading.tsx only when the page itself
+ * changes, not when just the query does (Buy and Rent are both
+ * /portal-listings), so this shows the same website loader (HostAwareLoader,
+ * the branded loader on public sites) until the URL actually changes.
  *
  * Internal <a>/<Link> clicks are picked up automatically; code that navigates
  * with router.push should call `startSiteNavigation(href)` first.
@@ -14,11 +16,9 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
-import { Loader2 } from "lucide-react";
+import { HostAwareLoader } from "@/components/ui/HostAwareLoader";
 
 const START_EVENT = "site-nav-start";
-const CARD_DELAY_MS = 220; // fast loads only flash the bar, never the card
 const SAFETY_TIMEOUT_MS = 15_000; // never leave the loader up forever
 
 function sameAsCurrent(url: URL) {
@@ -45,14 +45,12 @@ export function SiteNavLoader() {
   // URL the navigation started from; the loader shows only while the URL is
   // still that one, so it disappears by itself once the new page arrives.
   const [pendingFrom, setPendingFrom] = useState<string | null>(null);
-  const [cardFor, setCardFor] = useState<string | null>(null);
   // once the URL changes, forget the finished navigation (so coming back to
   // the old URL later, e.g. Buy → Rent → Buy, doesn't re-show the loader)
   const [seenKey, setSeenKey] = useState(routeKey);
   if (seenKey !== routeKey) {
     setSeenKey(routeKey);
     setPendingFrom(null);
-    setCardFor(null);
   }
   const timers = useRef<number[]>([]);
   const routeKeyRef = useRef(routeKey);
@@ -60,7 +58,6 @@ export function SiteNavLoader() {
     routeKeyRef.current = routeKey;
   }, [routeKey]);
   const active = pendingFrom !== null && pendingFrom === routeKey;
-  const showCard = active && cardFor === pendingFrom;
 
   const clearTimers = () => {
     timers.current.forEach((t) => window.clearTimeout(t));
@@ -73,8 +70,6 @@ export function SiteNavLoader() {
       clearTimers();
       const from = routeKeyRef.current;
       setPendingFrom(from);
-      setCardFor(null);
-      timers.current.push(window.setTimeout(() => setCardFor(from), CARD_DELAY_MS));
       timers.current.push(window.setTimeout(() => setPendingFrom(null), SAFETY_TIMEOUT_MS));
     };
 
@@ -107,53 +102,6 @@ export function SiteNavLoader() {
     };
   }, []);
 
-  return (
-    <AnimatePresence>
-      {active && (
-        <motion.div
-          key="site-nav-loader"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.15 }}
-          className="pointer-events-none fixed inset-0 z-[65]"
-          role="status"
-          aria-live="polite"
-        >
-          {/* top progress bar */}
-          <div className="absolute inset-x-0 top-0 h-[3px] overflow-hidden bg-transparent">
-            <motion.div
-              className="h-full w-1/3 rounded-full"
-              style={{ background: "linear-gradient(90deg, var(--brass), var(--ink-green))" }}
-              initial={{ x: "-100%" }}
-              animate={{ x: "300%" }}
-              transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }}
-            />
-          </div>
-
-          <AnimatePresence>
-            {showCard && (
-              <motion.div
-                key="site-nav-card"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="absolute inset-0 grid place-items-center bg-white/45 backdrop-blur-[2px]"
-              >
-                <motion.div
-                  initial={{ scale: 0.92, y: 8 }}
-                  animate={{ scale: 1, y: 0 }}
-                  className="flex items-center gap-3 rounded-full bg-white px-5 py-3 text-sm font-semibold text-slate-800 shadow-[0_20px_50px_-18px_rgba(15,23,42,0.45)] ring-1 ring-slate-100"
-                >
-                  <Loader2 className="size-5 animate-spin" style={{ color: "var(--ink-green)" }} />
-                  Loading…
-                </motion.div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-          <span className="sr-only">Loading page</span>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
+  if (!active) return null;
+  return <HostAwareLoader message="Loading…" subMessage="Please wait while the page loads" />;
 }

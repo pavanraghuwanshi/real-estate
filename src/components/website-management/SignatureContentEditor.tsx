@@ -476,17 +476,10 @@ export function SignatureContentEditor({
             />
           </SectionCard>
 
-          <SectionCard title="Header buttons">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field label="List Property button" hint="Shown when guest property listing is on. Default: List Property">
-                <Text value={header.listPropertyLabel} onChange={(listPropertyLabel) => set("header", { listPropertyLabel })} placeholder="List Property (Free)" />
-              </Field>
-              <Field label="Contact button" hint="Default: Talk to an expert">
-                <Text value={header.contactLabel} onChange={(contactLabel) => set("header", { contactLabel })} placeholder="Talk to an Expert" />
-              </Field>
-            </div>
-            <p className="text-[10px] text-slate-400">Tagline under the logo: Logo &amp; Brand → Tagline.</p>
-          </SectionCard>
+          <p className="text-[11px] text-slate-500">
+            Names of the standard menu links and of the List Property / Contact buttons: Navbar
+            Control tab. Tagline under the logo: Logo &amp; Brand → Tagline.
+          </p>
         </>
       )}
 

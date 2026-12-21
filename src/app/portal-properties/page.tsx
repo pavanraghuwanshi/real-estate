@@ -26,7 +26,7 @@ export async function generateMetadata({
 }: PublicPropertiesPageProps): Promise<Metadata> {
   const resolvedSearchParams = await searchParams;
   return getPortalPageMetadata({
-    pageType: "properties",
+    pageType: "home",
     pathname: "/portal-properties",
     searchParams: resolvedSearchParams,
   });

@@ -327,7 +327,7 @@ export function SignatureHomeTemplate({
   const aboutEyebrow: string = about.eyebrowText?.trim() || t("sig_about_eyebrow");
   const aboutHeadline: string = about.headline?.trim() || t("sig_about_headline");
 
-  // Journey cards appear only once the agency has written something for them
+  // Journey cards (default wording from Template Text; a card with all lines hidden is left out)
   const journeyCards = [
     {
       icon: <KeyRound className="size-5" />,
@@ -639,18 +639,15 @@ export function SignatureHomeTemplate({
         <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-12">
           <FadeUp>
             <SectionHeading
-              eyebrow={t("sig_projects_eyebrow") || "FEATURED PROJECTS"}
-              title={t("sig_projects_title") || "Our Projects"}
-              subtitle={
-                t("sig_projects_subtitle") ||
-                "Explore our handpicked residential and commercial developments."
-              }
+              eyebrow={t("sig_projects_eyebrow")}
+              title={t("sig_projects_title")}
+              subtitle={t("sig_projects_subtitle")}
               action={
                 <CityPills
                   cities={projectCities}
                   value={projectCity}
                   onChange={setProjectCity}
-                  allLabel={t("sig_city_all") || "All"}
+                  allLabel={t("sig_city_all")}
                 />
               }
             />
@@ -690,7 +687,7 @@ export function SignatureHomeTemplate({
                       )}
                       {proj.reraNumber && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-black/45 backdrop-blur px-3 py-1 text-[11px] font-medium text-white">
-                          <ShieldCheck className="size-3" /> {t("sig_rera") || "RERA"}
+                          <ShieldCheck className="size-3" /> {t("sig_rera")}
                         </span>
                       )}
                     </div>
@@ -877,7 +874,7 @@ export function SignatureHomeTemplate({
 
           <div className="mt-6 sm:mt-10 flex justify-center">
             <PillLink href={`/portal-projects${agencyQuerySuffix}`}>
-              {t("sig_browse_projects") || "Explore All Projects"}
+              {t("sig_browse_projects")}
             </PillLink>
           </div>
         </section>
@@ -944,7 +941,7 @@ export function SignatureHomeTemplate({
               {/* always offer the full About page (custom text from Template Text, if written) */}
               <div className="mt-8">
                 <PillLink href={`/portal-about${agencyQuerySuffix}`}>
-                  {t("sig_about_button") || "Read more about us"}
+                  {t("sig_about_button")}
                 </PillLink>
               </div>
             </FadeUp>
@@ -1150,7 +1147,7 @@ export function SignatureHomeTemplate({
       )}
 
       {/* ================================ CTA =============================== */}
-      {/* Shown once a heading or text is written (Template Text → Contact banner);
+      {/* Hidden when heading and text are all hidden with "-" (Template Text → Contact banner);
           phone/WhatsApp buttons alone would leave the band looking empty. */}
       {(ctaTitle || ctaTitleLight || ctaText) && (
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-16 sm:mt-24">

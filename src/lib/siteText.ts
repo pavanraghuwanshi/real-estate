@@ -42,7 +42,9 @@ const GROUPS: Array<{ id: string; title: string; description?: string; fields: D
       ["pw_m_about", "Phone menu: about", "About Us"],
       ["pw_m_testimonials", "Phone menu: testimonials", "Testimonials"],
       ["pw_m_contact", "Phone menu: contact", "Contact"],
+      ["pw_list_property", "List Property button", "List Property"],
       ["pw_free_badge", "“Free” badge on List Property", "Free", "Write - to hide."],
+      ["pw_contact_btn", "Contact button (computer)", "Talk to an expert"],
       ["pw_call_label", "Label above the phone number", "Call us now"],
       ["pw_contact_short", "Contact button on phones", "Contact"],
       ["pw_call_now", "Call button (when Contact page is hidden)", "Call now"],
@@ -145,8 +147,9 @@ const GROUPS: Array<{ id: string; title: string; description?: string; fields: D
     ],
   },
   {
-    id: "pw_home",
-    title: "Page wording · Home sections & banner",
+    id: "pw_latest",
+    title: "Home · Latest properties (Sale / Rent)",
+    description: "Tabs and buttons. The heading and how many to show are in the Latest Properties tab.",
     fields: [
       ["pw_latest_all", "Latest Properties tab: all", "All"],
       ["pw_latest_sale", "Latest Properties tab: sale", "For Sale"],
@@ -154,6 +157,12 @@ const GROUPS: Array<{ id: string; title: string; description?: string; fields: D
       ["pw_latest_view_all", "Latest Properties button (All)", "View all latest properties"],
       ["pw_latest_view_sale", "Latest Properties button (Sale)", "View all properties for sale"],
       ["pw_latest_view_rent", "Latest Properties button (Rent)", "View all rentals"],
+    ],
+  },
+  {
+    id: "pw_projects",
+    title: "Home · New projects (more)",
+    fields: [
       ["pw_price_from", "Project price", "From {price}", "{price} is replaced with the starting price."],
       ["pw_project_type", "Project label when it has no type", "Featured Development"],
       [
@@ -163,7 +172,14 @@ const GROUPS: Array<{ id: string; title: string; description?: string; fields: D
         "{name}, {developer} and {city} (“ in Nagpur”) are filled in.",
         true,
       ],
-      ["pw_reg_badge", "Free listing banner: badge", "100% Free Listing"],
+    ],
+  },
+  {
+    id: "pw_register",
+    title: "Home · Free listing banner",
+    description: "Heading, text and button are in the Home Extras tab.",
+    fields: [
+      ["pw_reg_badge", "Free listing banner: badge", "100% Free Listing", "Write - to hide."],
       ["pw_reg_point1", "Free listing banner: point 1", "Takes 2 minutes", "Write - to hide."],
       ["pw_reg_point2", "Free listing banner: point 2", "Verified buyers & tenants", "Write - to hide."],
       ["pw_reg_point3", "Free listing banner: point 3", "No hidden charges", "Write - to hide."],
@@ -213,6 +229,15 @@ export const SITE_TEXT_GROUPS: TemplateTextGroup[] = GROUPS.map((g) => ({
   })),
 }));
 
+/**
+ * Menu names (header): editable from Website Management → Navbar Control, so
+ * they apply whichever home template is live. All other page wording is
+ * Signature Showcase only.
+ */
+export const NAV_TEXT_KEYS: ReadonlySet<string> = new Set(
+  (GROUPS.find((g) => g.id === "pw_header")?.fields || []).map(([key]) => key),
+);
+
 export type SiteText = (key: string, vars?: Record<string, string | number>) => string;
 
 function fill(text: string, vars: Record<string, string | number>) {
@@ -226,10 +251,11 @@ function fill(text: string, vars: Record<string, string | number>) {
 export function getSiteText(settings: any, baseVars: Record<string, string | number> = {}): SiteText {
   const t = settings?.homeTemplate;
   const signature = !t || t === "template2";
-  const saved = (signature && settings?.templateContent) || {};
+  const all = settings?.templateContent || {};
   const company = settings?.branding?.companyName?.trim() || "";
   return (key, vars) => {
-    const raw = typeof saved[key] === "string" ? saved[key].trim() : "";
+    const own = signature || NAV_TEXT_KEYS.has(key) ? all[key] : undefined;
+    const raw = typeof own === "string" ? own.trim() : "";
     if (raw === "-") return "";
     const text = raw || SITE_TEXT_DEFAULTS[key] || "";
     return fill(text, { company, year: new Date().getFullYear(), ...baseVars, ...vars });

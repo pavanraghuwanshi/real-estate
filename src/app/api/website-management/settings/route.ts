@@ -35,6 +35,8 @@ const DEFAULT_SEO: IWebsiteSeoSettings = {
   googleSiteVerification: "",
   robotsIndex: true,
   pages: {
+    homeTitle: "",
+    homeDescription: "",
     propertiesTitle: "",
     propertiesDescription: "",
     projectsTitle: "",
@@ -58,6 +60,9 @@ function normalizeSeo(raw?: Partial<IWebsiteSeoSettings> | null): IWebsiteSeoSet
         : "",
     robotsIndex: raw?.robotsIndex !== undefined ? Boolean(raw.robotsIndex) : true,
     pages: {
+      homeTitle: typeof raw?.pages?.homeTitle === "string" ? raw.pages.homeTitle.trim() : "",
+      homeDescription:
+        typeof raw?.pages?.homeDescription === "string" ? raw.pages.homeDescription.trim() : "",
       propertiesTitle:
         typeof raw?.pages?.propertiesTitle === "string"
           ? raw.pages.propertiesTitle.trim()

@@ -53,7 +53,7 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 
   return buildPortalMetadata({
-    pageType: "properties",
+    pageType: "home",
     pathname: "/",
     origin,
     isCustomDomain,
