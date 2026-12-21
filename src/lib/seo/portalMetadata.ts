@@ -35,7 +35,8 @@ export type PortalPageType =
   | "projects"
   | "contact"
   | "property-detail"
-  | "project-detail";
+  | "project-detail"
+  | "custom-page";
 
 export interface PortalTenantContext {
   rawHost: string;
@@ -217,7 +218,7 @@ export function buildPortalMetadata({
         "Verified Real Estate Listing";
     }
   } else if (
-    (pageType === "property-detail" || pageType === "project-detail") &&
+    (pageType === "property-detail" || pageType === "project-detail" || pageType === "custom-page") &&
     companyName &&
     !title.toLowerCase().includes(companyName.toLowerCase())
   ) {

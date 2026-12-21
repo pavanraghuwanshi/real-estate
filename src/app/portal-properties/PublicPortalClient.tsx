@@ -1,5 +1,7 @@
 "use client";
 
+import { getSiteContent } from "@/lib/siteContent";
+import { getSiteText } from "@/lib/siteText";
 import React, { useState } from "react";
 import Link from "next/link";
 import { MapPin, Building, ExternalLink, Newspaper } from "lucide-react";
@@ -219,6 +221,15 @@ export default function PublicPortalClient({
         agencySlug={activeAgencySlug}
         agencyName={agencyBranding?.agencyName}
         variant={variant}
+        copy={(() => {
+          const w = getSiteText(agencyBranding?.settings);
+          return {
+            ...getSiteContent(agencyBranding?.settings).home.register,
+            badge: w("pw_reg_badge"),
+            points: [w("pw_reg_point1"), w("pw_reg_point2"), w("pw_reg_point3")],
+            note: w("pw_reg_note"),
+          };
+        })()}
       />
     ) : null;
   const heroCoverUrl = heroSettings?.coverImageUrl?.trim() || "";

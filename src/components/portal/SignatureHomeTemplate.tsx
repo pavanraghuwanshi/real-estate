@@ -15,6 +15,9 @@
  * radii here are written as arbitrary values (rounded-[28px] etc.).
  */
 
+import { getSiteContent } from "@/lib/siteContent";
+import { getSiteText, type SiteText } from "@/lib/siteText";
+import { BadgeRow, SiteButtons, WhyChooseSection, makeToHref } from "@/components/portal/SiteContentBlocks";
 import React, { useState } from "react";
 import Link from "next/link";
 import {
@@ -125,11 +128,11 @@ function getPropertyArea(p: SanitizedPublicProperty) {
   return value ? `${value.toLocaleString("en-IN")} ${a?.areaUnit || "sq.ft"}` : "";
 }
 
-function getProjectPrice(p: SanitizedPublicProject) {
+function getProjectPrice(p: SanitizedPublicProject, w: SiteText) {
   if (p.pricingMode === "per_sqft" && p.pricePerUnitArea && p.pricePerUnitArea > 0) {
     return `₹ ${p.pricePerUnitArea.toLocaleString("en-IN")} / sq.ft`;
   }
-  return p.price ? `From ${formatPrice(p.price)}` : "";
+  return p.price ? w("pw_price_from", { price: formatPrice(p.price) }) || formatPrice(p.price) : "";
 }
 
 function formatPossession(date?: string) {
@@ -254,6 +257,14 @@ export function SignatureHomeTemplate({
     useState<SanitizedPublicProperty | null>(null);
 
   /* ---------- content resolution ---------- */
+  // Signature Showcase extras (Website Management → Signature Showcase)
+  const siteContent = getSiteContent(settings);
+  const w = getSiteText(settings);
+  const suffixParams = new URLSearchParams((agencyQuerySuffix || "").replace(/^\?/, ""));
+  const toSiteHref = makeToHref({
+    agency: suffixParams.get("agency") || undefined,
+    adminId: suffixParams.get("adminId") || undefined,
+  });
   const hero = settings?.hero || {};
   const about = settings?.aboutUs || {};
   const contact = settings?.contact || {};
@@ -445,6 +456,13 @@ export function SignatureHomeTemplate({
                     ))}
                   </div>
                 )}
+                <SiteButtons
+                  links={siteContent.home.heroButtons}
+                  toHref={toSiteHref}
+                  tones={["light", "ghost-light"]}
+                  className="mt-6"
+                  compact
+                />
                 </>
                 )}
               </motion.div>
@@ -643,7 +661,7 @@ export function SignatureHomeTemplate({
               const proj = visibleProjects[0];
               const img = proj.media?.coverImage || proj.media?.images?.[0] || "";
               const href = `/portal-projects/${proj.slug || proj.id}${agencyQuerySuffix}`;
-              const price = getProjectPrice(proj);
+              const price = getProjectPrice(proj, w);
               const possession = formatPossession(proj.possessionDate);
               return (
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
@@ -707,7 +725,7 @@ export function SignatureHomeTemplate({
                     <div className="space-y-4">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[11px] font-bold uppercase tracking-[0.16em]" style={{ color: "var(--brass)" }}>
-                          {proj.projectType || "Featured Development"}
+                          {proj.projectType || w("pw_project_type")}
                         </span>
                         {price && (
                           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-900">
@@ -719,7 +737,11 @@ export function SignatureHomeTemplate({
                         <h4 className="text-xl font-bold text-slate-900">{proj.name}</h4>
                         <p className="mt-2 text-sm leading-relaxed text-slate-600 line-clamp-4">
                           {proj.description?.trim() ||
-                            `Discover ${proj.name} by ${proj.developerName}${proj.location?.city ? ` in ${proj.location.city}` : ""}. Explore floor plans, amenities, and pricing details.`}
+                            w("pw_project_desc", {
+                              name: proj.name,
+                              developer: proj.developerName || "",
+                              city: proj.location?.city ? ` in ${proj.location.city}` : "",
+                            })}
                         </p>
                       </div>
                       {Array.isArray(proj.amenities) && proj.amenities.length > 0 && (
@@ -770,7 +792,7 @@ export function SignatureHomeTemplate({
                 const href = `/portal-projects/${proj.slug || proj.id}${agencyQuerySuffix}`;
                 const big = visibleProjects.length >= 3 && idx === 0;
                 const wideSecondRow = visibleProjects.length === 3 && idx > 0;
-                const price = getProjectPrice(proj);
+                const price = getProjectPrice(proj, w);
                 const possession = formatPossession(proj.possessionDate);
                 return (
                   <motion.div
@@ -903,6 +925,7 @@ export function SignatureHomeTemplate({
               {about.story?.trim() && (
                 <p className="mt-4 text-slate-600 leading-relaxed line-clamp-5">{about.story}</p>
               )}
+              <BadgeRow badges={siteContent.home.aboutBadges} className="mt-5" />
               {aboutHighlights.length > 0 && (
                 <ul className="mt-6 space-y-3">
                   {aboutHighlights.map((h) => (
@@ -928,6 +951,9 @@ export function SignatureHomeTemplate({
           </div>
         </section>
       )}
+
+      {/* ======================= WHY CLIENTS CHOOSE US ====================== */}
+      <WhyChooseSection content={siteContent} />
 
       {/* ==== SERVICES / VERTICALS / COLLABORATIONS / PRESENCE / CLIENTS ==== */}
       <HomeExtraSections settings={settings} variant="modern" />

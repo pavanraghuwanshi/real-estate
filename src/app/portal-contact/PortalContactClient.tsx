@@ -1,5 +1,7 @@
 "use client";
 
+import { getSiteContent } from "@/lib/siteContent";
+import { getSiteText } from "@/lib/siteText";
 import React, { useState } from "react";
 import Swal from "sweetalert2";
 import { AnimatePresence, motion } from "motion/react";
@@ -52,6 +54,7 @@ export function PortalContactClient({
     settings?.branding?.companyName ||
     agencyBranding?.agencyName ||
     "Real Estate Agency";
+  const w = getSiteText(settings, { company: displayName });
   const address = settings?.contact?.address?.trim() || "";
   const phone = settings?.contact?.phone?.trim() || "";
   const alternatePhone = settings?.contact?.alternatePhone?.trim() || "";
@@ -93,6 +96,11 @@ export function PortalContactClient({
       );
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
+  // Signature Showcase extras: contact person, affiliations, "I'm looking to"
+  const extra = getSiteContent(settings).contact;
+  const person = extra.person;
+  const hasPerson = Boolean(person.name || person.emails.length || person.phone);
+  const [lookingFor, setLookingFor] = useState("");
   const [form, setForm] = useState({
     inquiryType: "General",
     name: "",
@@ -105,10 +113,10 @@ export function PortalContactClient({
     form.inquiryType === "Schedule_Visit" || form.inquiryType === "Callback";
 
   const inquiryTypes = [
-    { value: "General", label: "General question", Icon: MessageSquare },
-    { value: "Requirement", label: "I'm looking for a property", Icon: Search },
-    { value: "Schedule_Visit", label: "Book an office visit", Icon: CalendarCheck },
-    { value: "Callback", label: "Request a call back", Icon: PhoneCall },
+    { value: "General", label: w("pw_c_type_general"), Icon: MessageSquare },
+    { value: "Requirement", label: w("pw_c_type_requirement"), Icon: Search },
+    { value: "Schedule_Visit", label: w("pw_c_type_visit"), Icon: CalendarCheck },
+    { value: "Callback", label: w("pw_c_type_callback"), Icon: PhoneCall },
   ];
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -116,8 +124,7 @@ export function PortalContactClient({
     if (!form.name.trim() || !form.phone.trim()) {
       Swal.fire({
         icon: "warning",
-        title: "Required fields",
-        text: "Please provide your name and mobile number.",
+        text: w("pw_c_required"),
         confirmButtonColor: "#0f172a",
       });
       return;
@@ -134,18 +141,25 @@ export function PortalContactClient({
           phone: form.phone.trim(),
           email: form.email.trim() || undefined,
           preferredDateTime: needsTime && form.preferredDateTime ? form.preferredDateTime : undefined,
-          message: form.message.trim() || undefined,
+          message:
+            [
+              lookingFor ? `${extra.lookingForLabel || w("pw_c_looking")}: ${lookingFor}` : "",
+              form.message.trim(),
+            ]
+              .filter(Boolean)
+              .join("\n") || undefined,
         }),
       });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error || "Failed to send message");
       setSent(true);
+      setLookingFor("");
       setForm({ inquiryType: "General", name: "", phone: "", email: "", preferredDateTime: "", message: "" });
     } catch (err: any) {
       Swal.fire({
         icon: "error",
-        title: "Could not send",
-        text: err.message || "Failed to send message",
+        title: w("pw_form_err_title"),
+        text: err.message || w("pw_form_err_text"),
         confirmButtonColor: "#0f172a",
       });
     } finally {
@@ -162,14 +176,14 @@ export function PortalContactClient({
   const infoCards = [
     address && {
       Icon: MapPin,
-      label: branches.length > 0 ? "Head office" : "Office address",
+      label: branches.length > 0 ? w("pw_c_card_head") : w("pw_c_card_address"),
       value: address,
       href: mapsLink,
       external: true,
     },
-    phone && { Icon: Phone, label: "Call us", value: [phone, alternatePhone].filter(Boolean).join(" · "), href: `tel:${phone.replace(/\s+/g, "")}` },
-    email && { Icon: Mail, label: "Email", value: email, href: `mailto:${email}` },
-    workingHours && { Icon: Clock, label: "Working hours", value: workingHours },
+    phone && { Icon: Phone, label: w("pw_c_card_call"), value: [phone, alternatePhone].filter(Boolean).join(" · "), href: `tel:${phone.replace(/\s+/g, "")}` },
+    email && { Icon: Mail, label: w("pw_c_card_email"), value: email, href: `mailto:${email}` },
+    workingHours && { Icon: Clock, label: w("pw_c_card_hours"), value: workingHours },
   ].filter(Boolean) as Array<{ Icon: any; label: string; value: string; href?: string; external?: boolean }>;
 
   return (
@@ -178,14 +192,14 @@ export function PortalContactClient({
         compact
         // extra bottom room so the info cards (pulled up with -mt-10) don't cover the buttons
         overlapBottom={infoCards.length > 0}
-        crumbs={[{ label: "Home", href: homeHref }, { label: "Contact" }]}
-        eyebrow="We're here to help"
+        crumbs={[{ label: w("pw_crumb_home"), href: homeHref }, { label: w("pw_c_crumb") }]}
+        eyebrow={w("pw_c_eyebrow") || undefined}
         title={
           <>
-            Let&apos;s talk about <span className="font-light">your next home</span>
+            {w("pw_c_title")} <span className="font-light">{w("pw_c_title_light")}</span>
           </>
         }
-        subtitle={`Reach the ${displayName} team by phone, WhatsApp, email — or send a message below.`}
+        subtitle={w("pw_c_subtitle") || undefined}
       >
         <div className="flex flex-wrap gap-2">
           {phone && (
@@ -203,7 +217,7 @@ export function PortalContactClient({
               rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-600 transition-colors"
             >
-              <MessageCircle className="size-4" /> WhatsApp
+              <MessageCircle className="size-4" /> {w("pw_c_whatsapp")}
             </a>
           )}
         </div>
@@ -240,6 +254,60 @@ export function PortalContactClient({
           </div>
         )}
 
+        {/* Contact person (Signature Showcase → Contact page) */}
+        {hasPerson && (
+          <section className="mt-10 sm:mt-14">
+            <Reveal>
+              <div className="flex flex-col sm:flex-row gap-5 sm:gap-8 rounded-[32px] bg-white border border-slate-200/70 p-6 sm:p-8">
+                {person.photoUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={person.photoUrl}
+                    alt={person.name}
+                    className="size-24 sm:size-32 shrink-0 rounded-[24px] object-cover"
+                    loading="lazy"
+                  />
+                )}
+                <div className="min-w-0 flex-1">
+                  {person.name && <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">{person.name}</h2>}
+                  {person.role && <div className="mt-0.5 text-sm font-semibold" style={{ color: "var(--brass)" }}>{person.role}</div>}
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {person.phone && (
+                      <a href={`tel:${person.phone.replace(/[\s-]/g, "")}`} className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-ink-green">
+                        <Phone className="size-4" /> {person.phone}
+                      </a>
+                    )}
+                    {person.emails.map((m) => (
+                      <a key={m} href={`mailto:${m}`} className="inline-flex max-w-full items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-800 hover:border-slate-900">
+                        <Mail className="size-4 shrink-0" /> <span className="truncate">{m}</span>
+                      </a>
+                    ))}
+                  </div>
+                  {(badgeText || registrationNumber) && (
+                    <div className="mt-4 text-xs font-semibold text-slate-500">
+                      {badgeText}
+                      {badgeText && registrationNumber ? " · " : ""}
+                      {registrationNumber ? `RERA No.: ${registrationNumber}` : ""}
+                    </div>
+                  )}
+                  {extra.affiliations.length > 0 && (
+                    <div className="mt-3 text-sm text-slate-600">
+                      <span className="font-semibold text-slate-800">{w("pw_c_affiliated")} </span>
+                      {extra.affiliations.join(" · ")}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </Reveal>
+          </section>
+        )}
+        {!hasPerson && extra.affiliations.length > 0 && (
+          <p className="mt-8 text-center text-sm text-slate-600">
+            <span className="font-semibold text-slate-800">{w("pw_c_affiliated")} </span>
+            {extra.affiliations.join(" · ")}
+          </p>
+        )}
+
         {/* Form + map */}
         <section className="mt-14 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           <Reveal className="lg:col-span-7">
@@ -258,25 +326,25 @@ export function PortalContactClient({
                       <CheckCircle2 className="size-10" />
                     </span>
                     <h2 className="mt-6 text-2xl font-semibold tracking-tight text-slate-900">
-                      Message sent!
+                      {w("pw_c_sent_title")}
                     </h2>
                     <p className="mt-2 max-w-sm text-slate-500">
-                      Thanks for reaching out. Someone from {displayName} will get back to you shortly.
+                      {w("pw_c_sent_text")}
                     </p>
                     <button
                       type="button"
                       onClick={() => setSent(false)}
                       className="mt-6 rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-slate-900 cursor-pointer"
                     >
-                      Send another message
+                      {w("pw_c_sent_again")}
                     </button>
                   </motion.div>
                 ) : (
                   <motion.form key="form" onSubmit={handleSubmit} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-4">
                     <div>
-                      <Eyebrow>Send a message</Eyebrow>
+                      {w("pw_c_form_label") && <Eyebrow>{w("pw_c_form_label")}</Eyebrow>}
                       <h2 className="mt-3 text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
-                        How can we help?
+                        {w("pw_c_form_title")}
                       </h2>
                     </div>
 
@@ -301,19 +369,47 @@ export function PortalContactClient({
                       })}
                     </div>
 
+                    {extra.lookingForOptions.length > 0 && (
+                      <div>
+                        <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                          {extra.lookingForLabel || w("pw_c_looking")}
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {extra.lookingForOptions.map((opt) => {
+                            const active = lookingFor === opt;
+                            return (
+                              <button
+                                key={opt}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => setLookingFor(active ? "" : opt)}
+                                className={`rounded-full border px-4 py-2 text-[13px] font-semibold transition-all cursor-pointer ${
+                                  active
+                                    ? "border-slate-900 bg-slate-900 text-white"
+                                    : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-400"
+                                }`}
+                              >
+                                {opt}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <FieldShell label="Full name" icon={<User className="size-3.5" />} required>
+                      <FieldShell label={w("pw_c_name")} icon={<User className="size-3.5" />} required>
                         <input
                           type="text"
                           required
                           autoComplete="name"
                           value={form.name}
                           onChange={(e) => setForm({ ...form, name: e.target.value })}
-                          placeholder="e.g. Rahul Sharma"
+                          placeholder={w("pw_c_name_ph")}
                           className={siteInputClass}
                         />
                       </FieldShell>
-                      <FieldShell label="Mobile" icon={<Phone className="size-3.5" />} required>
+                      <FieldShell label={w("pw_c_mobile")} icon={<Phone className="size-3.5" />} required>
                         <input
                           type="tel"
                           required
@@ -321,25 +417,25 @@ export function PortalContactClient({
                           autoComplete="tel"
                           value={form.phone}
                           onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                          placeholder="10-digit mobile"
+                          placeholder={w("pw_c_mobile_ph")}
                           className={siteInputClass}
                         />
                       </FieldShell>
                     </div>
 
                     <div className={`grid grid-cols-1 gap-3 ${needsTime ? "sm:grid-cols-2" : ""}`}>
-                      <FieldShell label="Email" icon={<AtSign className="size-3.5" />}>
+                      <FieldShell label={w("pw_c_email")} icon={<AtSign className="size-3.5" />}>
                         <input
                           type="email"
                           autoComplete="email"
                           value={form.email}
                           onChange={(e) => setForm({ ...form, email: e.target.value })}
-                          placeholder="you@example.com"
+                          placeholder={w("pw_c_email_ph")}
                           className={siteInputClass}
                         />
                       </FieldShell>
                       {needsTime && (
-                        <FieldShell label="Preferred date & time" icon={<CalendarCheck className="size-3.5" />}>
+                        <FieldShell label={w("pw_c_datetime")} icon={<CalendarCheck className="size-3.5" />}>
                           <input
                             type="datetime-local"
                             value={form.preferredDateTime}
@@ -350,25 +446,29 @@ export function PortalContactClient({
                       )}
                     </div>
 
-                    <FieldShell label="Message" icon={<MessageSquare className="size-3.5" />}>
+                    <FieldShell label={w("pw_c_message")} icon={<MessageSquare className="size-3.5" />}>
                       <textarea
                         rows={4}
                         value={form.message}
                         onChange={(e) => setForm({ ...form, message: e.target.value })}
                         placeholder={
                           form.inquiryType === "Requirement"
-                            ? "e.g. 3 BHK in Bengaluru, budget ₹ 1.2 Cr, ready to move"
-                            : "Tell us a little about what you need..."
+                            ? w("pw_c_message_req_ph")
+                            : w("pw_c_message_ph")
                         }
                         className={`${siteInputClass} resize-none`}
                       />
                     </FieldShell>
 
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                      <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-                        <ShieldCheck className="size-4 text-emerald-600" strokeWidth={1.8} />
-                        Your details stay private. No spam.
-                      </span>
+                      {w("pw_c_privacy") ? (
+                        <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+                          <ShieldCheck className="size-4 text-emerald-600" strokeWidth={1.8} />
+                          {w("pw_c_privacy")}
+                        </span>
+                      ) : (
+                        <span />
+                      )}
                       <motion.button
                         type="submit"
                         disabled={submitting}
@@ -377,7 +477,7 @@ export function PortalContactClient({
                         className={sitePrimaryButtonClass}
                       >
                         {submitting ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-                        {submitting ? "Sending..." : "Send message"}
+                        {submitting ? w("pw_c_sending") : w("pw_c_send")}
                       </motion.button>
                     </div>
                   </motion.form>
@@ -428,7 +528,7 @@ export function PortalContactClient({
                       rel="noreferrer"
                       className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-ink-green"
                     >
-                      Directions <ArrowUpRight className="size-3.5" />
+                      {w("pw_directions")} <ArrowUpRight className="size-3.5" />
                     </a>
                   )}
                 </div>
@@ -441,18 +541,18 @@ export function PortalContactClient({
         {branches.length > 0 && (
           <section id="offices" className="mt-16 scroll-mt-24">
             <Reveal>
-              <Eyebrow>Our presence</Eyebrow>
+              {w("pw_c_offices_label") && <Eyebrow>{w("pw_c_offices_label")}</Eyebrow>}
               <h2 className="mt-3 text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
-                Visit us at any of our offices
+                {w("pw_c_offices_title")}
               </h2>
             </Reveal>
             <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {[
                 ...(address
-                  ? [{ name: "Head Office", address, phone, mapsHref: mapsLink, isHead: true }]
+                  ? [{ name: w("pw_head_office"), address, phone, mapsHref: mapsLink, isHead: true }]
                   : []),
                 ...branches.map((b) => ({
-                  name: b.name || "Branch Office",
+                  name: b.name || w("pw_c_branch"),
                   address: b.address,
                   phone: b.phone || "",
                   mapsHref: officeBranchMapsLink(b),
@@ -507,7 +607,7 @@ export function PortalContactClient({
                             : "bg-slate-900 text-white hover:bg-ink-green"
                         }`}
                       >
-                        Directions <ArrowUpRight className="size-3.5" />
+                        {w("pw_directions")} <ArrowUpRight className="size-3.5" />
                       </a>
                     </div>
                   </div>

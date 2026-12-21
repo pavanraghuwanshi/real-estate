@@ -12,6 +12,8 @@
  * `{platform}` / `{n}` where a field's hint says so.
  */
 
+import { SITE_TEXT_GROUPS } from "@/lib/siteText";
+
 export type HomeTemplateId = "default" | "template1" | "template2";
 
 export interface TemplateTextField {
@@ -19,6 +21,8 @@ export interface TemplateTextField {
   label: string;
   multiline?: boolean;
   hint?: string;
+  /** Page wording only: shown when the line is empty (instead of hiding it). */
+  defaultText?: string;
 }
 
 export interface TemplateTextGroup {
@@ -281,6 +285,8 @@ export const TEMPLATE_TEXT_GROUPS: Record<HomeTemplateId, TemplateTextGroup[]> =
         f("sig_cta_whatsapp", "WhatsApp button"),
       ],
     },
+    // header, footer, About, Contact, custom pages… (with default wording)
+    ...SITE_TEXT_GROUPS,
   ],
 };
 

@@ -47,6 +47,8 @@ interface RegisterPropertyCTAProps {
   agencyName?: string;
   /** "modern" for Template 2 / Default, "classic" for Template 1 */
   variant?: "modern" | "classic";
+  /** Custom wording (Signature Showcase → Home page); empty keeps the default. */
+  copy?: { title?: string; text?: string; button?: string; badge?: string; points?: string[]; note?: string };
 }
 
 type FormState = {
@@ -131,6 +133,7 @@ export function RegisterPropertyCTA({
   agencySlug,
   agencyName,
   variant = "modern",
+  copy,
 }: RegisterPropertyCTAProps) {
   const [open, setOpen] = useState(false);
   const isClassic = variant === "classic";
@@ -153,18 +156,22 @@ export function RegisterPropertyCTA({
             <div className="relative grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:items-center">
               <div>
                 <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] backdrop-blur-md">
-                  <BadgeCheck className="size-3.5" /> 100% Free Listing
+                  <BadgeCheck className="size-3.5" /> {copy?.badge || "100% Free Listing"}
                 </span>
                 <h2 className="mt-4 text-3xl sm:text-4xl font-semibold tracking-tight">
-                  Own a property? Register it for free.
+                  {copy?.title || "Own a property? Register it for free."}
                 </h2>
-                <p className="mt-3 max-w-xl text-sm sm:text-base text-white/75">
-                  Share your property details and photos{agencyName ? ` with ${agencyName}` : ""}.
-                  Our team verifies every listing and connects you with genuine buyers and tenants —
-                  no listing charges.
+                <p className="mt-3 max-w-xl text-sm sm:text-base text-white/75 whitespace-pre-line">
+                  {copy?.text || (
+                    <>
+                      Share your property details and photos{agencyName ? ` with ${agencyName}` : ""}.
+                      Our team verifies every listing and connects you with genuine buyers and tenants —
+                      no listing charges.
+                    </>
+                  )}
                 </p>
                 <ul className="mt-5 grid gap-2 text-sm text-white/85 sm:grid-cols-3">
-                  {["Takes 2 minutes", "Verified buyers & tenants", "No hidden charges"].map((t) => (
+                  {(copy?.points || ["Takes 2 minutes", "Verified buyers & tenants", "No hidden charges"]).filter(Boolean).map((t) => (
                     <li key={t} className="flex items-center gap-2">
                       <ShieldCheck className="size-4 shrink-0" style={{ color: "var(--brass)" }} /> {t}
                     </li>
@@ -178,10 +185,12 @@ export function RegisterPropertyCTA({
                   className="group inline-flex items-center gap-2 rounded-full bg-white px-7 py-4 text-sm font-semibold text-slate-900 shadow-[0_20px_45px_-15px_rgba(0,0,0,0.5)] transition hover:-translate-y-0.5 cursor-pointer"
                 >
                   <Home className="size-4" />
-                  Register Your Property — Free
+                  {copy?.button || "Register Your Property — Free"}
                   <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
                 </button>
-                <span className="text-xs text-white/60">Sell or rent out — residential, commercial or land</span>
+                {(copy?.note ?? "Sell or rent out — residential, commercial or land") && (
+                  <span className="text-xs text-white/60">{copy?.note ?? "Sell or rent out — residential, commercial or land"}</span>
+                )}
               </div>
             </div>
           </div>

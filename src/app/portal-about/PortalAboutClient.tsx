@@ -14,6 +14,9 @@ import {
 } from "lucide-react";
 import { appendTenantQuery } from "@/lib/portalUtils";
 import { getOfficeBranches, officeBranchMapsLink } from "@/lib/officeBranches";
+import { getSiteContent } from "@/lib/siteContent";
+import { getSiteText } from "@/lib/siteText";
+import { BadgeRow } from "@/components/portal/SiteContentBlocks";
 import {
   Eyebrow,
   PageHero,
@@ -51,6 +54,7 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
     settings?.branding?.companyName ||
     agencyBranding?.agencyName ||
     "Real Estate Agency";
+  const w = getSiteText(settings, { company: displayName });
   const badgeText = settings?.regulatory?.badgeText?.trim() || "";
   const registrationNumber = settings?.regulatory?.registrationNumber?.trim() || "";
 
@@ -64,10 +68,10 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
   const visionDesc = about.visionDescription?.trim() || "";
 
   const stats = [
-    { label: "Years of Excellence", value: about.yearsExperience?.trim() || "" },
-    { label: "Properties Delivered", value: about.propertiesSoldCount?.trim() || "" },
-    { label: "Happy Families & Investors", value: about.happyClientsCount?.trim() || "" },
-    { label: "Advisory Specialists", value: about.teamSizeCount?.trim() || "" },
+    { label: w("pw_stat_years"), value: about.yearsExperience?.trim() || "" },
+    { label: w("pw_stat_sold"), value: about.propertiesSoldCount?.trim() || "" },
+    { label: w("pw_stat_clients"), value: about.happyClientsCount?.trim() || "" },
+    { label: w("pw_stat_team"), value: about.teamSizeCount?.trim() || "" },
   ].filter((s) => Boolean(s.value));
 
   const highlights = Array.isArray(about.highlights)
@@ -75,6 +79,12 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
         (h: any) => h && (h.title?.trim() || h.description?.trim()),
       )
     : [];
+
+  // Signature Showcase extras (values, founder, group, affiliations, badges)
+  const extra = getSiteContent(settings).about;
+  const founder = extra.founder;
+  const hasFounder = Boolean(founder.name || founder.bio);
+  const hasValues = Boolean(extra.values.title || extra.values.chips.length || extra.values.text);
 
   const bannerImageUrl = about.bannerImageUrl?.trim() || "";
   const contactPhone = settings?.contact?.phone || "";
@@ -86,11 +96,11 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
     <div className="pb-10">
       <PageHero
         crumbs={[
-          { label: "Home", href: appendTenantQuery("/portal-properties", tenant) },
-          { label: "About us" },
+          { label: w("pw_crumb_home"), href: appendTenantQuery("/portal-properties", tenant) },
+          { label: w("pw_about_crumb") },
         ]}
-        eyebrow={eyebrow || `About ${displayName}`}
-        title={headline || `The people behind ${displayName}`}
+        eyebrow={eyebrow || w("pw_about_eyebrow") || undefined}
+        title={headline || w("pw_about_title")}
         subtitle={
           badgeText || registrationNumber ? (
             <span className="inline-flex max-w-full items-start sm:items-center gap-2 rounded-[14px] sm:rounded-full bg-white/15 border border-white/25 backdrop-blur px-3.5 py-1.5 text-xs font-semibold">
@@ -144,13 +154,14 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
           {story && (
             <Reveal className="lg:col-span-8">
               <div className="rounded-[32px] bg-white border border-slate-200/70 p-7 sm:p-10">
-                <Eyebrow>Our story</Eyebrow>
+                {w("pw_about_story_label") && <Eyebrow>{w("pw_about_story_label")}</Eyebrow>}
                 <h2 className="mt-3 text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900">
-                  About {displayName}
+                  {w("pw_about_story_title")}
                 </h2>
                 <p className="mt-5 text-[15px] sm:text-base leading-relaxed text-slate-600 whitespace-pre-line">
                   {story}
                 </p>
+                <BadgeRow badges={extra.badges} className="mt-6" />
               </div>
             </Reveal>
           )}
@@ -165,7 +176,7 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
             >
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/70">
                 <Award className="size-4" strokeWidth={1.8} />
-                Visit our office
+                {w("pw_about_visit")}
               </div>
               <div className="text-xl font-semibold">{displayName}</div>
               {(contactAddress || contactCity) && (
@@ -175,7 +186,7 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
                   </span>
                   <span className="pt-1.5 whitespace-pre-line">
                     {officeBranches.length > 0 && (
-                      <span className="block text-xs font-semibold text-white/60">Head Office</span>
+                      <span className="block text-xs font-semibold text-white/60">{w("pw_head_office")}</span>
                     )}
                     {contactAddress}
                     {contactCity && !contactAddress.includes(contactCity) ? `, ${contactCity}` : ""}
@@ -185,7 +196,7 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
               {officeBranches.length > 0 && (
                 <div className="space-y-3 border-t border-white/15 pt-4">
                   <div className="text-xs font-semibold uppercase tracking-[0.16em] text-white/60">
-                    Branch offices
+                    {w("pw_about_branches")}
                   </div>
                   {officeBranches.map((b, idx) => (
                     <a
@@ -195,7 +206,7 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
                       rel="noreferrer"
                       className="block text-sm text-white/85 hover:text-white"
                     >
-                      <span className="block font-semibold">{b.name || "Branch Office"}</span>
+                      <span className="block font-semibold">{b.name || w("pw_c_branch")}</span>
                       <span className="block whitespace-pre-line text-white/70">{b.address}</span>
                     </a>
                   ))}
@@ -214,13 +225,13 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
                   href={appendTenantQuery("/portal-listings", tenant)}
                   className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-slate-900 hover:bg-brass hover:text-white transition-colors"
                 >
-                  Browse listings <ArrowRight className="size-4" />
+                  {w("pw_about_browse")} <ArrowRight className="size-4" />
                 </Link>
                 <Link
                   href={appendTenantQuery("/portal-contact", tenant)}
                   className="inline-flex items-center justify-center gap-2 rounded-full border border-white/40 px-5 py-3 text-sm font-semibold hover:bg-white/10 transition-colors"
                 >
-                  Contact office
+                  {w("pw_about_contact")}
                 </Link>
               </div>
             </aside>
@@ -231,8 +242,8 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
         {(missionTitle || missionDesc || visionTitle || visionDesc) && (
           <section className="mt-16 grid grid-cols-1 md:grid-cols-2 gap-5">
             {[
-              { show: missionTitle || missionDesc, Icon: Target, title: missionTitle || "Our mission", desc: missionDesc },
-              { show: visionTitle || visionDesc, Icon: Compass, title: visionTitle || "Our vision", desc: visionDesc },
+              { show: missionTitle || missionDesc, Icon: Target, title: missionTitle || w("pw_about_mission"), desc: missionDesc },
+              { show: visionTitle || visionDesc, Icon: Compass, title: visionTitle || w("pw_about_vision"), desc: visionDesc },
             ]
               .filter((c) => c.show)
               .map(({ Icon, title, desc }, idx) => (
@@ -251,12 +262,94 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
           </section>
         )}
 
+        {/* What we stand for */}
+        {hasValues && (
+          <section className="mt-12 sm:mt-16">
+            <Reveal>
+              <div className="rounded-[32px] p-7 sm:p-10" style={{ background: tint(6) }}>
+                <Eyebrow>{extra.values.title || w("pw_about_values")}</Eyebrow>
+                {extra.values.chips.length > 0 && (
+                  <div className="mt-5 flex flex-wrap gap-2 sm:gap-2.5">
+                    {extra.values.chips.map((c) => (
+                      <span key={c} className="rounded-full bg-white border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-800">
+                        {c}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {extra.values.text && (
+                  <p className="mt-5 max-w-3xl text-[15px] sm:text-base leading-relaxed text-slate-600 whitespace-pre-line">
+                    {extra.values.text}
+                  </p>
+                )}
+              </div>
+            </Reveal>
+          </section>
+        )}
+
+        {/* Founder */}
+        {hasFounder && (
+          <section className="mt-12 sm:mt-16">
+            <Reveal>
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-10 items-start rounded-[32px] bg-white border border-slate-200/70 p-6 sm:p-10">
+                {founder.photoUrl && (
+                  <div className="md:col-span-4">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={founder.photoUrl}
+                      alt={founder.name || w("pw_about_founder")}
+                      className="aspect-[4/5] w-full max-w-sm rounded-[24px] object-cover"
+                      loading="lazy"
+                    />
+                  </div>
+                )}
+                <div className={founder.photoUrl ? "md:col-span-8" : "md:col-span-12"}>
+                  <Eyebrow>{founder.eyebrow || w("pw_about_founder")}</Eyebrow>
+                  {founder.name && (
+                    <h2 className="mt-3 text-2xl sm:text-4xl font-semibold tracking-tight text-slate-900">{founder.name}</h2>
+                  )}
+                  {founder.role && <div className="mt-1 text-sm font-semibold" style={{ color: "var(--brass)" }}>{founder.role}</div>}
+                  {founder.bio && (
+                    <div className="mt-5 space-y-4 text-[15px] sm:text-base leading-relaxed text-slate-600">
+                      {founder.bio.split(/\n\s*\n/).map((para, idx) => (
+                        <p key={idx} className="whitespace-pre-line">{para.trim()}</p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </Reveal>
+          </section>
+        )}
+
+        {/* Group */}
+        {(extra.group.title || extra.group.text) && (
+          <section className="mt-12 sm:mt-16">
+            <Reveal>
+              <div
+                className="rounded-[32px] p-7 sm:p-10 text-white"
+                style={{
+                  background:
+                    "radial-gradient(ellipse at 90% 0%, color-mix(in srgb, var(--brass) 45%, transparent), transparent 60%), linear-gradient(135deg, var(--deep-green), var(--ink-green))",
+                }}
+              >
+                <Eyebrow light>{extra.group.title || `The ${displayName} Group`}</Eyebrow>
+                {extra.group.text && (
+                  <p className="mt-5 max-w-4xl text-[15px] sm:text-lg leading-relaxed text-white/85 whitespace-pre-line">
+                    {extra.group.text}
+                  </p>
+                )}
+              </div>
+            </Reveal>
+          </section>
+        )}
+
         {/* Highlights */}
         {highlights.length > 0 && (
           <section className="mt-20">
             <SectionHeading
-              eyebrow="Why choose us"
-              title={`Why buyers & investors trust ${displayName}`}
+              eyebrow={w("pw_about_why_label") || undefined}
+              title={w("pw_about_why_title")}
             />
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {highlights.map((item: any, idx: number) => (
@@ -282,6 +375,24 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
                   </Tilt3D>
                 </Reveal>
               ))}
+            </div>
+          </section>
+        )}
+
+        {/* Memberships & affiliations */}
+        {extra.affiliations.length > 0 && (
+          <section className="mt-12 sm:mt-16">
+            <div className="rounded-[28px] bg-white border border-slate-200/70 p-6 sm:p-8">
+              <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+                {extra.affiliationsTitle || w("pw_about_members")}
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2.5">
+                {extra.affiliations.map((a) => (
+                  <span key={a} className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-800">
+                    <Award className="size-4 shrink-0" style={{ color: "var(--brass)" }} /> {a}
+                  </span>
+                ))}
+              </div>
             </div>
           </section>
         )}

@@ -1,5 +1,7 @@
 "use client";
 
+import { getSiteContent, isExternalHref, resolveSiteHref } from "@/lib/siteContent";
+import { getSiteText } from "@/lib/siteText";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -107,11 +109,17 @@ export function PublicFooter({
     settingsAdminId: settings?.adminId,
   });
 
+  // Signature Showcase → Footer: link columns, localities, closing line
+  const extra = getSiteContent(settings).footer;
+  const toSiteHref = (href: string) => resolveSiteHref(href, (p) => appendTenantQuery(p, tenant));
+
   // Fallback locations only if tenant has no active listings
   const locationsToDisplay =
-    topLocations.length > 0
-      ? topLocations
-      : ["Wardha Road", "Dharampeth", "Besa", "Hingna Road", "Amravati Road"];
+    extra.localities.length > 0
+      ? extra.localities
+      : topLocations.length > 0
+        ? topLocations
+        : ["Wardha Road", "Dharampeth", "Besa", "Hingna Road", "Amravati Road"];
 
   const displayName = settings?.branding?.companyName || agencyName || "Real Estate Agency";
   const aboutText = settings?.footer?.aboutText?.trim() || "";
@@ -119,6 +127,7 @@ export function PublicFooter({
   const reraNumber = settings?.regulatory?.registrationNumber?.trim() || "";
   const copyrightText = settings?.footer?.copyrightText?.trim() || "";
 
+  const w = getSiteText(settings, { company: displayName });
   const contactAddress = settings?.contact?.address?.trim() || "";
   const officeBranches = getOfficeBranches(settings);
   const contactCity = settings?.contact?.city?.trim() || "";
@@ -131,7 +140,7 @@ export function PublicFooter({
     ...(contactAddress
       ? [
           {
-            label: contactCity || "Head Office",
+            label: contactCity || w("pw_head_office"),
             address: contactAddress,
             phone: settings?.contact?.phone?.trim() || "",
             mapsHref:
@@ -185,16 +194,16 @@ export function PublicFooter({
   ].filter((s) => Boolean(s.href));
 
   const exploreLinks = [
-    { href: appendTenantQuery("/portal-properties", tenant), label: "Home" },
-    { href: appendTenantQuery("/portal-listings?transactionType=Sale", tenant), label: "Properties for sale" },
-    { href: appendTenantQuery("/portal-listings?transactionType=Rent", tenant), label: "Property for long term lease/rent" },
-    { href: appendTenantQuery("/portal-projects", tenant), label: "New launches" },
-    { href: appendTenantQuery("/portal-listings?category=Commercial", tenant), label: "Commercial spaces" },
+    { href: appendTenantQuery("/portal-properties", tenant), label: w("pw_f_home") },
+    { href: appendTenantQuery("/portal-listings?transactionType=Sale", tenant), label: w("pw_f_sale") },
+    { href: appendTenantQuery("/portal-listings?transactionType=Rent", tenant), label: w("pw_f_rent") },
+    { href: appendTenantQuery("/portal-projects", tenant), label: w("pw_f_projects") },
+    { href: appendTenantQuery("/portal-listings?category=Commercial", tenant), label: w("pw_f_commercial") },
   ];
   const companyLinks = [
-    { href: appendTenantQuery("/portal-about", tenant), label: "About us" },
-    { href: appendTenantQuery("/portal-testimonials", tenant), label: "Client stories" },
-    { href: appendTenantQuery("/portal-contact", tenant), label: "Contact & office visit" },
+    { href: appendTenantQuery("/portal-about", tenant), label: w("pw_f_about") },
+    { href: appendTenantQuery("/portal-testimonials", tenant), label: w("pw_f_stories") },
+    { href: appendTenantQuery("/portal-contact", tenant), label: w("pw_f_contact") },
   ];
 
   const officesHref = `${appendTenantQuery("/portal-contact", tenant)}#offices`;
@@ -246,22 +255,62 @@ export function PublicFooter({
             </div>
             <div className="lg:text-right">
               <div className="text-2xl sm:text-4xl font-semibold tracking-tight leading-tight">
-                Let&apos;s find your
-                <span className="font-light"> next address.</span>
+                {extra.ctaTitle || (
+                  <>
+                    Let&apos;s find your
+                    <span className="font-light"> next address.</span>
+                  </>
+                )}
               </div>
               <Link
                 href={appendTenantQuery("/portal-contact", tenant)}
                 className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-slate-900 hover:scale-[1.03] transition-transform"
               >
-                Talk to an advisor <ArrowUpRight className="size-4" />
+                {extra.ctaButton || "Talk to an advisor"} <ArrowUpRight className="size-4" />
               </Link>
             </div>
           </div>
 
           {/* Columns */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 py-10">
+          <div
+            className={`grid grid-cols-2 gap-8 py-10 ${
+              extra.columns.length >= 3 ? "lg:grid-cols-5" : extra.columns.length === 1 ? "lg:grid-cols-3" : "lg:grid-cols-4"
+            }`}
+          >
+            {extra.columns.length > 0 ? (
+              extra.columns.slice(0, 3).map((col, idx) => (
+                <div key={`${col.title}-${idx}`}>
+                  {col.title && (
+                    <div className={headingClass} style={{ color: footerHeadingColor }}>{col.title}</div>
+                  )}
+                  <ul className="space-y-2.5">
+                    {col.links.map((l, j) => {
+                      const href = toSiteHref(l.href);
+                      return (
+                        <li key={`${l.label}-${j}`}>
+                          {!href ? (
+                            <span className={linkClass}>{l.label}</span>
+                          ) : href.startsWith("/") ? (
+                            <Link href={href} className={linkClass}>{l.label}</Link>
+                          ) : (
+                            <a
+                              href={href}
+                              className={linkClass}
+                              {...(isExternalHref(href) ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                            >
+                              {l.label}
+                            </a>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))
+            ) : (
+              <>
             <div>
-              <div className={headingClass} style={{ color: footerHeadingColor }}>Explore</div>
+              <div className={headingClass} style={{ color: footerHeadingColor }}>{w("pw_f_explore")}</div>
               <ul className="space-y-2.5">
                 {exploreLinks.map((l) => (
                   <li key={l.label}>
@@ -271,7 +320,7 @@ export function PublicFooter({
               </ul>
             </div>
             <div>
-              <div className={headingClass} style={{ color: footerHeadingColor }}>Company</div>
+              <div className={headingClass} style={{ color: footerHeadingColor }}>{w("pw_f_company")}</div>
               <ul className="space-y-2.5">
                 {companyLinks.map((l) => (
                   <li key={l.label}>
@@ -280,8 +329,10 @@ export function PublicFooter({
                 ))}
               </ul>
             </div>
+              </>
+            )}
             <div>
-              <div className={headingClass} style={{ color: footerHeadingColor }}>Prime localities</div>
+              <div className={headingClass} style={{ color: footerHeadingColor }}>{extra.localitiesTitle || "Prime localities"}</div>
               <ul className="space-y-2.5">
                 {locationsToDisplay.map((loc) => (
                   <li key={loc}>
@@ -299,7 +350,7 @@ export function PublicFooter({
               </ul>
             </div>
             <div className="col-span-2 lg:col-span-1">
-              <div className={headingClass} style={{ color: footerHeadingColor }}>Visit or call</div>
+              <div className={headingClass} style={{ color: footerHeadingColor }}>{w("pw_f_visit")}</div>
               <div className="space-y-3 text-sm">
                 {/* With branches, every address (head office included) is in "Our offices" below */}
                 {contactAddress && officeBranches.length === 0 && (
@@ -372,10 +423,10 @@ export function PublicFooter({
                   </span>
                   <div>
                     <div className={`${headingClass} !mb-0.5`} style={{ color: footerHeadingColor }}>
-                      Our offices
+                      {w("pw_f_offices")}
                     </div>
                     <div className="text-lg font-semibold tracking-tight">
-                      {officeLocations.length} locations
+                      {w("pw_f_locations", { n: officeLocations.length })}
                     </div>
                   </div>
                 </div>
@@ -391,7 +442,7 @@ export function PublicFooter({
                   }}
                   className="inline-flex items-center gap-1.5 text-sm font-semibold opacity-85 hover:opacity-100 hover:underline"
                 >
-                  View all addresses <ArrowUpRight className="size-4" />
+                  {w("pw_f_all_addresses")} <ArrowUpRight className="size-4" />
                 </Link>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
@@ -417,7 +468,7 @@ export function PublicFooter({
                           className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
                           style={{ backgroundColor: footerHeadingColor, color: footerBgColor }}
                         >
-                          Head Office
+                          {w("pw_head_office")}
                         </span>
                       )}
                     </div>
@@ -440,7 +491,7 @@ export function PublicFooter({
                         className="inline-flex items-center gap-1 hover:underline"
                         style={{ color: footerHeadingColor }}
                       >
-                        Directions <ArrowUpRight className="size-3.5" />
+                        {w("pw_directions")} <ArrowUpRight className="size-3.5" />
                       </a>
                     </div>
                   </div>
@@ -454,7 +505,24 @@ export function PublicFooter({
             className="pt-6 border-t flex flex-col sm:flex-row items-center justify-between gap-3 text-xs opacity-75"
             style={{ borderColor: "color-mix(in srgb, currentColor 15%, transparent)" }}
           >
-            <span>{copyrightText || `© ${new Date().getFullYear()} ${displayName}. All rights reserved.`}</span>
+            <span className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+              <span>{copyrightText || w("pw_rights")}</span>
+              {extra.bottomLinks.map((l, idx) => {
+                const href = toSiteHref(l.href);
+                return href ? (
+                  <a
+                    key={`${l.label}-${idx}`}
+                    href={href}
+                    className="underline-offset-2 hover:underline"
+                    {...(isExternalHref(href) ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                  >
+                    {l.label}
+                  </a>
+                ) : (
+                  <span key={`${l.label}-${idx}`}>{l.label}</span>
+                );
+              })}
+            </span>
             {(badgeText || reraNumber) && (
               <span
                 className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-full bg-white/10 px-3 py-1.5 font-medium"
@@ -465,7 +533,7 @@ export function PublicFooter({
                 {badgeText && reraNumber && <span className="opacity-40">·</span>}
                 {reraNumber && (
                   <span>
-                    RERA No. <span className="font-mono tracking-wide select-all">{reraNumber}</span>
+                    {w("pw_rera_no")} <span className="font-mono tracking-wide select-all">{reraNumber}</span>
                   </span>
                 )}
                 {reraNumber && (

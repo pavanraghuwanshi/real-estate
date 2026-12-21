@@ -34,12 +34,21 @@ import {
   Wrench,
   Handshake,
   Users,
+  PanelTop,
+  PanelBottom,
+  UserRound,
+  Contact,
+  Files,
 } from "lucide-react";
 import { toast } from "sonner";
 import { HERO_COVER_RATIO_OPTIONS } from "@/lib/websiteHero";
 import { PROJECT_TEMPLATES, type ProjectTemplateId } from "@/lib/projectTemplates";
 import { HeroBannerAdjuster } from "@/components/website-management/HeroBannerAdjuster";
 import { HomeSectionsEditor, type EditorKey } from "@/components/website-management/HomeSectionsEditor";
+import {
+  SignatureContentEditor,
+  type SignatureEditorSection,
+} from "@/components/website-management/SignatureContentEditor";
 import {
   ProjectDesignPreviewModal,
   ProjectTemplateThumb,
@@ -119,6 +128,12 @@ export function WebmasterModal({
     | "hs_collaborations"
     | "hs_presence"
     | "hs_clients"
+    | "sig_header"
+    | "sig_home"
+    | "sig_about"
+    | "sig_contact"
+    | "sig_footer"
+    | "sig_pages"
     | "navbar"
     | "branding"
     | "hero"
@@ -549,17 +564,31 @@ export function WebmasterModal({
             { id: "news", label: "News (60s)", Icon: Newspaper },
             { id: "seo", label: "SEO & Metadata", Icon: Search },
             { id: "popup", label: "Suggestion Pop-up", Icon: Sparkles },
-          ].map(({ id, label, Icon }) => {
+            // Signature Showcase (3D Ready) only: shown while that template is selected
+            ...((formData.homeTemplate || "template2") === "template2"
+              ? [
+                  { id: "sig_header", label: "Header & Menu", Icon: PanelTop, sig: true },
+                  { id: "sig_home", label: "Home Extras", Icon: Home, sig: true },
+                  { id: "sig_about", label: "About Extras", Icon: UserRound, sig: true },
+                  { id: "sig_contact", label: "Contact Extras", Icon: Contact, sig: true },
+                  { id: "sig_footer", label: "Footer Links", Icon: PanelBottom, sig: true },
+                  { id: "sig_pages", label: "Custom Pages", Icon: Files, sig: true },
+                ]
+              : []),
+          ].map(({ id, label, Icon, sig }: { id: string; label: string; Icon: any; sig?: boolean }) => {
             const isActive = activeTab === id;
             return (
               <button
                 key={id}
                 type="button"
                 onClick={() => setActiveTab(id as typeof activeTab)}
+                title={sig ? "Signature Showcase (3D Ready) template" : undefined}
                 className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer border ${
                   isActive
                     ? "bg-blue-50 text-blue-700 border-blue-200 font-bold"
-                    : "bg-white text-slate-600 border-transparent hover:bg-slate-50 hover:text-slate-900"
+                    : sig
+                      ? "bg-violet-50/60 text-violet-700 border-violet-100 hover:bg-violet-50"
+                      : "bg-white text-slate-600 border-transparent hover:bg-slate-50 hover:text-slate-900"
                 }`}
               >
                 <Icon className="size-3.5 shrink-0" />
@@ -2694,6 +2723,21 @@ export function WebmasterModal({
             />
           )}
 
+          {activeTab.startsWith("sig_") && (
+            (formData.homeTemplate || "template2") === "template2" ? (
+              <SignatureContentEditor
+                key={activeTab}
+                section={activeTab.slice(4) as SignatureEditorSection}
+                value={formData.siteContent}
+                onChange={(next) => setFormData((prev: any) => ({ ...prev, siteContent: next }))}
+              />
+            ) : (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800">
+                These options belong to the Signature Showcase (3D Ready) template. Select it in Template Design to edit them.
+              </div>
+            )
+          )}
+
           {activeTab === "news" && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -3278,7 +3322,7 @@ export function WebmasterModal({
                                   type="button"
                                   onClick={() => setText(fld.key, undefined)}
                                   className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500 hover:text-red-600 cursor-pointer"
-                                  title="Clear this line (it will be hidden on the website)"
+                                  title={fld.defaultText ? "Clear this line (the default wording comes back)" : "Clear this line (it will be hidden on the website)"}
                                 >
                                   <X className="size-3" /> Clear
                                 </button>
@@ -3288,7 +3332,7 @@ export function WebmasterModal({
                               <textarea
                                 rows={2}
                                 value={value}
-                                placeholder="Empty — hidden on the website"
+                                placeholder={fld.defaultText ? `${fld.defaultText}` : "Empty — hidden on the website"}
                                 onChange={(e) => setText(fld.key, e.target.value)}
                                 className={inputCls}
                               />
@@ -3296,7 +3340,7 @@ export function WebmasterModal({
                               <input
                                 type="text"
                                 value={value}
-                                placeholder="Empty — hidden on the website"
+                                placeholder={fld.defaultText ? `${fld.defaultText}` : "Empty — hidden on the website"}
                                 onChange={(e) => setText(fld.key, e.target.value)}
                                 className={inputCls}
                               />

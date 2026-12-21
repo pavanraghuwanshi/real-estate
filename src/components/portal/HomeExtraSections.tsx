@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { Reveal, SectionHeading } from "@/components/portal/site-ui";
 import { PropertyCard } from "@/components/property/PropertyCard";
+import { getSiteText } from "@/lib/siteText";
 import type { SanitizedPublicProperty } from "@/services/publicPortalService";
 import {
   isListSectionVisible,
@@ -203,10 +204,11 @@ function Logo({
 /* Latest Properties (All / For Sale / For Rent)                       */
 /* ------------------------------------------------------------------ */
 
+// labels come from Template Text → Page wording (pw_latest_*)
 const LATEST_TABS = [
-  { value: "", label: "All" },
-  { value: "Sale", label: "For Sale" },
-  { value: "Rent", label: "For Rent" },
+  { value: "", label: "All", key: "pw_latest_all" },
+  { value: "Sale", label: "For Sale", key: "pw_latest_sale" },
+  { value: "Rent", label: "For Rent", key: "pw_latest_rent" },
 ] as const;
 
 export function LatestPropertiesSection({
@@ -227,6 +229,7 @@ export function LatestPropertiesSection({
   excludeIds?: string[];
 }) {
   const cfg = normalizeHomeSections(settings?.homeSections).latestProperties;
+  const w = getSiteText(settings);
   const excludeKey = [...new Set(excludeIds.filter(Boolean))].sort().join(",");
   const [data, setData] = useState<Record<string, SanitizedPublicProperty[]> | null>(null);
   const [tab, setTab] = useState<string>("");
@@ -296,7 +299,7 @@ export function LatestPropertiesSection({
                   }`
             }
           >
-            {t.label}
+            {w(t.key) || t.label}
           </button>
         );
       })}
@@ -320,7 +323,7 @@ export function LatestPropertiesSection({
               : "inline-flex items-center gap-2 rounded-lg bg-ink-green px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-paper hover:bg-brass transition-colors"
           }
         >
-          {tab === "Sale" ? "View all properties for sale" : tab === "Rent" ? "View all rentals" : "View all latest properties"}{" "}
+          {tab === "Sale" ? w("pw_latest_view_sale") : tab === "Rent" ? w("pw_latest_view_rent") : w("pw_latest_view_all")}{" "}
           <ArrowRight className="size-4" />
         </Link>
       </div>

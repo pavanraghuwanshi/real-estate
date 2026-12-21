@@ -12,6 +12,7 @@ import { normalizeTemplateContent } from "@/lib/templateContent";
 import { DEFAULT_PAGE_LOADER, normalizePageLoader } from "@/lib/pageLoader";
 import { normalizeOfficeBranches } from "@/lib/officeBranches";
 import { normalizeHomeSections } from "@/lib/homeSections";
+import { normalizeSiteContent } from "@/lib/siteContent";
 
 export async function getWebsiteSettingsByAdminId(adminId: string) {
   await connectToDatabase();
@@ -127,6 +128,7 @@ export async function getWebsiteSettingsByAdminId(adminId: string) {
     projectTemplate: "classic",
     templateContent: {},
     homeSections: normalizeHomeSections({}),
+    siteContent: normalizeSiteContent({}),
     pageLoader: DEFAULT_PAGE_LOADER,
   };
 
@@ -298,6 +300,9 @@ export async function upsertWebsiteSettings(
         // left untouched when a save does not include it
         ...(payload.homeSections !== undefined
           ? { homeSections: normalizeHomeSections(payload.homeSections) }
+          : {}),
+        ...(payload.siteContent !== undefined
+          ? { siteContent: normalizeSiteContent(payload.siteContent) }
           : {}),
         pageLoader: normalizePageLoader(payload.pageLoader),
       },

@@ -17,6 +17,8 @@ import { appendTenantQuery, resolvePortalTenant } from "@/lib/portalUtils";
 import { isPlatformHost } from "@/lib/domains/normalize";
 import { RegisterPropertyModal } from "@/components/portal/RegisterPropertyCTA";
 import { useScrollLock } from "@/hooks/useSiteModal";
+import { getSiteContent, isExternalHref, resolveSiteHref } from "@/lib/siteContent";
+import { getSiteText } from "@/lib/siteText";
 
 interface PublicHeaderProps {
   agencyName?: string;
@@ -76,6 +78,8 @@ export function PublicHeader({
   const [buyDropdownOpen, setBuyDropdownOpen] = useState(false);
   const [rentDropdownOpen, setRentDropdownOpen] = useState(false);
   const [registerOpen, setRegisterOpen] = useState(false);
+  // custom menu (Signature Showcase → Header & Menu): which dropdown is open
+  const [customOpen, setCustomOpen] = useState<string | null>(null);
 
   // Mobile menu: close on Escape (links close it on click), and stop the page
   // behind it from scrolling while it is open.
@@ -156,6 +160,65 @@ export function PublicHeader({
     }
   };
 
+  /* ---------- Signature Showcase: custom menu, labels, top bar ---------- */
+  const siteContent = getSiteContent(settings);
+  const w = getSiteText(settings, { company: displayName });
+  const customMenu = siteContent.header.menu;
+  const toSiteHref = (href: string) => resolveSiteHref(href, (p) => appendTenantQuery(p, tenant));
+  const listPropertyLabel = siteContent.header.listPropertyLabel || "List Property";
+  const showFreeBadge = !/free/i.test(listPropertyLabel);
+  const contactLabel = siteContent.header.contactLabel || "Talk to an expert";
+
+  // Highlight the single menu link that best matches the current page: same
+  // path, and every filter in the link (e.g. transactionType=Rent) present in
+  // the URL. More matching filters wins, so "Rent" beats "All properties".
+  const currentPath = pathname === "/" ? "/portal-properties" : pathname;
+  const matchScore = (href: string) => {
+    if (!href || !href.startsWith("/") || href.startsWith("//")) return -1;
+    const [pathPart, query = ""] = href.split("#")[0].split("?");
+    const path = pathPart === "/" ? "/portal-properties" : pathPart;
+    const samePath =
+      path === "/portal-properties"
+        ? currentPath === path
+        : currentPath === path || currentPath.startsWith(`${path}/`);
+    if (!samePath) return -1;
+    let score = 1;
+    for (const [k, v] of new URLSearchParams(query)) {
+      if (k === "agency" || k === "adminId") continue;
+      if ((searchParams?.get(k) || "").toLowerCase() !== v.toLowerCase()) return -1;
+      score += 1;
+    }
+    return score;
+  };
+  let activeMenuKey: string | null = null;
+  {
+    let best = 0;
+    customMenu.forEach((m, i) => {
+      const own = matchScore(m.href);
+      if (own > best) {
+        best = own;
+        activeMenuKey = `m${i}`;
+      }
+      m.children.forEach((c, j) => {
+        const sc = matchScore(c.href);
+        if (sc > best) {
+          best = sc;
+          activeMenuKey = `m${i}.${j}`;
+        }
+      });
+    });
+  }
+  const isMenuActive = (key: string) =>
+    activeMenuKey === key || Boolean(activeMenuKey && (activeMenuKey as string).startsWith(`${key}.`));
+
+  const topBarText = siteContent.header.topBarEnabled ? siteContent.header.topBarText : "";
+  const topBarPhone = topBarText.match(/\+?\d[\d\s-]{8,}\d/)?.[0] || "";
+  const topBarHref = siteContent.header.topBarLink
+    ? toSiteHref(siteContent.header.topBarLink)
+    : topBarPhone
+      ? `tel:${topBarPhone.replace(/[\s-]/g, "")}`
+      : "";
+
   const navLinkClass = (active: boolean) =>
     `px-2.5 xl:px-3.5 py-2 rounded-full text-[13px] transition-colors whitespace-nowrap ${
       active
@@ -219,19 +282,59 @@ export function PublicHeader({
   );
 
   const mobileLinks: Array<{ show: boolean; href: string; label: string; active: boolean }> = [
-    { show: showHome, href: homeHref, label: "Home", active: isHomeActive },
+    { show: showHome, href: homeHref, label: w("pw_nav_home"), active: isHomeActive },
     // Exactly one listings item is highlighted: Commercial wins over Buy / Rent
-    { show: showProperties, href: appendTenantQuery("/portal-listings", tenant), label: "All Properties", active: isPropertiesActive && !isCommercialActive },
-    { show: showBuy, href: appendTenantQuery("/portal-listings?transactionType=Sale", tenant), label: "Buy Properties", active: isBuyActive && !isCommercialActive },
-    { show: showRent, href: appendTenantQuery("/portal-listings?transactionType=Rent", tenant), label: "Rent Properties", active: isRentActive && !isCommercialActive },
-    { show: showProjects, href: appendTenantQuery("/portal-projects", tenant), label: "New Projects", active: isProjectsActive },
-    { show: showBuy || showRent || showProperties, href: appendTenantQuery("/portal-listings?category=Commercial", tenant), label: "Commercial Spaces", active: isCommercialActive },
-    { show: showAbout, href: appendTenantQuery("/portal-about", tenant), label: "About Us", active: isAboutActive },
-    { show: showTestimonials, href: appendTenantQuery("/portal-testimonials", tenant), label: "Testimonials", active: isTestimonialsActive },
-    { show: showContact, href: appendTenantQuery("/portal-contact", tenant), label: "Contact", active: isContactActive },
+    { show: showProperties, href: appendTenantQuery("/portal-listings", tenant), label: w("pw_m_all"), active: isPropertiesActive && !isCommercialActive },
+    { show: showBuy, href: appendTenantQuery("/portal-listings?transactionType=Sale", tenant), label: w("pw_m_buy"), active: isBuyActive && !isCommercialActive },
+    { show: showRent, href: appendTenantQuery("/portal-listings?transactionType=Rent", tenant), label: w("pw_m_rent"), active: isRentActive && !isCommercialActive },
+    { show: showProjects, href: appendTenantQuery("/portal-projects", tenant), label: w("pw_m_projects"), active: isProjectsActive },
+    { show: showBuy || showRent || showProperties, href: appendTenantQuery("/portal-listings?category=Commercial", tenant), label: w("pw_m_commercial"), active: isCommercialActive },
+    { show: showAbout, href: appendTenantQuery("/portal-about", tenant), label: w("pw_m_about"), active: isAboutActive },
+    { show: showTestimonials, href: appendTenantQuery("/portal-testimonials", tenant), label: w("pw_m_testimonials"), active: isTestimonialsActive },
+    { show: showContact, href: appendTenantQuery("/portal-contact", tenant), label: w("pw_m_contact"), active: isContactActive },
   ];
 
+  const mobileItems: Array<{ key: string; href: string; label: string; active: boolean; indent: boolean }> =
+    customMenu.length > 0
+      ? customMenu.flatMap((m, i) => [
+          ...(m.href || m.children.length === 0
+            ? [{ key: `m${i}`, href: toSiteHref(m.href), label: m.label, active: activeMenuKey === `m${i}`, indent: false }]
+            : [{ key: `m${i}`, href: "", label: m.label, active: false, indent: false }]),
+          ...m.children.map((c, j) => ({
+            key: `m${i}.${j}`,
+            href: toSiteHref(c.href),
+            label: c.label,
+            active: activeMenuKey === `m${i}.${j}`,
+            indent: true,
+          })),
+        ])
+      : mobileLinks
+          .filter((l) => l.show)
+          .map((l) => ({ key: l.label, href: l.href, label: l.label, active: l.active, indent: false }));
+
   return (
+    <>
+    {topBarText && (
+      <div className="px-3 sm:px-5 pt-2">
+        <div
+          className="mx-auto flex max-w-[1440px] items-center justify-center gap-2 rounded-full px-4 py-1.5 text-center text-[12px] sm:text-[13px] font-semibold text-white"
+          style={{ background: "linear-gradient(90deg, var(--deep-green), var(--ink-green))" }}
+        >
+          <Phone className="size-3.5 shrink-0" />
+          {topBarHref ? (
+            <a
+              href={topBarHref}
+              className="truncate hover:underline"
+              {...(isExternalHref(topBarHref) ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+            >
+              {topBarText}
+            </a>
+          ) : (
+            <span className="truncate">{topBarText}</span>
+          )}
+        </div>
+      </div>
+    )}
     <header className="sticky top-0 z-40 px-3 sm:px-5 pt-3">
       <div className="mx-auto max-w-[1440px] rounded-full bg-white/80 backdrop-blur-xl border border-white shadow-[0_10px_40px_-15px_rgba(15,23,42,0.25)] ring-1 ring-slate-200/60">
         <div className="h-16 pl-3 pr-2 sm:pl-4 flex items-center justify-between gap-3 xl:gap-4">
@@ -267,41 +370,74 @@ export function PublicHeader({
 
           {/* Desktop navigation */}
           <nav className="hidden lg:flex shrink-0 items-center gap-0.5">
+            {customMenu.map((m, idx) => {
+              const key = `m${idx}`;
+              if (m.children.length > 0) {
+                return (
+                  <React.Fragment key={key}>
+                    {renderDropdown(
+                      m.label,
+                      customOpen === key,
+                      (v) => setCustomOpen(v ? key : null),
+                      isMenuActive(key),
+                      [
+                        ...(m.href ? [{ href: toSiteHref(m.href), label: m.label }] : []),
+                        ...m.children.map((c) => ({ href: toSiteHref(c.href), label: c.label })),
+                      ],
+                    )}
+                  </React.Fragment>
+                );
+              }
+              const href = toSiteHref(m.href);
+              return isExternalHref(href) ? (
+                <a key={key} href={href} target="_blank" rel="noopener noreferrer" className={navLinkClass(false)}>
+                  {m.label}
+                </a>
+              ) : (
+                <Link key={key} href={href || homeHref} onClick={reloadIfCurrentPage} className={navLinkClass(isMenuActive(key))}>
+                  {m.label}
+                </Link>
+              );
+            })}
+            {customMenu.length === 0 && (
+              <>
             {showHome && (
               <Link href={homeHref} onClick={reloadIfCurrentPage} className={navLinkClass(isHomeActive)}>
-                Home
+                {w("pw_nav_home")}
               </Link>
             )}
             {showBuy &&
-              renderDropdown("Buy", buyDropdownOpen, setBuyDropdownOpen, isBuyActive, [
-                { href: appendTenantQuery("/portal-listings?transactionType=Sale", tenant), label: "Homes for sale" },
-                { href: appendTenantQuery("/portal-projects", tenant), label: "New projects" },
-                { href: appendTenantQuery("/portal-listings?category=Commercial&transactionType=Sale", tenant), label: "Commercial for sale" },
+              renderDropdown(w("pw_nav_buy"), buyDropdownOpen, setBuyDropdownOpen, isBuyActive, [
+                { href: appendTenantQuery("/portal-listings?transactionType=Sale", tenant), label: w("pw_nav_buy_homes") },
+                { href: appendTenantQuery("/portal-projects", tenant), label: w("pw_nav_buy_projects") },
+                { href: appendTenantQuery("/portal-listings?category=Commercial&transactionType=Sale", tenant), label: w("pw_nav_buy_commercial") },
               ])}
             {showRent &&
-              renderDropdown("Rent", rentDropdownOpen, setRentDropdownOpen, isRentActive, [
-                { href: appendTenantQuery("/portal-listings?transactionType=Rent", tenant), label: "Rental homes & villas" },
-                { href: appendTenantQuery("/portal-listings?category=Commercial&transactionType=Lease", tenant), label: "Commercial lease" },
+              renderDropdown(w("pw_nav_rent"), rentDropdownOpen, setRentDropdownOpen, isRentActive, [
+                { href: appendTenantQuery("/portal-listings?transactionType=Rent", tenant), label: w("pw_nav_rent_homes") },
+                { href: appendTenantQuery("/portal-listings?category=Commercial&transactionType=Lease", tenant), label: w("pw_nav_rent_commercial") },
               ])}
             {showProperties && (
               <Link href={appendTenantQuery("/portal-listings", tenant)} onClick={reloadIfCurrentPage} className={navLinkClass(isPropertiesActive)}>
-                Properties
+                {w("pw_nav_properties")}
               </Link>
             )}
             {showProjects && (
               <Link href={appendTenantQuery("/portal-projects", tenant)} onClick={reloadIfCurrentPage} className={navLinkClass(isProjectsActive)}>
-                Projects
+                {w("pw_nav_projects")}
               </Link>
             )}
             {showAbout && (
               <Link href={appendTenantQuery("/portal-about", tenant)} onClick={reloadIfCurrentPage} className={navLinkClass(isAboutActive)}>
-                About
+                {w("pw_nav_about")}
               </Link>
             )}
             {showTestimonials && (
               <Link href={appendTenantQuery("/portal-testimonials", tenant)} onClick={reloadIfCurrentPage} className={navLinkClass(isTestimonialsActive)}>
-                Reviews
+                {w("pw_nav_reviews")}
               </Link>
+            )}
+              </>
             )}
             {showListProperty && (
               <button
@@ -310,10 +446,12 @@ export function PublicHeader({
                 className="inline-flex items-center gap-1.5 px-2.5 xl:px-3.5 py-2 rounded-full text-[13px] font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 transition-colors whitespace-nowrap cursor-pointer"
               >
                 <Home className="size-3.5" />
-                <span>List Property</span>
-                <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white leading-none">
-                  Free
-                </span>
+                <span>{listPropertyLabel}</span>
+                {showFreeBadge && w("pw_free_badge") && (
+                  <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white leading-none">
+                    {w("pw_free_badge")}
+                  </span>
+                )}
               </button>
             )}
           </nav>
@@ -323,7 +461,7 @@ export function PublicHeader({
             {officePhone && (
               <a
                 href={`tel:${officePhone}`}
-                className="group hidden xl:inline-flex shrink-0 whitespace-nowrap items-center gap-2.5 rounded-full border border-emerald-200/80 bg-emerald-50/70 py-1.5 pl-1.5 pr-4 transition-colors hover:border-emerald-300 hover:bg-emerald-50"
+                className={`group hidden ${customMenu.length > 6 ? "2xl:inline-flex" : "xl:inline-flex"} shrink-0 whitespace-nowrap items-center gap-2.5 rounded-full border border-emerald-200/80 bg-emerald-50/70 py-1.5 pl-1.5 pr-4 transition-colors hover:border-emerald-300 hover:bg-emerald-50`}
                 title={`Call ${displayName}: ${officePhone}`}
               >
                 <span className="relative grid size-8 shrink-0 place-items-center rounded-full bg-emerald-500 text-white shadow-[0_6px_14px_-4px_rgba(16,185,129,0.7)]">
@@ -332,7 +470,7 @@ export function PublicHeader({
                 </span>
                 <span className="flex flex-col leading-tight whitespace-nowrap">
                   <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-700 whitespace-nowrap">
-                    Call us now
+                    {w("pw_call_label")}
                   </span>
                   <span className="text-[13px] font-bold text-slate-900 whitespace-nowrap">{officePhone}</span>
                 </span>
@@ -354,13 +492,13 @@ export function PublicHeader({
                     <span className="absolute inset-0 rounded-full bg-emerald-300 animate-ping motion-reduce:hidden" />
                     <span className="relative size-2 rounded-full bg-emerald-300" />
                   </span>
-                  Talk to an expert
+                  {contactLabel}
                 </span>
                 <span className="relative hidden sm:grid size-7 shrink-0 place-items-center rounded-full bg-white/20">
                   <ArrowRight className="size-3.5" />
                 </span>
                 <Phone className="relative size-3.5 sm:hidden" />
-                <span className="relative sm:hidden">Contact</span>
+                <span className="relative sm:hidden">{w("pw_contact_short")}</span>
               </Link>
             ) : (
               officePhone && (
@@ -372,7 +510,7 @@ export function PublicHeader({
                       "linear-gradient(135deg, var(--ink-green), color-mix(in srgb, var(--ink-green) 55%, var(--brass)))",
                   }}
                 >
-                  <Phone className="relative size-3.5" /> <span className="relative">Call now</span>
+                  <Phone className="relative size-3.5" /> <span className="relative">{w("pw_call_now")}</span>
                 </a>
               )
             )}
@@ -412,17 +550,31 @@ export function PublicHeader({
             className="lg:hidden absolute inset-x-3 sm:inset-x-5 top-full mx-auto mt-2 max-w-[1400px] max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-[28px] bg-white/95 backdrop-blur-xl border border-slate-200 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.35)] p-3"
           >
             <div className="grid gap-1">
-              {mobileLinks
-                .filter((l) => l.show)
-                .map((l) => (
+              {mobileItems.map((l) =>
+                !l.href ? (
+                  <div key={l.key} className="px-4 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                    {l.label}
+                  </div>
+                ) : isExternalHref(l.href) ? (
+                  <a
+                    key={l.key}
+                    href={l.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`rounded-[16px] px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-100 ${l.indent ? "ml-4" : ""}`}
+                  >
+                    {l.label}
+                  </a>
+                ) : (
                   <Link
-                    key={l.label}
+                    key={l.key}
                     href={l.href}
                     onClick={(e) => {
                       reloadIfCurrentPage(e);
                       setMobileMenuOpen(false);
                     }}
-                    className={`rounded-[16px] px-4 py-3 text-sm transition-colors ${
+                    className={`rounded-[16px] px-4 py-3 text-sm transition-colors ${l.indent ? "ml-4" : ""} ${
                       l.active
                         ? "bg-slate-900 text-white font-semibold"
                         : "text-slate-700 font-medium hover:bg-slate-100"
@@ -430,7 +582,8 @@ export function PublicHeader({
                   >
                     {l.label}
                   </Link>
-                ))}
+                ),
+              )}
               {showListProperty && (
                 <button
                   type="button"
@@ -442,11 +595,13 @@ export function PublicHeader({
                 >
                   <span className="inline-flex items-center gap-2">
                     <Home className="size-4 text-emerald-700" />
-                    List Property
+                    {listPropertyLabel}
                   </span>
-                  <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-                    Free
-                  </span>
+                  {showFreeBadge && w("pw_free_badge") && (
+                    <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                      {w("pw_free_badge")}
+                    </span>
+                  )}
                 </button>
               )}
               {officePhone && (
@@ -454,7 +609,7 @@ export function PublicHeader({
                   href={`tel:${officePhone}`}
                   className="mt-1 flex items-center justify-center gap-2 rounded-[16px] bg-ink-green px-4 py-3 text-sm font-semibold text-white"
                 >
-                  <Phone className="size-4" /> Call {officePhone}
+                  <Phone className="size-4" /> {w("pw_m_call", { phone: officePhone })}
                 </a>
               )}
             </div>
@@ -471,5 +626,6 @@ export function PublicHeader({
         />
       )}
     </header>
+    </>
   );
 }

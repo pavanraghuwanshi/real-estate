@@ -1,0 +1,1001 @@
+"use client";
+
+/**
+ * Website Management → Signature Showcase: everything the "Signature
+ * Showcase (3D Ready)" template can show beyond the shared settings
+ * (see lib/siteContent): header top bar & menu, home extras, About and
+ * Contact extras, footer, and custom pages built from blocks.
+ *
+ * The editor keeps half-filled rows while typing; empty rows are dropped
+ * when the settings are saved (normalizeSiteContent on the server).
+ */
+
+import React, { useState } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  Loader2,
+  Plus,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import { toast } from "sonner";
+import {
+  SITE_BLOCK_LABELS,
+  SITE_BLOCK_TYPES,
+  SITE_LIMITS,
+  emptySiteBlock,
+  emptySiteItem,
+  emptySitePage,
+  sitePagePath,
+  sitePresetLinks,
+  slugify,
+  type SiteBlockType,
+} from "@/lib/siteContent";
+
+export type SignatureEditorSection = "header" | "home" | "about" | "contact" | "footer" | "pages";
+
+const inputCls =
+  "w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500";
+const labelCls = "block text-[11px] font-semibold text-slate-700 mb-1";
+const cardCls = "rounded-xl border border-slate-200 bg-white p-4 space-y-3";
+const smallBtn =
+  "grid size-7 place-items-center rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-30 cursor-pointer";
+
+/* ------------------------------------------------------------------ */
+/* Small building blocks                                               */
+/* ------------------------------------------------------------------ */
+
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label className={labelCls}>{label}</label>
+      {children}
+      {hint && <p className="mt-1 text-[10px] text-slate-400">{hint}</p>}
+    </div>
+  );
+}
+
+function Text({
+  value,
+  onChange,
+  placeholder,
+  rows,
+}: {
+  value: any;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  rows?: number;
+}) {
+  return rows ? (
+    <textarea
+      rows={rows}
+      value={typeof value === "string" ? value : ""}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      className={`${inputCls} resize-y`}
+    />
+  ) : (
+    <input
+      type="text"
+      value={typeof value === "string" ? value : ""}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      className={inputCls}
+    />
+  );
+}
+
+/** One entry per line (empty lines are kept while typing, dropped on save). */
+function Lines({
+  value,
+  onChange,
+  placeholder,
+  rows = 4,
+}: {
+  value: any;
+  onChange: (v: string[]) => void;
+  placeholder?: string;
+  rows?: number;
+}) {
+  const list: string[] = Array.isArray(value) ? value : [];
+  return (
+    <textarea
+      rows={rows}
+      value={list.join("\n")}
+      onChange={(e) => onChange(e.target.value.split("\n"))}
+      placeholder={placeholder}
+      className={`${inputCls} resize-y`}
+    />
+  );
+}
+
+function SectionCard({ title, help, children, action }: { title: string; help?: string; children: React.ReactNode; action?: React.ReactNode }) {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5 space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h4 className="text-sm font-bold text-slate-800">{title}</h4>
+          {help && <p className="mt-0.5 text-[11px] text-slate-500">{help}</p>}
+        </div>
+        {action}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function RowTools({
+  idx,
+  count,
+  onMove,
+  onRemove,
+}: {
+  idx: number;
+  count: number;
+  onMove: (from: number, to: number) => void;
+  onRemove: (idx: number) => void;
+}) {
+  return (
+    <div className="flex shrink-0 items-center gap-1">
+      <button type="button" className={smallBtn} disabled={idx === 0} onClick={() => onMove(idx, idx - 1)} title="Move up">
+        <ArrowUp className="size-3.5" />
+      </button>
+      <button type="button" className={smallBtn} disabled={idx === count - 1} onClick={() => onMove(idx, idx + 1)} title="Move down">
+        <ArrowDown className="size-3.5" />
+      </button>
+      <button
+        type="button"
+        className="grid size-7 place-items-center rounded-md border border-rose-200 text-rose-500 hover:bg-rose-50 cursor-pointer"
+        onClick={() => onRemove(idx)}
+        title="Remove"
+      >
+        <Trash2 className="size-3.5" />
+      </button>
+    </div>
+  );
+}
+
+function AddButton({ onClick, label, disabled }: { onClick: () => void; label: string; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-blue-300 bg-blue-50/50 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-50 disabled:opacity-40 cursor-pointer"
+    >
+      <Plus className="size-3.5" /> {label}
+    </button>
+  );
+}
+
+function move<T>(list: T[], from: number, to: number): T[] {
+  const next = [...list];
+  const [it] = next.splice(from, 1);
+  next.splice(to, 0, it);
+  return next;
+}
+
+/** Generic list with add / move / remove. */
+function ListEditor<T>({
+  items,
+  onChange,
+  max,
+  newItem,
+  addLabel,
+  empty,
+  render,
+}: {
+  items: T[];
+  onChange: (next: T[]) => void;
+  max: number;
+  newItem: () => T;
+  addLabel: string;
+  empty?: string;
+  render: (item: T, update: (patch: Partial<T>) => void, idx: number) => React.ReactNode;
+}) {
+  return (
+    <div className="space-y-2.5">
+      {items.length === 0 && empty && <p className="text-[11px] text-slate-400">{empty}</p>}
+      {items.map((item, idx) => (
+        <div key={idx} className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-3">
+          <span className="mt-1.5 w-5 shrink-0 text-center text-[11px] font-bold text-slate-400">{idx + 1}</span>
+          <div className="min-w-0 flex-1 space-y-2">
+            {render(item, (patch) => {
+              const next = [...items];
+              next[idx] = { ...(next[idx] as any), ...patch };
+              onChange(next);
+            }, idx)}
+          </div>
+          <RowTools
+            idx={idx}
+            count={items.length}
+            onMove={(a, b) => onChange(move(items, a, b))}
+            onRemove={(i) => onChange(items.filter((_, j) => j !== i))}
+          />
+        </div>
+      ))}
+      <AddButton
+        onClick={() => onChange([...items, newItem()])}
+        label={items.length >= max ? `Maximum ${max}` : addLabel}
+        disabled={items.length >= max}
+      />
+    </div>
+  );
+}
+
+/** Link = label + where it goes (website page, custom page, phone, email or any URL). */
+function LinkInputs({
+  value,
+  onChange,
+  listId,
+  labelPlaceholder = "Button / link text",
+}: {
+  value: any;
+  onChange: (patch: { label?: string; href?: string }) => void;
+  listId: string;
+  labelPlaceholder?: string;
+}) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <Text value={value?.label} onChange={(label) => onChange({ label })} placeholder={labelPlaceholder} />
+      <input
+        type="text"
+        list={listId}
+        value={value?.href || ""}
+        onChange={(e) => onChange({ href: e.target.value })}
+        placeholder="Link: pick a page or type tel:/https://…"
+        className={inputCls}
+      />
+    </div>
+  );
+}
+
+function LinksEditor({
+  links,
+  onChange,
+  max,
+  listId,
+  addLabel = "Add button",
+}: {
+  links: any;
+  onChange: (next: any[]) => void;
+  max: number;
+  listId: string;
+  addLabel?: string;
+}) {
+  const list: any[] = Array.isArray(links) ? links : [];
+  return (
+    <ListEditor<any>
+      items={list}
+      onChange={onChange}
+      max={max}
+      newItem={() => ({ label: "", href: "" })}
+      addLabel={addLabel}
+      render={(l, update) => <LinkInputs value={l} onChange={update} listId={listId} />}
+    />
+  );
+}
+
+function ImageInput({ value, onChange }: { value: any; onChange: (url: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const upload = async (file?: File) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const data = new FormData();
+      data.append("file", file);
+      const res = await fetch("/api/upload", { method: "POST", body: data });
+      const json = await res.json();
+      const url = json?.data?.fileUrl || json?.fileUrl;
+      if (!res.ok || !json?.success || !url) throw new Error(json?.error || "Upload failed");
+      onChange(url);
+      toast.success("Image uploaded");
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to upload image");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex items-center gap-2">
+      {value ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={value} alt="" className="size-10 shrink-0 rounded-lg object-cover border border-slate-200" />
+      ) : null}
+      <input type="text" value={value || ""} onChange={(e) => onChange(e.target.value)} placeholder="Image URL or upload" className={inputCls} />
+      <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-[11px] font-bold text-slate-700 hover:bg-slate-50">
+        {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}
+        Upload
+        <input type="file" accept="image/*" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
+      </label>
+    </div>
+  );
+}
+
+type ItemField = "value" | "title" | "text" | "tags" | "imageUrl" | "link" | "button";
+
+const ITEM_FIELD_LABELS: Record<ItemField, string> = {
+  value: "Number / short label",
+  title: "Title",
+  text: "Text",
+  tags: "Tags (separate with ·)",
+  imageUrl: "Picture",
+  link: "Button link",
+  button: "Button text",
+};
+
+function ItemsEditor({
+  items,
+  onChange,
+  fields,
+  labels = {},
+  max,
+  listId,
+  addLabel = "Add item",
+}: {
+  items: any;
+  onChange: (next: any[]) => void;
+  fields: ItemField[];
+  labels?: Partial<Record<ItemField, string>>;
+  max: number;
+  listId: string;
+  addLabel?: string;
+}) {
+  const list: any[] = Array.isArray(items) ? items : [];
+  return (
+    <ListEditor<any>
+      items={list}
+      onChange={onChange}
+      max={max}
+      newItem={emptySiteItem}
+      addLabel={addLabel}
+      render={(it, update) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {fields.map((f) => {
+            const label = labels[f] || ITEM_FIELD_LABELS[f];
+            const wide = f === "text" || f === "imageUrl";
+            return (
+              <div key={f} className={wide ? "sm:col-span-2" : ""}>
+                <label className="mb-0.5 block text-[10px] font-semibold text-slate-500">{label}</label>
+                {f === "imageUrl" ? (
+                  <ImageInput value={it.imageUrl} onChange={(imageUrl) => update({ imageUrl })} />
+                ) : f === "link" ? (
+                  <input
+                    type="text"
+                    list={listId}
+                    value={it.link || ""}
+                    onChange={(e) => update({ link: e.target.value })}
+                    placeholder="Pick a page or type a URL"
+                    className={inputCls}
+                  />
+                ) : (
+                  <Text value={it[f]} onChange={(v) => update({ [f]: v })} rows={f === "text" ? 3 : undefined} />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    />
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Editor                                                              */
+/* ------------------------------------------------------------------ */
+
+export function SignatureContentEditor({
+  value,
+  onChange,
+  section,
+}: {
+  value: any;
+  onChange: (next: any) => void;
+  section: SignatureEditorSection;
+}) {
+  const v = value && typeof value === "object" ? value : {};
+  const header = v.header || {};
+  const home = v.home || {};
+  const about = v.about || {};
+  const contact = v.contact || {};
+  const footer = v.footer || {};
+  const pages: any[] = Array.isArray(v.pages) ? v.pages : [];
+
+  const set = (key: string, patch: Record<string, any>) => onChange({ ...v, [key]: { ...(v[key] || {}), ...patch } });
+  const setPages = (next: any[]) => onChange({ ...v, pages: next });
+
+  const listId = "sig-link-presets";
+  const presets = sitePresetLinks(
+    pages.filter((p) => p?.name).map((p) => ({ name: p.name, slug: slugify(p.slug) || slugify(p.name) })),
+  );
+
+  const datalist = (
+    <datalist id={listId}>
+      {presets.map((p) => (
+        <option key={p.href} value={p.href}>{p.label}</option>
+      ))}
+    </datalist>
+  );
+
+  return (
+    <div className="space-y-5">
+      {datalist}
+      <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[11px] leading-relaxed text-amber-800">
+        These options are used only by the <b>Signature Showcase (3D Ready)</b> template. Empty fields keep the
+        website as it is. Links: pick a website page from the list, or type <code>tel:+91…</code>,{" "}
+        <code>mailto:…</code> or a full <code>https://</code> address.
+      </div>
+
+      {section === "header" && (
+        <>
+          <SectionCard
+            title="Top bar"
+            help="Thin strip above the header, e.g. “Call or WhatsApp: +91 9021015555”. A phone number in the text becomes tappable."
+            action={<Toggle on={header.topBarEnabled === true} onClick={() => set("header", { topBarEnabled: !(header.topBarEnabled === true) })} />}
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="Text">
+                <Text value={header.topBarText} onChange={(topBarText) => set("header", { topBarText })} placeholder="Call or WhatsApp: +91 90210 15555" />
+              </Field>
+              <Field label="Link (optional)" hint="Leave empty to call the number in the text.">
+                <input type="text" list={listId} value={header.topBarLink || ""} onChange={(e) => set("header", { topBarLink: e.target.value })} className={inputCls} placeholder="https://wa.me/919021015555" />
+              </Field>
+            </div>
+          </SectionCard>
+
+          <SectionCard
+            title="Menu"
+            help="When you add items here they replace the standard menu (desktop and phone). Add sub-items to make a dropdown. Leave empty to keep the standard menu."
+          >
+            <ListEditor<any>
+              items={Array.isArray(header.menu) ? header.menu : []}
+              onChange={(menu) => set("header", { menu })}
+              max={SITE_LIMITS.menu}
+              newItem={() => ({ label: "", href: "", children: [] })}
+              addLabel="Add menu item"
+              empty="Standard menu in use."
+              render={(m: any, update) => (
+                <>
+                  <LinkInputs value={m} onChange={update} listId={listId} labelPlaceholder="Menu label, e.g. Lease & Rent" />
+                  <div className="rounded-lg bg-slate-50 p-2.5">
+                    <div className="mb-1.5 text-[10px] font-semibold text-slate-500">Dropdown items (optional)</div>
+                    <LinksEditor
+                      links={m.children}
+                      onChange={(children) => update({ children })}
+                      max={SITE_LIMITS.menuChildren}
+                      listId={listId}
+                      addLabel="Add dropdown item"
+                    />
+                  </div>
+                </>
+              )}
+            />
+          </SectionCard>
+
+          <SectionCard title="Header buttons">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="List Property button" hint="Shown when guest property listing is on. Default: List Property">
+                <Text value={header.listPropertyLabel} onChange={(listPropertyLabel) => set("header", { listPropertyLabel })} placeholder="List Property (Free)" />
+              </Field>
+              <Field label="Contact button" hint="Default: Talk to an expert">
+                <Text value={header.contactLabel} onChange={(contactLabel) => set("header", { contactLabel })} placeholder="Talk to an Expert" />
+              </Field>
+            </div>
+            <p className="text-[10px] text-slate-400">Tagline under the logo: Logo &amp; Brand → Tagline.</p>
+          </SectionCard>
+        </>
+      )}
+
+      {section === "home" && (
+        <>
+          <SectionCard title="Hero buttons" help="Up to two buttons under the hero headline (headline and sub-line: Hero & Banners).">
+            <LinksEditor links={home.heroButtons} onChange={(heroButtons) => set("home", { heroButtons })} max={SITE_LIMITS.heroButtons} listId={listId} />
+          </SectionCard>
+
+          <SectionCard title="About section badges" help="Small badges under the About text on the home page, e.g. 25+ Years of Experience · Established 2005 · RERA Registered. One per line.">
+            <Lines value={home.aboutBadges} onChange={(aboutBadges) => set("home", { aboutBadges })} placeholder={"25+ Years of Experience\nEstablished 2005\nRERA Registered"} />
+          </SectionCard>
+
+          <SectionCard
+            title="Why clients choose us"
+            help="Items with a number (e.g. 400+) show as big stat cards; items without a number show as ticked points."
+            action={<Toggle on={home.why?.enabled !== false} onClick={() => set("home", { why: { ...(home.why || {}), enabled: home.why?.enabled === false } })} />}
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="Section label">
+                <Text value={home.why?.eyebrow} onChange={(eyebrow) => set("home", { why: { ...(home.why || {}), eyebrow } })} placeholder="Why us" />
+              </Field>
+              <Field label="Heading">
+                <Text value={home.why?.title} onChange={(title) => set("home", { why: { ...(home.why || {}), title } })} placeholder="Why Clients Choose 9PILLARS" />
+              </Field>
+            </div>
+            <Field label="Subtitle">
+              <Text value={home.why?.subtitle} onChange={(subtitle) => set("home", { why: { ...(home.why || {}), subtitle } })} />
+            </Field>
+            <ItemsEditor
+              items={home.why?.items}
+              onChange={(items) => set("home", { why: { ...(home.why || {}), items } })}
+              fields={["value", "title", "text"]}
+              labels={{ value: "Number (optional), e.g. 400+", title: "Bold words (optional)", text: "Text" }}
+              max={SITE_LIMITS.whyItems}
+              listId={listId}
+              addLabel="Add point"
+            />
+          </SectionCard>
+
+          <SectionCard title="Free listing banner" help="The “Own a property? Register it for free” banner (shown when guest property listing is on). Empty keeps the standard text.">
+            <Field label="Heading">
+              <Text value={home.register?.title} onChange={(title) => set("home", { register: { ...(home.register || {}), title } })} placeholder="Own a property? Register it for free." />
+            </Field>
+            <Field label="Text">
+              <Text rows={3} value={home.register?.text} onChange={(text) => set("home", { register: { ...(home.register || {}), text } })} />
+            </Field>
+            <Field label="Button">
+              <Text value={home.register?.button} onChange={(button) => set("home", { register: { ...(home.register || {}), button } })} placeholder="Register Your Property, Free" />
+            </Field>
+          </SectionCard>
+          <p className="text-[11px] text-slate-500">
+            Other home content: Group cards → <b>Business Verticals</b>, Mumbai collaboration → <b>Collaborations</b>,
+            closing call to action → <b>Template Text</b> (Contact banner), page title &amp; meta → <b>SEO &amp; Metadata</b>.
+          </p>
+        </>
+      )}
+
+      {section === "about" && (
+        <>
+          <SectionCard title="Page title for Google" help="Browser tab and Google title of the About page.">
+            <Field label="Title">
+              <Text value={about.seoTitle} onChange={(seoTitle) => set("about", { seoTitle })} placeholder="About 9PILLARS | Established 2005 | Nagpur" />
+            </Field>
+            <Field label="Description">
+              <Text rows={2} value={about.seoDescription} onChange={(seoDescription) => set("about", { seoDescription })} />
+            </Field>
+          </SectionCard>
+          <SectionCard title="Badges under the story" help="One per line.">
+            <Lines value={about.badges} onChange={(badges) => set("about", { badges })} placeholder={"25+ Years of Experience\nEstablished 2005\nRERA Registered"} />
+          </SectionCard>
+          <SectionCard title="What we stand for">
+            <Field label="Heading">
+              <Text value={about.values?.title} onChange={(title) => set("about", { values: { ...(about.values || {}), title } })} placeholder="What We Stand For" />
+            </Field>
+            <Field label="Values (one per line)">
+              <Lines value={about.values?.chips} onChange={(chips) => set("about", { values: { ...(about.values || {}), chips } })} placeholder={"Customer Service\nTransparency\nHonesty"} />
+            </Field>
+            <Field label="Text">
+              <Text rows={3} value={about.values?.text} onChange={(text) => set("about", { values: { ...(about.values || {}), text } })} />
+            </Field>
+          </SectionCard>
+          <SectionCard title="Founder">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Field label="Label">
+                <Text value={about.founder?.eyebrow} onChange={(eyebrow) => set("about", { founder: { ...(about.founder || {}), eyebrow } })} placeholder="Meet the Founder" />
+              </Field>
+              <Field label="Name">
+                <Text value={about.founder?.name} onChange={(name) => set("about", { founder: { ...(about.founder || {}), name } })} placeholder="Ashwin Makan" />
+              </Field>
+              <Field label="Role">
+                <Text value={about.founder?.role} onChange={(role) => set("about", { founder: { ...(about.founder || {}), role } })} placeholder="Founder, 9PILLARS" />
+              </Field>
+            </div>
+            <Field label="Photo">
+              <ImageInput value={about.founder?.photoUrl} onChange={(photoUrl) => set("about", { founder: { ...(about.founder || {}), photoUrl } })} />
+            </Field>
+            <Field label="Biography" hint="Leave an empty line between paragraphs.">
+              <Text rows={6} value={about.founder?.bio} onChange={(bio) => set("about", { founder: { ...(about.founder || {}), bio } })} />
+            </Field>
+          </SectionCard>
+          <SectionCard title="Group / company structure">
+            <Field label="Heading">
+              <Text value={about.group?.title} onChange={(title) => set("about", { group: { ...(about.group || {}), title } })} placeholder="The 9PILLARS Group" />
+            </Field>
+            <Field label="Text">
+              <Text rows={5} value={about.group?.text} onChange={(text) => set("about", { group: { ...(about.group || {}), text } })} />
+            </Field>
+          </SectionCard>
+          <SectionCard title="Memberships & affiliations">
+            <Field label="Heading">
+              <Text value={about.affiliationsTitle} onChange={(affiliationsTitle) => set("about", { affiliationsTitle })} placeholder="Members of" />
+            </Field>
+            <Field label="One per line">
+              <Lines value={about.affiliations} onChange={(affiliations) => set("about", { affiliations })} placeholder={"Vidarbha Realtors Association\nNational Association of Realtors, India"} rows={3} />
+            </Field>
+          </SectionCard>
+          <p className="text-[11px] text-slate-500">
+            Story, vision, mission and numbers → <b>About Us</b>; offices → <b>Contact &amp; Map</b> (branch offices); RERA number → <b>RERA Badge</b>.
+          </p>
+        </>
+      )}
+
+      {section === "contact" && (
+        <>
+          <SectionCard title="Contact person" help="A card on the Contact page with name, phone and email addresses.">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Field label="Name">
+                <Text value={contact.person?.name} onChange={(name) => set("contact", { person: { ...(contact.person || {}), name } })} placeholder="Ashwin Makan" />
+              </Field>
+              <Field label="Role">
+                <Text value={contact.person?.role} onChange={(role) => set("contact", { person: { ...(contact.person || {}), role } })} placeholder="Founder, 9PILLARS" />
+              </Field>
+              <Field label="Phone">
+                <Text value={contact.person?.phone} onChange={(phone) => set("contact", { person: { ...(contact.person || {}), phone } })} placeholder="+91 9021015555" />
+              </Field>
+            </div>
+            <Field label="Photo (optional)">
+              <ImageInput value={contact.person?.photoUrl} onChange={(photoUrl) => set("contact", { person: { ...(contact.person || {}), photoUrl } })} />
+            </Field>
+            <Field label={`Email addresses (one per line, up to ${SITE_LIMITS.emails})`}>
+              <Lines rows={2} value={contact.person?.emails} onChange={(emails) => set("contact", { person: { ...(contact.person || {}), emails } })} placeholder={"ashwin@9pillars.co.in\ninfo@9pillars.co.in"} />
+            </Field>
+          </SectionCard>
+          <SectionCard title="Affiliated with" help="One per line.">
+            <Lines rows={3} value={contact.affiliations} onChange={(affiliations) => set("contact", { affiliations })} placeholder={"Vidarbha Realtors Association\nNational Association of Realtors, India"} />
+          </SectionCard>
+          <SectionCard title="Form: “I’m looking to” options" help="Chips in the contact form; the chosen one is added to the enquiry.">
+            <Field label="Question">
+              <Text value={contact.lookingForLabel} onChange={(lookingForLabel) => set("contact", { lookingForLabel })} placeholder="I'm looking to" />
+            </Field>
+            <Field label="Options (one per line)">
+              <Lines value={contact.lookingForOptions} onChange={(lookingForOptions) => set("contact", { lookingForOptions })} placeholder={"Buy\nSell\nLease\nRent\nLayout\nOther"} rows={6} />
+            </Field>
+          </SectionCard>
+          <p className="text-[11px] text-slate-500">
+            Phone, email, address and all offices → <b>Contact &amp; Map</b>; page title → <b>SEO &amp; Metadata</b>.
+          </p>
+        </>
+      )}
+
+      {section === "footer" && (
+        <>
+          <SectionCard title="Closing line">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="Big text" hint="Default: Let's find your next address.">
+                <Text value={footer.ctaTitle} onChange={(ctaTitle) => set("footer", { ctaTitle })} />
+              </Field>
+              <Field label="Button" hint="Default: Talk to an advisor">
+                <Text value={footer.ctaButton} onChange={(ctaButton) => set("footer", { ctaButton })} />
+              </Field>
+            </div>
+          </SectionCard>
+          <SectionCard
+            title={`Link columns (up to ${SITE_LIMITS.footerColumns})`}
+            help="Replace the standard Explore / Company columns, e.g. Company, Explore, Our Group. The contact column (phone, email, social) always stays."
+          >
+            <ListEditor<any>
+              items={Array.isArray(footer.columns) ? footer.columns : []}
+              onChange={(columns) => set("footer", { columns })}
+              max={SITE_LIMITS.footerColumns}
+              newItem={() => ({ title: "", links: [] })}
+              addLabel="Add column"
+              empty="Standard columns in use."
+              render={(c: any, update) => (
+                <>
+                  <Text value={c.title} onChange={(title) => update({ title })} placeholder="Column heading, e.g. Our Group" />
+                  <LinksEditor links={c.links} onChange={(links) => update({ links })} max={SITE_LIMITS.footerLinks} listId={listId} addLabel="Add link" />
+                </>
+              )}
+            />
+          </SectionCard>
+          <SectionCard title="Localities" help="Replace the automatic list of localities. One per line; each opens the listings for that place.">
+            <Field label="Heading">
+              <Text value={footer.localitiesTitle} onChange={(localitiesTitle) => set("footer", { localitiesTitle })} placeholder="Prime localities" />
+            </Field>
+            <Lines value={footer.localities} onChange={(localities) => set("footer", { localities })} placeholder={"Nagpur\nDharampeth\nAmbazari"} rows={5} />
+          </SectionCard>
+          <SectionCard title="Bottom links" help="Small links next to the copyright, e.g. Privacy Policy, Terms.">
+            <LinksEditor links={footer.bottomLinks} onChange={(bottomLinks) => set("footer", { bottomLinks })} max={SITE_LIMITS.bottomLinks} listId={listId} addLabel="Add link" />
+          </SectionCard>
+          <p className="text-[11px] text-slate-500">
+            Description → <b>Footer Section</b>; copyright → <b>Footer Section</b>; RERA → <b>RERA Badge</b>; social links → <b>Social Platforms</b>.
+          </p>
+        </>
+      )}
+
+      {section === "pages" && <PagesEditor pages={pages} onChange={setPages} listId={listId} />}
+    </div>
+  );
+}
+
+function Toggle({ on, onClick }: { on: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold border transition cursor-pointer ${
+        on ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-100 text-slate-500 border-slate-200"
+      }`}
+    >
+      {on ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
+      {on ? "Shown" : "Hidden"}
+    </button>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Custom pages                                                        */
+/* ------------------------------------------------------------------ */
+
+const BLOCK_ITEM_FIELDS: Partial<Record<SiteBlockType, { fields: ItemField[]; labels?: Partial<Record<ItemField, string>>; add: string }>> = {
+  cards: { fields: ["title", "text", "tags", "value", "imageUrl", "link", "button"], labels: { value: "Small label (optional)" }, add: "Add card" },
+  steps: { fields: ["title", "text"], labels: { text: "Detail (optional)" }, add: "Add step" },
+  list: { fields: ["title", "text"], labels: { title: "Bold words (optional)" }, add: "Add point" },
+  chips: { fields: ["title"], labels: { title: "Name" }, add: "Add name" },
+  faq: { fields: ["title", "text"], labels: { title: "Question", text: "Answer" }, add: "Add question" },
+};
+
+function PagesEditor({ pages, onChange, listId }: { pages: any[]; onChange: (next: any[]) => void; listId: string }) {
+  const [openIdx, setOpenIdx] = useState(0);
+  const current = pages[openIdx];
+  const updatePage = (patch: Record<string, any>) => {
+    const next = [...pages];
+    next[openIdx] = { ...next[openIdx], ...patch };
+    onChange(next);
+  };
+  const blocks: any[] = Array.isArray(current?.blocks) ? current.blocks : [];
+  const setBlocks = (next: any[]) => updatePage({ blocks: next });
+  const [newType, setNewType] = useState<SiteBlockType>("text");
+
+  return (
+    <div className="space-y-4">
+      <SectionCard
+        title="Custom pages"
+        help="Make extra pages such as Services, a business vertical (e.g. Corporate Ventures) or Layouts. Add them to the menu in Header & Menu (pick “Page: …”)."
+      >
+        <div className="flex flex-wrap gap-2">
+          {pages.map((p, idx) => (
+            <button
+              key={p?.id || idx}
+              type="button"
+              onClick={() => setOpenIdx(idx)}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                idx === openIdx ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-slate-400"
+              } ${p?.enabled === false ? "opacity-60" : ""}`}
+            >
+              {p?.name || "Untitled"}
+            </button>
+          ))}
+          <AddButton
+            label={pages.length >= SITE_LIMITS.pages ? `Maximum ${SITE_LIMITS.pages}` : "New page"}
+            disabled={pages.length >= SITE_LIMITS.pages}
+            onClick={() => {
+              const page = emptySitePage(`Page ${pages.length + 1}`);
+              onChange([...pages, page]);
+              setOpenIdx(pages.length);
+            }}
+          />
+        </div>
+      </SectionCard>
+
+      {current && (
+        <>
+          <SectionCard
+            title={`Page: ${current.name || "Untitled"}`}
+            action={
+              <div className="flex items-center gap-2">
+                <Toggle on={current.enabled !== false} onClick={() => updatePage({ enabled: current.enabled === false })} />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!window.confirm(`Delete the page “${current.name || "Untitled"}”?`)) return;
+                    onChange(pages.filter((_, i) => i !== openIdx));
+                    setOpenIdx(Math.max(0, openIdx - 1));
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 cursor-pointer"
+                >
+                  <Trash2 className="size-3.5" /> Delete page
+                </button>
+              </div>
+            }
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="Page name (menu & breadcrumb)">
+                <Text value={current.name} onChange={(name) => updatePage({ name })} placeholder="Services" />
+              </Field>
+              <Field label="Web address" hint={`Opens at ${sitePagePath(slugify(current.slug) || slugify(current.name) || "…")}`}>
+                <div className="flex items-center gap-1.5">
+                  <span className="shrink-0 text-[11px] text-slate-400">/portal-page/</span>
+                  <input
+                    type="text"
+                    value={current.slug || ""}
+                    onChange={(e) => updatePage({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })}
+                    onBlur={(e) => updatePage({ slug: slugify(e.target.value) || slugify(current.name) })}
+                    className={inputCls}
+                    placeholder="services"
+                  />
+                </div>
+              </Field>
+              <Field label="Small badge above the heading">
+                <Text value={current.badge} onChange={(badge) => updatePage({ badge })} placeholder="A vertical of 9PILLARS" />
+              </Field>
+              <Field label="Heading">
+                <Text value={current.heading} onChange={(heading) => updatePage({ heading })} placeholder="9PILLARS Corporate Ventures" />
+              </Field>
+            </div>
+            <Field label="Sub-line">
+              <Text rows={2} value={current.subline} onChange={(subline) => updatePage({ subline })} placeholder="Leasing and rentals, done properly." />
+            </Field>
+            <Field label="Buttons in the page banner (optional)">
+              <LinksEditor links={current.heroButtons} onChange={(heroButtons) => updatePage({ heroButtons })} max={SITE_LIMITS.heroButtons} listId={listId} />
+            </Field>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="Google title (optional)">
+                <Text value={current.seoTitle} onChange={(seoTitle) => updatePage({ seoTitle })} placeholder="Services | 9PILLARS | Real Estate Advisory in Nagpur" />
+              </Field>
+              <Field label="Google description (optional)">
+                <Text value={current.seoDescription} onChange={(seoDescription) => updatePage({ seoDescription })} />
+              </Field>
+            </div>
+            <a
+              href={sitePagePath(slugify(current.slug) || slugify(current.name))}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 hover:underline"
+            >
+              Open page after saving <ExternalLink className="size-3" />
+            </a>
+          </SectionCard>
+
+          <SectionCard title="Page sections" help="Add the sections of this page in order. Each section type has its own fields.">
+            <div className="space-y-3">
+              {blocks.length === 0 && <p className="text-[11px] text-slate-400">No sections yet.</p>}
+              {blocks.map((b, idx) => (
+                <div key={b?.id || idx} className={cardCls}>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-xs font-bold text-slate-800">
+                      {idx + 1}. {SITE_BLOCK_LABELS[b.type as SiteBlockType]?.label || b.type}
+                      <span className="ml-2 font-normal text-slate-400">{SITE_BLOCK_LABELS[b.type as SiteBlockType]?.help}</span>
+                    </div>
+                    <RowTools
+                      idx={idx}
+                      count={blocks.length}
+                      onMove={(a, c) => setBlocks(move(blocks, a, c))}
+                      onRemove={(i) => setBlocks(blocks.filter((_, j) => j !== i))}
+                    />
+                  </div>
+                  <BlockEditor
+                    block={b}
+                    listId={listId}
+                    onChange={(patch) => {
+                      const next = [...blocks];
+                      next[idx] = { ...next[idx], ...patch };
+                      setBlocks(next);
+                    }}
+                  />
+                </div>
+              ))}
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-slate-300 p-3">
+                <select value={newType} onChange={(e) => setNewType(e.target.value as SiteBlockType)} className={`${inputCls} w-auto`}>
+                  {SITE_BLOCK_TYPES.map((t) => (
+                    <option key={t} value={t}>{SITE_BLOCK_LABELS[t].label}</option>
+                  ))}
+                </select>
+                <AddButton
+                  label={blocks.length >= SITE_LIMITS.blocks ? `Maximum ${SITE_LIMITS.blocks}` : "Add section"}
+                  disabled={blocks.length >= SITE_LIMITS.blocks}
+                  onClick={() => setBlocks([...blocks, emptySiteBlock(newType)])}
+                />
+                <span className="text-[10px] text-slate-400">{SITE_BLOCK_LABELS[newType].help}</span>
+              </div>
+            </div>
+          </SectionCard>
+        </>
+      )}
+    </div>
+  );
+}
+
+function BlockEditor({ block, onChange, listId }: { block: any; onChange: (patch: Record<string, any>) => void; listId: string }) {
+  const type = block.type as SiteBlockType;
+  const itemCfg = BLOCK_ITEM_FIELDS[type];
+  const textLabel =
+    type === "chips"
+      ? "Names (if you don't add them one by one below, separate with · or commas)"
+      : type === "steps"
+        ? "Closing line under the steps (optional)"
+        : type === "text" || type === "cta"
+          ? "Text (leave an empty line between paragraphs)"
+          : "Intro text (optional)";
+  const filter = block.filter || {};
+  const fields: any[] = Array.isArray(block.fields) ? block.fields : [];
+
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <Field label="Small label (optional)">
+          <Text value={block.eyebrow} onChange={(eyebrow) => onChange({ eyebrow })} />
+        </Field>
+        <Field label="Heading">
+          <Text value={block.title} onChange={(title) => onChange({ title })} />
+        </Field>
+      </div>
+      {type !== "listings" && type !== "offices" && type !== "faq" && (
+        <Field label={textLabel}>
+          <Text rows={type === "text" ? 6 : 3} value={block.text} onChange={(text) => onChange({ text })} />
+        </Field>
+      )}
+
+      {itemCfg && (
+        <ItemsEditor
+          items={block.items}
+          onChange={(items) => onChange({ items })}
+          fields={itemCfg.fields}
+          labels={itemCfg.labels}
+          max={SITE_LIMITS.blockItems}
+          listId={listId}
+          addLabel={itemCfg.add}
+        />
+      )}
+
+      {(type === "text" || type === "cards" || type === "cta") && (
+        <Field label="Buttons (optional)">
+          <LinksEditor links={block.buttons} onChange={(buttons) => onChange({ buttons })} max={SITE_LIMITS.blockButtons} listId={listId} />
+        </Field>
+      )}
+
+      {type === "listings" && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Field label="Transaction">
+            <select value={filter.transactionType || ""} onChange={(e) => onChange({ filter: { ...filter, transactionType: e.target.value } })} className={inputCls}>
+              <option value="">Any</option>
+              <option value="Sale">Sale</option>
+              <option value="Rent">Rent</option>
+              <option value="Lease">Lease</option>
+            </select>
+          </Field>
+          <Field label="Category" hint="e.g. Residential, Commercial, Land (as in your CRM)">
+            <Text value={filter.category} onChange={(category) => onChange({ filter: { ...filter, category } })} />
+          </Field>
+          <Field label="Property type" hint="e.g. Plot, Layout, Shop (as in your CRM)">
+            <Text value={filter.propertyType} onChange={(propertyType) => onChange({ filter: { ...filter, propertyType } })} />
+          </Field>
+          <Field label="Keyword (optional)">
+            <Text value={filter.search} onChange={(search) => onChange({ filter: { ...filter, search } })} />
+          </Field>
+          <Field label="How many">
+            <select value={String(filter.limit || 6)} onChange={(e) => onChange({ filter: { ...filter, limit: Number(e.target.value) } })} className={inputCls}>
+              {[3, 6, 9, 12].map((n) => (
+                <option key={n} value={n}>{n}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="“View all” button text">
+            <Text value={block.submitLabel} onChange={(submitLabel) => onChange({ submitLabel })} placeholder="View all" />
+          </Field>
+        </div>
+      )}
+
+      {type === "enquiry" && (
+        <>
+          <p className="text-[11px] text-slate-500">Name, phone and email are always asked. Add your own fields below; answers arrive in Website Inquiries.</p>
+          <ListEditor<any>
+            items={fields}
+            onChange={(next) => onChange({ fields: next })}
+            max={SITE_LIMITS.fields}
+            newItem={() => ({ label: "", type: "text", options: "" })}
+            addLabel="Add field"
+            render={(f: any, update) => (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <Text value={f.label} onChange={(label) => update({ label })} placeholder="Field name, e.g. Property type" />
+                <select value={f.type === "select" ? "select" : "text"} onChange={(e) => update({ type: e.target.value })} className={inputCls}>
+                  <option value="text">Free text</option>
+                  <option value="select">Choice list</option>
+                </select>
+                {f.type === "select" ? (
+                  <Text value={f.options} onChange={(options) => update({ options })} placeholder="Options, comma separated" />
+                ) : (
+                  <span />
+                )}
+              </div>
+            )}
+          />
+          <Field label="Send button text">
+            <Text value={block.submitLabel} onChange={(submitLabel) => onChange({ submitLabel })} placeholder="Send enquiry" />
+          </Field>
+        </>
+      )}
+    </div>
+  );
+}

@@ -1,4 +1,7 @@
 import React from "react";
+import type { Metadata } from "next";
+import { buildPortalMetadata, resolvePortalTenant } from "@/lib/seo/portalMetadata";
+import { getSiteContent } from "@/lib/siteContent";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import {
@@ -12,11 +15,35 @@ import { SiteShell } from "@/components/portal/site-ui";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "About Us | Verified Property Exchange",
-  description:
-    "Learn about our real estate advisory, RERA compliance standards, mission, and track record.",
-};
+export async function generateMetadata({
+  searchParams,
+}: PortalAboutPageProps): Promise<Metadata> {
+  const sp = await searchParams;
+  const tenant = await resolvePortalTenant(sp);
+  const settings = tenant.agencyBranding?.settings;
+  const extra = getSiteContent(settings).about;
+  const company = settings?.branding?.companyName?.trim() || tenant.agencyBranding?.agencyName || "";
+  const suffix =
+    !tenant.isCustomDomain && sp.agency
+      ? `?agency=${encodeURIComponent(sp.agency)}`
+      : !tenant.isCustomDomain && sp.adminId
+        ? `?adminId=${encodeURIComponent(sp.adminId)}`
+        : "";
+  return buildPortalMetadata({
+    pageType: "custom-page",
+    agencyBranding: tenant.agencyBranding,
+    origin: tenant.origin,
+    pathname: `/portal-about${suffix}`,
+    isCustomDomain: tenant.isCustomDomain,
+    overrides: {
+      title: extra.seoTitle || (company ? `About ${company}` : "About Us | Verified Property Exchange"),
+      description:
+        extra.seoDescription ||
+        settings?.aboutUs?.story?.trim()?.slice(0, 160) ||
+        "Learn about our real estate advisory, RERA compliance standards, mission, and track record.",
+    },
+  });
+}
 
 interface PortalAboutPageProps {
   searchParams: Promise<{
