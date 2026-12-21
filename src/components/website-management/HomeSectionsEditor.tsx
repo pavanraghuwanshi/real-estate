@@ -37,7 +37,7 @@ import {
   type HomeSectionItem,
 } from "@/lib/homeSections";
 
-type EditorKey = "latestProperties" | HomeListSectionKey;
+export type EditorKey = "latestProperties" | HomeListSectionKey;
 
 const SECTION_TABS: Array<{ key: EditorKey; label: string; Icon: LucideIcon }> = [
   { key: "latestProperties", label: "Latest Properties", Icon: Building2 },
@@ -91,11 +91,16 @@ function withEditorDefaults(raw: any) {
 export function HomeSectionsEditor({
   value,
   onChange,
+  only,
 }: {
   value: any;
   onChange: (next: any) => void;
+  /** Edit just this section (its own Customizer tab), without the section switcher. */
+  only?: EditorKey;
 }) {
-  const [active, setActive] = useState<EditorKey>("latestProperties");
+  const [picked, setPicked] = useState<EditorKey>("latestProperties");
+  const active: EditorKey = only || picked;
+  const setActive = setPicked;
   const [uploading, setUploading] = useState<string | null>(null);
   const sections = withEditorDefaults(value);
 
@@ -386,12 +391,22 @@ export function HomeSectionsEditor({
   return (
     <div className="space-y-5">
       <div className="p-3 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-800">
+        {only ? (
+          <>
+            This section appears on the home page of <b>all three templates</b>. It is shown once it
+            is switched on and has at least one item. Click <b>Save</b> to publish.
+          </>
+        ) : (
+          <>
         These sections appear on the home page of <b>all three templates</b>, in this order:
         Latest Properties (after the property listings), then Our Services → Business Verticals →
         Strategic Collaborations → Our Presence → Clients &amp; Partners. A section is shown only
         when it is switched on and has at least one item. Click <b>Save</b> to publish.
+          </>
+        )}
       </div>
 
+      {!only && (
       <div className="flex flex-wrap gap-1.5">
         {SECTION_TABS.map(({ key, label, Icon }) => {
           const isActive = active === key;
@@ -423,6 +438,7 @@ export function HomeSectionsEditor({
           );
         })}
       </div>
+      )}
 
       {active === "latestProperties" ? (
         <div className="space-y-4">

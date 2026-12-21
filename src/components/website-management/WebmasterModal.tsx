@@ -31,12 +31,15 @@ import {
   Type,
   Loader,
   LayoutList,
+  Wrench,
+  Handshake,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { HERO_COVER_RATIO_OPTIONS } from "@/lib/websiteHero";
 import { PROJECT_TEMPLATES, type ProjectTemplateId } from "@/lib/projectTemplates";
 import { HeroBannerAdjuster } from "@/components/website-management/HeroBannerAdjuster";
-import { HomeSectionsEditor } from "@/components/website-management/HomeSectionsEditor";
+import { HomeSectionsEditor, type EditorKey } from "@/components/website-management/HomeSectionsEditor";
 import {
   ProjectDesignPreviewModal,
   ProjectTemplateThumb,
@@ -110,7 +113,12 @@ export function WebmasterModal({
 }: WebmasterModalProps) {
   const [activeTab, setActiveTab] = useState<
     | "templates"
-    | "homeSections"
+    | "hs_latestProperties"
+    | "hs_services"
+    | "hs_verticals"
+    | "hs_collaborations"
+    | "hs_presence"
+    | "hs_clients"
     | "navbar"
     | "branding"
     | "hero"
@@ -520,13 +528,18 @@ export function WebmasterModal({
         <div className="flex flex-wrap items-center gap-1.5 px-6 py-2.5 border-b border-slate-200 bg-white shrink-0 text-xs font-medium">
           {[
             { id: "templates", label: "Template Design", Icon: Layout },
-            { id: "homeSections", label: "Home Sections", Icon: LayoutList },
             { id: "texts", label: "Template Text", Icon: Type },
             { id: "loader", label: "Page Loader", Icon: Loader },
             { id: "navbar", label: "Navbar Control", Icon: SlidersHorizontal },
             { id: "branding", label: "Logo & Brand", Icon: Building },
             { id: "hero", label: "Hero & Banners", Icon: Layout },
             { id: "about", label: "About Us", Icon: FileText },
+            { id: "hs_latestProperties", label: "Latest Properties", Icon: LayoutList },
+            { id: "hs_services", label: "Our Services", Icon: Wrench },
+            { id: "hs_verticals", label: "Business Verticals", Icon: Sparkles },
+            { id: "hs_collaborations", label: "Collaborations", Icon: Handshake },
+            { id: "hs_presence", label: "Our Presence", Icon: Globe },
+            { id: "hs_clients", label: "Clients & Partners", Icon: Users },
             { id: "testimonials", label: "Testimonials", Icon: Quote },
             { id: "theme", label: "Theme Colors", Icon: Palette },
             { id: "contact", label: "Contact & Map", Icon: Phone },
@@ -2672,8 +2685,10 @@ export function WebmasterModal({
           )}
 
           {/* 9. Real Estate News in 60 Seconds Tab */}
-          {activeTab === "homeSections" && (
+          {activeTab.startsWith("hs_") && (
             <HomeSectionsEditor
+              key={activeTab}
+              only={activeTab.slice(3) as EditorKey}
               value={formData.homeSections}
               onChange={(next) => setFormData((prev: any) => ({ ...prev, homeSections: next }))}
             />
