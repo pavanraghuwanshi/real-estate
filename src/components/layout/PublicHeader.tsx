@@ -514,6 +514,23 @@ export function PublicHeader({
                 </a>
               )
             )}
+            {/* Tablets / phones: the menu bar above is hidden, so keep List Property
+                visible here too (icon only on small phones) */}
+            {showListProperty && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setRegisterOpen(true);
+                }}
+                aria-label={listPropertyLabel}
+                title={listPropertyLabel}
+                className="lg:hidden inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition-colors cursor-pointer size-10 min-[480px]:size-auto min-[480px]:px-3 min-[480px]:py-2 text-[13px] font-semibold whitespace-nowrap"
+              >
+                <Home className="size-4 shrink-0" />
+                <span className="hidden min-[480px]:inline">{listPropertyLabel}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}

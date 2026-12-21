@@ -30,6 +30,7 @@ import {
   emptySiteBlock,
   emptySiteItem,
   emptySitePage,
+  safeHref,
   sitePagePath,
   sitePresetLinks,
   slugify,
@@ -228,6 +229,17 @@ function ListEditor<T>({
 }
 
 /** Link = label + where it goes (website page, custom page, phone, email or any URL). */
+/** Warning under a link box whose text is not a link the website can use (it would not be saved). */
+function LinkWarning({ href }: { href?: string }) {
+  if (!href?.trim() || safeHref(href)) return null;
+  return (
+    <p className="mt-0.5 text-[10px] font-semibold text-red-600">
+      Not a valid link, so it won&apos;t be saved. Pick a page from the list or use https://…, tel:…
+      or mailto:…
+    </p>
+  );
+}
+
 function LinkInputs({
   value,
   onChange,
@@ -242,14 +254,17 @@ function LinkInputs({
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
       <Text value={value?.label} onChange={(label) => onChange({ label })} placeholder={labelPlaceholder} />
-      <input
-        type="text"
-        list={listId}
-        value={value?.href || ""}
-        onChange={(e) => onChange({ href: e.target.value })}
-        placeholder="Link: pick a page or type tel:/https://…"
-        className={inputCls}
-      />
+      <div>
+        <input
+          type="text"
+          list={listId}
+          value={value?.href || ""}
+          onChange={(e) => onChange({ href: e.target.value })}
+          placeholder="Link: pick a page or type tel:/https://…"
+          className={inputCls}
+        />
+        <LinkWarning href={value?.href} />
+      </div>
     </div>
   );
 }
@@ -364,14 +379,17 @@ function ItemsEditor({
                 {f === "imageUrl" ? (
                   <ImageInput value={it.imageUrl} onChange={(imageUrl) => update({ imageUrl })} />
                 ) : f === "link" ? (
-                  <input
-                    type="text"
-                    list={listId}
-                    value={it.link || ""}
-                    onChange={(e) => update({ link: e.target.value })}
-                    placeholder="Pick a page or type a URL"
-                    className={inputCls}
-                  />
+                  <>
+                    <input
+                      type="text"
+                      list={listId}
+                      value={it.link || ""}
+                      onChange={(e) => update({ link: e.target.value })}
+                      placeholder="Pick a page or type a URL"
+                      className={inputCls}
+                    />
+                    <LinkWarning href={it.link} />
+                  </>
                 ) : (
                   <Text value={it[f]} onChange={(v) => update({ [f]: v })} rows={f === "text" ? 3 : undefined} />
                 )}
@@ -443,6 +461,7 @@ export function SignatureContentEditor({
               </Field>
               <Field label="Link (optional)" hint="Leave empty to call the number in the text.">
                 <input type="text" list={listId} value={header.topBarLink || ""} onChange={(e) => set("header", { topBarLink: e.target.value })} className={inputCls} placeholder="https://wa.me/919021015555" />
+                <LinkWarning href={header.topBarLink} />
               </Field>
             </div>
           </SectionCard>

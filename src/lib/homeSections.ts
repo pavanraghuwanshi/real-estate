@@ -189,7 +189,7 @@ export const DEFAULT_LATEST_SECTION: HomeLatestSection = {
 const str = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
 
 /** Only http(s), site-relative, mailto and tel links are kept. */
-function safeLink(v: unknown): string {
+export function safeLink(v: unknown): string {
   const s = str(v, 500);
   if (!s) return "";
   if (/^(https?:\/\/|\/|mailto:|tel:)/i.test(s)) return s;
@@ -199,14 +199,15 @@ function safeLink(v: unknown): string {
 
 function normalizeItem(raw: any, key: HomeListSectionKey): HomeSectionItem | null {
   const title = str(raw?.title, 120);
-  if (!title) return null;
   const item: HomeSectionItem = {
     title,
     subtitle: str(raw?.subtitle, 160),
-    description: str(raw?.description, 600),
+    description: str(raw?.description, 1000),
     imageUrl: str(raw?.imageUrl, 1000),
     link: safeLink(raw?.link),
   };
+  // keep anything the admin filled in (e.g. a client logo without a name)
+  if (!item.title && !item.imageUrl && !item.description && !item.subtitle) return null;
   if (key === "services") {
     item.icon = (HOME_SERVICE_ICONS as readonly string[]).includes(raw?.icon)
       ? raw.icon

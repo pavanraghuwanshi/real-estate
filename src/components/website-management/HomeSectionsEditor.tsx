@@ -34,6 +34,7 @@ import {
   HOME_LIST_SECTION_META,
   HOME_SERVICE_ICONS,
   normalizeHomeSections,
+  safeLink,
   type HomeListSectionKey,
   type HomeSectionItem,
 } from "@/lib/homeSections";
@@ -393,6 +394,12 @@ export function HomeSectionsEditor({
                       placeholder="https://..."
                       className={inputCls}
                     />
+                    {item.link?.trim() && !safeLink(item.link) && (
+                      <p className="mt-0.5 text-[10px] font-semibold text-red-600">
+                        Not a valid link, so it won&apos;t be saved. Use https://…, a page like
+                        /portal-listings, tel:… or mailto:…
+                      </p>
+                    )}
                   </div>
                 )}
               </div>

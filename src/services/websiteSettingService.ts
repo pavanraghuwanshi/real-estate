@@ -302,7 +302,7 @@ export async function upsertWebsiteSettings(
           ? { homeSections: normalizeHomeSections(payload.homeSections) }
           : {}),
         ...(payload.siteContent !== undefined
-          ? { siteContent: normalizeSiteContent(payload.siteContent) }
+          ? { siteContent: normalizeSiteContent(payload.siteContent, { forSaving: true }) }
           : {}),
         pageLoader: normalizePageLoader(payload.pageLoader),
       },

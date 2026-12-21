@@ -871,6 +871,12 @@ export function WebmasterModal({
                       </div>
                     </label>
                     <div className="mt-2.5 pl-7 space-y-2">
+                      {item.key === "listProperty" && checked && formData.enableGuestPropertyListing !== true && (
+                        <p className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800">
+                          Not shown on the website yet: turn on &quot;Allow owners to Register your
+                          property for free&quot; in the Template Design tab.
+                        </p>
+                      )}
                       {renderNavText(main)}
                       {more.length > 0 && (
                         <details className="group">

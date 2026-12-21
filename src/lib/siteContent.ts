@@ -216,10 +216,17 @@ function strList(v: unknown, max: number, len = 120): string[] {
     .slice(0, max);
 }
 
+/**
+ * While saving, half-filled entries (a link without its text yet, a card with
+ * only a picture…) are kept so nothing the admin typed disappears; the
+ * website shows only the complete ones. Set by normalizeSiteContent().
+ */
+let keepPartial = false;
+
 function link(v: any): SiteLink | null {
   const label = str(v?.label, 80);
   const href = safeHref(v?.href);
-  return label ? { label, href } : null;
+  return label || (keepPartial && href) ? { label, href } : null;
 }
 
 function links(v: unknown, max: number): SiteLink[] {
@@ -228,15 +235,16 @@ function links(v: unknown, max: number): SiteLink[] {
 
 function item(v: any): SiteItem | null {
   const out: SiteItem = {
-    value: str(v?.value, 40),
+    value: str(v?.value, 80),
     title: str(v?.title, 160),
     text: str(v?.text, 2000),
-    tags: str(v?.tags, 200),
+    tags: str(v?.tags, 300),
     imageUrl: str(v?.imageUrl, 1000),
     link: safeHref(v?.link),
-    button: str(v?.button, 60),
+    button: str(v?.button, 80),
   };
-  return out.title || out.text || out.value ? out : null;
+  if (out.title || out.text || out.value || out.imageUrl) return out;
+  return keepPartial && (out.tags || out.link || out.button) ? out : null;
 }
 
 function items(v: unknown, max: number): SiteItem[] {
@@ -265,7 +273,7 @@ function block(v: any): SiteBlock | null {
     fields: arr(v?.fields)
       .map((f: any) => {
         const label = str(f?.label, 60);
-        if (!label) return null;
+        if (!label && !keepPartial) return null;
         return {
           label,
           type: f?.type === "select" ? "select" : "text",
@@ -274,14 +282,14 @@ function block(v: any): SiteBlock | null {
       })
       .filter(Boolean)
       .slice(0, SITE_LIMITS.fields) as SiteEnquiryField[],
-    submitLabel: str(v?.submitLabel, 40),
+    submitLabel: str(v?.submitLabel, 80),
   };
 }
 
 function page(v: any): SitePage | null {
   const name = str(v?.name, 80);
   const slug = slugify(v?.slug) || slugify(name);
-  if (!name || !slug) return null;
+  if ((!name || !slug) && !keepPartial) return null;
   return {
     id: str(v?.id, 40) || uid("p"),
     slug,
@@ -297,7 +305,21 @@ function page(v: any): SitePage | null {
   };
 }
 
-export function normalizeSiteContent(raw: any): SiteContent {
+/**
+ * Cleans site content. `forSaving`: keep half-filled entries and duplicate
+ * page addresses as typed (the editor shows them; the website skips them).
+ */
+export function normalizeSiteContent(raw: any, opts: { forSaving?: boolean } = {}): SiteContent {
+  const prev = keepPartial;
+  keepPartial = opts.forSaving === true;
+  try {
+    return buildSiteContent(raw);
+  } finally {
+    keepPartial = prev;
+  }
+}
+
+function buildSiteContent(raw: any): SiteContent {
   const h = raw?.header || {};
   const home = raw?.home || {};
   const about = raw?.about || {};
@@ -307,7 +329,7 @@ export function normalizeSiteContent(raw: any): SiteContent {
   // unique page slugs (first one wins)
   const seen = new Set<string>();
   const pages = (arr(raw?.pages).map(page).filter(Boolean) as SitePage[])
-    .filter((p) => (seen.has(p.slug) ? false : (seen.add(p.slug), true)))
+    .filter((p) => keepPartial || (seen.has(p.slug) ? false : (seen.add(p.slug), true)))
     .slice(0, SITE_LIMITS.pages);
 
   return {
@@ -336,7 +358,7 @@ export function normalizeSiteContent(raw: any): SiteContent {
       register: {
         title: str(home.register?.title, 120),
         text: str(home.register?.text, 600),
-        button: str(home.register?.button, 60),
+        button: str(home.register?.button, 80),
       },
     },
     about: {
@@ -365,15 +387,17 @@ export function normalizeSiteContent(raw: any): SiteContent {
         role: str(contact.person?.role, 120),
         photoUrl: str(contact.person?.photoUrl, 1000),
         phone: str(contact.person?.phone, 40),
-        emails: strList(contact.person?.emails, SITE_LIMITS.emails, 120).filter((e) => /\S+@\S+\.\S+/.test(e)),
+        emails: strList(contact.person?.emails, SITE_LIMITS.emails, 120).filter(
+          (e) => keepPartial || /\S+@\S+\.\S+/.test(e),
+        ),
       },
       affiliations: strList(contact.affiliations, SITE_LIMITS.affiliations, 160),
       lookingForLabel: str(contact.lookingForLabel, 60),
-      lookingForOptions: strList(contact.lookingForOptions, SITE_LIMITS.options, 40),
+      lookingForOptions: strList(contact.lookingForOptions, SITE_LIMITS.options, 80),
     },
     footer: {
       ctaTitle: str(footer.ctaTitle, 120),
-      ctaButton: str(footer.ctaButton, 40),
+      ctaButton: str(footer.ctaButton, 80),
       columns: arr(footer.columns)
         .map((c: any) => {
           const title = str(c?.title, 60);
