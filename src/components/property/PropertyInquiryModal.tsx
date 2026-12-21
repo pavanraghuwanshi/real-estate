@@ -130,7 +130,7 @@ export function PropertyInquiryModal({
   return (
     <AnimatePresence>
       {isOpen && property && (
-        <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ perspective: 1400 }}>
+        <div className="site-modal-frame fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ perspective: 1400 }}>
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -146,13 +146,13 @@ export function PropertyInquiryModal({
             exit={{ opacity: 0, rotateX: 12, y: 30, scale: 0.97 }}
             transition={{ type: "spring", stiffness: 260, damping: 26 }}
             style={{ transformOrigin: "bottom center" }}
-            className="relative z-10 w-full max-w-lg max-h-[92dvh] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-t-[28px] sm:rounded-[32px] bg-white shadow-[0_40px_100px_-30px_rgba(0,0,0,0.6)]"
+            className="site-modal-panel relative z-10 w-full max-w-lg max-h-[92dvh] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-t-[28px] sm:rounded-[32px] bg-white shadow-[0_40px_100px_-30px_rgba(0,0,0,0.6)]"
             role="dialog"
             aria-modal="true"
           >
             {/* Header band */}
             <div
-              className="relative px-5 sm:px-7 pt-5 sm:pt-6 pb-4 sm:pb-5 text-white"
+              className="relative px-5 sm:px-7 pt-4 sm:pt-6 pb-3.5 sm:pb-5 text-white"
               style={{
                 background:
                   "radial-gradient(ellipse at 90% 0%, color-mix(in srgb, var(--brass) 55%, transparent), transparent 60%), linear-gradient(135deg, var(--deep-green), var(--ink-green))",
@@ -161,7 +161,7 @@ export function PropertyInquiryModal({
               <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">
                 Enquire about
               </span>
-              <h3 className="mt-1 pr-10 text-xl font-semibold tracking-tight line-clamp-2">
+              <h3 className="mt-0.5 sm:mt-1 pr-10 text-lg sm:text-xl font-semibold leading-snug tracking-tight line-clamp-1 sm:line-clamp-2">
                 {property.title}
               </h3>
               <p className="mt-1.5 flex items-center gap-1.5 text-xs text-white/75">
@@ -181,7 +181,7 @@ export function PropertyInquiryModal({
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-3 p-5 sm:p-7">
+            <form onSubmit={handleSubmit} className="space-y-2.5 sm:space-y-3 px-4 pt-4 pb-3 sm:p-7">
               <FieldShell label="Full name" icon={<User className="size-3.5" />} required>
                 <input
                   type="text"
@@ -195,7 +195,7 @@ export function PropertyInquiryModal({
                 />
               </FieldShell>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                 <FieldShell label="Mobile" icon={<Phone className="size-3.5" />} required>
                   <input
                     type="tel"
@@ -214,7 +214,7 @@ export function PropertyInquiryModal({
                     autoComplete="email"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="you@example.com"
+                    placeholder="you@mail.com"
                     className={siteInputClass}
                   />
                 </FieldShell>
@@ -226,11 +226,11 @@ export function PropertyInquiryModal({
                   value={formData.message}
                   onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                   placeholder="I'd like to schedule a site visit and know the final price..."
-                  className={`${siteInputClass} resize-none`}
+                  className={`${siteInputClass} resize-none h-12 sm:h-auto`}
                 />
               </FieldShell>
 
-              <div className="sticky bottom-0 z-10 -mx-5 flex items-center gap-2 border-t border-slate-100 bg-white px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-2">
+              <div className="sticky bottom-0 z-10 -mx-4 flex items-center gap-2 border-t border-slate-100 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-2">
                 <button
                   type="button"
                   onClick={onClose}

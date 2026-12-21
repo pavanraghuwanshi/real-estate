@@ -93,14 +93,20 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
         title={headline || `The people behind ${displayName}`}
         subtitle={
           badgeText || registrationNumber ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 border border-white/25 backdrop-blur px-3.5 py-1.5 text-xs font-semibold">
-              <ShieldCheck className="size-4" strokeWidth={1.8} />
-              {badgeText}
-              {registrationNumber ? ` · ${registrationNumber}` : ""}
+            <span className="inline-flex max-w-full items-start sm:items-center gap-2 rounded-[14px] sm:rounded-full bg-white/15 border border-white/25 backdrop-blur px-3.5 py-1.5 text-xs font-semibold">
+              <ShieldCheck className="size-4 shrink-0" strokeWidth={1.8} />
+              <span className="min-w-0 break-words">
+                {badgeText}
+                {registrationNumber ? (
+                  <span className="whitespace-nowrap">{badgeText ? " · " : ""}{registrationNumber}</span>
+                ) : null}
+              </span>
             </span>
           ) : undefined
         }
         asideTilt={false}
+        // the stat cards below overlap the hero's bottom edge: keep room for them
+        overlapBottom={stats.length > 0}
         aside={
           bannerImageUrl ? (
             <div className="overflow-hidden rounded-[28px] border border-white/25 shadow-[0_30px_70px_-20px_rgba(0,0,0,0.5)]">

@@ -240,6 +240,19 @@ html[data-site-typing] .site-floating {
   display: none !important;
 }
 
+/* Phones: keep pop-up forms inside the area the keyboard leaves visible
+   (vars set by useSiteModal). Larger screens keep the centred dialog. */
+@media (max-width: 639px) {
+  .site-modal-frame {
+    top: var(--site-vv-top, 0px) !important;
+    bottom: auto !important;
+    height: var(--site-vv-h, 100dvh);
+  }
+  .site-modal-panel {
+    max-height: calc(var(--site-vv-h, 100dvh) - 0.75rem) !important;
+  }
+}
+
 html[data-public-site],
 html[data-custom-domain] {
   -webkit-text-size-adjust: 100%;

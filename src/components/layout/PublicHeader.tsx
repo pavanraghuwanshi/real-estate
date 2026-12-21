@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Menu,
@@ -38,7 +38,12 @@ export function PublicHeader({
     agency?: string;
     adminId?: string;
   }>({});
-  const [txType, setTxType] = useState("");
+  // Read live from the URL: switching Buy → Rent only changes the query
+  // (?transactionType=…), not the path, so a value captured once would go stale
+  // and the menu would keep highlighting the old item.
+  const searchParams = useSearchParams();
+  const txType = searchParams?.get("transactionType") || "";
+  const categoryParam = searchParams?.get("category") || "";
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -53,7 +58,6 @@ export function PublicHeader({
       if (qAgency || qAdminId) {
         setClientQuery({ agency: qAgency, adminId: qAdminId });
       }
-      setTxType(params.get("transactionType") || "");
     }
   }, [isCustomDomain, pathname]);
 
@@ -105,6 +109,8 @@ export function PublicHeader({
   const isRentActive =
     pathname.startsWith("/portal-listings") &&
     (txType.toLowerCase() === "rent" || txType.toLowerCase() === "lease");
+  const onListings = pathname.startsWith("/portal-listings");
+  const isCommercialActive = onListings && categoryParam.toLowerCase() === "commercial";
   const isPropertiesActive =
     (pathname.startsWith("/portal-listings") &&
       !isBuyActive &&
@@ -215,11 +221,12 @@ export function PublicHeader({
 
   const mobileLinks: Array<{ show: boolean; href: string; label: string; active: boolean }> = [
     { show: showHome, href: homeHref, label: "Home", active: isHomeActive },
-    { show: showProperties, href: appendTenantQuery("/portal-listings", tenant), label: "All Properties", active: isPropertiesActive },
-    { show: showBuy, href: appendTenantQuery("/portal-listings?transactionType=Sale", tenant), label: "Buy Properties", active: isBuyActive },
-    { show: showRent, href: appendTenantQuery("/portal-listings?transactionType=Rent", tenant), label: "Rent Properties", active: isRentActive },
+    // Exactly one listings item is highlighted: Commercial wins over Buy / Rent
+    { show: showProperties, href: appendTenantQuery("/portal-listings", tenant), label: "All Properties", active: isPropertiesActive && !isCommercialActive },
+    { show: showBuy, href: appendTenantQuery("/portal-listings?transactionType=Sale", tenant), label: "Buy Properties", active: isBuyActive && !isCommercialActive },
+    { show: showRent, href: appendTenantQuery("/portal-listings?transactionType=Rent", tenant), label: "Rent Properties", active: isRentActive && !isCommercialActive },
     { show: showProjects, href: appendTenantQuery("/portal-projects", tenant), label: "New Projects", active: isProjectsActive },
-    { show: showBuy || showRent || showProperties, href: appendTenantQuery("/portal-listings?category=Commercial", tenant), label: "Commercial Spaces", active: false },
+    { show: showBuy || showRent || showProperties, href: appendTenantQuery("/portal-listings?category=Commercial", tenant), label: "Commercial Spaces", active: isCommercialActive },
     { show: showAbout, href: appendTenantQuery("/portal-about", tenant), label: "About Us", active: isAboutActive },
     { show: showTestimonials, href: appendTenantQuery("/portal-testimonials", tenant), label: "Testimonials", active: isTestimonialsActive },
     { show: showContact, href: appendTenantQuery("/portal-contact", tenant), label: "Contact", active: isContactActive },

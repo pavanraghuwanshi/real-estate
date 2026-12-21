@@ -13,6 +13,48 @@ import { useEffect } from "react";
  */
 let openCount = 0;
 let savedOverflow = "";
+let stopViewportSync: (() => void) | null = null;
+
+/**
+ * Phones: the on-screen keyboard covers the bottom of the page but (on most
+ * browsers) does not shrink it, so a bottom-sheet form ends up behind the
+ * keyboard. While a pop-up is open we publish the *visible* area as CSS vars
+ * (`--site-vv-top`, `--site-vv-h`); `.site-modal-frame` / `.site-modal-panel`
+ * in globals.css use them so the sheet always sits just above the keyboard,
+ * and the focused field is scrolled into view inside the sheet.
+ */
+function startViewportSync(root: HTMLElement) {
+  const vv = window.visualViewport;
+  if (!vv) return () => {};
+  let frame = 0;
+  const apply = () => {
+    frame = 0;
+    root.style.setProperty("--site-vv-top", `${Math.max(0, vv.offsetTop)}px`);
+    root.style.setProperty("--site-vv-h", `${vv.height}px`);
+  };
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(apply);
+  };
+  const onFocus = (e: FocusEvent) => {
+    const el = e.target as HTMLElement | null;
+    if (!el?.closest?.(".site-modal-panel")) return;
+    if (!/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+    // wait for the keyboard to finish opening, then bring the field into view
+    window.setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 320);
+  };
+  apply();
+  vv.addEventListener("resize", schedule);
+  vv.addEventListener("scroll", schedule);
+  document.addEventListener("focusin", onFocus);
+  return () => {
+    if (frame) cancelAnimationFrame(frame);
+    vv.removeEventListener("resize", schedule);
+    vv.removeEventListener("scroll", schedule);
+    document.removeEventListener("focusin", onFocus);
+    root.style.removeProperty("--site-vv-top");
+    root.style.removeProperty("--site-vv-h");
+  };
+}
 
 export function useSiteModal(open: boolean) {
   useEffect(() => {
@@ -22,6 +64,7 @@ export function useSiteModal(open: boolean) {
       savedOverflow = document.body.style.overflow;
       document.body.style.overflow = "hidden";
       root.setAttribute("data-site-modal", "");
+      stopViewportSync = startViewportSync(root);
     }
     openCount += 1;
     return () => {
@@ -29,6 +72,8 @@ export function useSiteModal(open: boolean) {
       if (openCount === 0) {
         document.body.style.overflow = savedOverflow;
         root.removeAttribute("data-site-modal");
+        stopViewportSync?.();
+        stopViewportSync = null;
       }
     };
   }, [open]);

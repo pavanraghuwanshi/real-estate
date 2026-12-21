@@ -134,22 +134,25 @@ export function ProjectDetailInquiryForm({
               "radial-gradient(ellipse at 90% 0%, color-mix(in srgb, var(--brass) 55%, transparent), transparent 60%), linear-gradient(135deg, var(--deep-green), var(--ink-green))",
           }}
         >
-          <div className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-full bg-white/15 border border-white/25 backdrop-blur">
-              <CalendarCheck className="size-5" />
-            </span>
-            <div>
-              <h3 className="text-lg font-semibold tracking-tight sm:pr-24">Enquire about this project</h3>
-              <p className="text-xs text-white/75">
-                Usually responds within a few hours
-              </p>
+          {/* ID badge sits in the row (not on top of the heading) so long headings wrap beside it */}
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/15 border border-white/25 backdrop-blur">
+                <CalendarCheck className="size-5" />
+              </span>
+              <div className="min-w-0">
+                <h3 className="text-lg font-semibold tracking-tight leading-snug">Enquire about this project</h3>
+                <p className="text-xs text-white/75">
+                  Usually responds within a few hours
+                </p>
+              </div>
             </div>
+            {projectCode && (
+              <span className="shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold whitespace-nowrap">
+                {projectCode}
+              </span>
+            )}
           </div>
-          {projectCode && (
-            <span className="absolute right-5 top-5 hidden rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold sm:inline-block">
-              {projectCode}
-            </span>
-          )}
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3 p-5 sm:p-6">

@@ -262,6 +262,8 @@ export default function PublicPortalClient({
             undefined
           }
           coverAdjust={heroCoverUrl ? getHeroCoverAdjust(heroSettings) : undefined}
+          // the filter bar below overlaps the hero's bottom edge
+          overlapBottom
           aspectClass={
             heroCoverUrl
               ? getHeroCoverRatioOption(heroSettings?.coverAspectRatio).sectionAspectClass
