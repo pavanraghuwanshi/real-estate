@@ -225,12 +225,11 @@ export function RegisterPropertyModal({
 
   useEffect(() => {
     if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    // page-scroll lock is handled by useSiteModal above (a second lock here
+    // used to restore "hidden" on close and freeze the page)
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && !submitting && onClose();
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = prev;
       window.removeEventListener("keydown", onKey);
     };
   }, [open, onClose, submitting]);

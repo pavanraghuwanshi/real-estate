@@ -1,5 +1,6 @@
 "use client";
 
+import { startSiteNavigation } from "@/components/portal/SiteNavLoader";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { appendTenantQuery, formatLocationName, uniqueLocationNames } from "@/lib/portalUtils";
@@ -89,6 +90,7 @@ export function PublicListingsClient({
     if (activeAgencySlug) query.set("agency", activeAgencySlug);
     else if (activeAdminId) query.set("adminId", activeAdminId);
 
+    startSiteNavigation(`/portal-listings?${query.toString()}`);
     router.push(`/portal-listings?${query.toString()}`);
   };
 

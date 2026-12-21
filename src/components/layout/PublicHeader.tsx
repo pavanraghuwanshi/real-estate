@@ -16,6 +16,7 @@ import {
 import { appendTenantQuery, resolvePortalTenant } from "@/lib/portalUtils";
 import { isPlatformHost } from "@/lib/domains/normalize";
 import { RegisterPropertyModal } from "@/components/portal/RegisterPropertyCTA";
+import { useScrollLock } from "@/hooks/useSiteModal";
 
 interface PublicHeaderProps {
   agencyName?: string;
@@ -71,6 +72,7 @@ export function PublicHeader({
   });
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  useScrollLock(mobileMenuOpen);
   const [buyDropdownOpen, setBuyDropdownOpen] = useState(false);
   const [rentDropdownOpen, setRentDropdownOpen] = useState(false);
   const [registerOpen, setRegisterOpen] = useState(false);
@@ -82,11 +84,8 @@ export function PublicHeader({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setMobileMenuOpen(false);
     };
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKey);
     };
   }, [mobileMenuOpen]);

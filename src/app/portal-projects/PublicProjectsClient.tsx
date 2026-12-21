@@ -1,5 +1,6 @@
 "use client";
 
+import { startSiteNavigation } from "@/components/portal/SiteNavLoader";
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -53,6 +54,7 @@ export function PublicProjectsClient({
     if (type) q.set("projectType", type);
     if (agencyParam) q.set("agency", agencyParam);
     if (adminParam) q.set("adminId", adminParam);
+    startSiteNavigation(`/portal-projects?${q.toString()}`);
     router.push(`/portal-projects?${q.toString()}`);
   };
 

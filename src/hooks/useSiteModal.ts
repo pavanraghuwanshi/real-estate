@@ -56,21 +56,50 @@ function startViewportSync(root: HTMLElement) {
   };
 }
 
+/**
+ * Page-scroll lock shared by every pop-up / menu on the public site.
+ * It is reference-counted, so overlapping pop-ups (e.g. the mobile menu
+ * closing while the "List property" form opens) can never leave the page
+ * frozen: scrolling comes back when the last lock is released.
+ */
+let scrollLocks = 0;
+function lockPageScroll() {
+  if (scrollLocks === 0) {
+    savedOverflow = document.body.style.overflow === "hidden" ? "" : document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+  }
+  scrollLocks += 1;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    scrollLocks = Math.max(0, scrollLocks - 1);
+    if (scrollLocks === 0) document.body.style.overflow = savedOverflow;
+  };
+}
+
+/** Stop the page behind a menu / pop-up from scrolling while `open`. */
+export function useScrollLock(open: boolean) {
+  useEffect(() => {
+    if (!open) return;
+    return lockPageScroll();
+  }, [open]);
+}
+
 export function useSiteModal(open: boolean) {
   useEffect(() => {
     if (!open) return;
     const root = document.documentElement;
+    const unlock = lockPageScroll();
     if (openCount === 0) {
-      savedOverflow = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
       root.setAttribute("data-site-modal", "");
       stopViewportSync = startViewportSync(root);
     }
     openCount += 1;
     return () => {
+      unlock();
       openCount = Math.max(0, openCount - 1);
       if (openCount === 0) {
-        document.body.style.overflow = savedOverflow;
         root.removeAttribute("data-site-modal");
         stopViewportSync?.();
         stopViewportSync = null;

@@ -14,7 +14,8 @@
  * radii are written as arbitrary values (rounded-[28px] etc.).
  */
 
-import React, { createContext, useContext } from "react";
+import { SiteNavLoader } from "@/components/portal/SiteNavLoader";
+import React, { Suspense, createContext, useContext } from "react";
 import Link from "next/link";
 import {
   motion,
@@ -109,6 +110,9 @@ export function SiteShell({
       >
         {children}
         <FloatingContactDock settings={settings} />
+        <Suspense fallback={null}>
+          <SiteNavLoader />
+        </Suspense>
       </div>
     </Site3DContext.Provider>
   );

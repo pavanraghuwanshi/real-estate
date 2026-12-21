@@ -8,6 +8,7 @@
  * chosen filters.
  */
 
+import { startSiteNavigation } from "@/components/portal/SiteNavLoader";
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -111,6 +112,7 @@ export function PropertyFilterBar({
     if (next.sort) query.set("sort", next.sort);
     if (tenant.agency) query.set("agency", tenant.agency);
     else if (tenant.adminId) query.set("adminId", tenant.adminId);
+    startSiteNavigation(`/portal-listings?${query.toString()}`);
     router.push(`/portal-listings?${query.toString()}`);
   };
 
