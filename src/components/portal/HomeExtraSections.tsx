@@ -97,20 +97,27 @@ function ItemLink({
 function SectionShell({
   variant,
   id,
+  compact = false,
   children,
 }: {
   variant: HomeSectionVariant;
   id?: string;
+  /** Less space above (for a section that follows a closely related one). */
+  compact?: boolean;
   children: React.ReactNode;
 }) {
+  const spacing =
+    variant === "modern"
+      ? compact
+        ? "mt-10 sm:mt-14"
+        : "mt-16 sm:mt-24"
+      : compact
+        ? "my-8 sm:my-10"
+        : "my-12 sm:my-14";
   return (
     <section
       id={id}
-      className={
-        variant === "modern"
-          ? "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-16 sm:mt-24 scroll-mt-28"
-          : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 my-12 sm:my-14 scroll-mt-28"
-      }
+      className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 scroll-mt-28 ${spacing}`}
     >
       {children}
     </section>
@@ -193,10 +200,11 @@ function Logo({
 }
 
 /* ------------------------------------------------------------------ */
-/* Latest Properties (For Sale / For Rent)                             */
+/* Latest Properties (All / For Sale / For Rent)                       */
 /* ------------------------------------------------------------------ */
 
 const LATEST_TABS = [
+  { value: "", label: "All" },
   { value: "Sale", label: "For Sale" },
   { value: "Rent", label: "For Rent" },
 ] as const;
@@ -221,7 +229,7 @@ export function LatestPropertiesSection({
   const cfg = normalizeHomeSections(settings?.homeSections).latestProperties;
   const excludeKey = [...new Set(excludeIds.filter(Boolean))].sort().join(",");
   const [data, setData] = useState<Record<string, SanitizedPublicProperty[]> | null>(null);
-  const [tab, setTab] = useState<string>("Sale");
+  const [tab, setTab] = useState<string>("");
 
   useEffect(() => {
     if (!cfg.enabled) return;
@@ -230,7 +238,7 @@ export function LatestPropertiesSection({
     Promise.all(
       LATEST_TABS.map(async ({ value }) => {
         const params = new URLSearchParams(base);
-        params.set("transactionType", value);
+        if (value) params.set("transactionType", value);
         params.set("sort", "newest");
         // fetch extra so there are still enough left after removing the featured ones
         const excluded = excludeKey ? excludeKey.split(",") : [];
@@ -266,7 +274,7 @@ export function LatestPropertiesSection({
   const items = data[tab] || [];
 
   const viewAllParams = new URLSearchParams(agencyQuerySuffix.replace(/^\?/, ""));
-  viewAllParams.set("transactionType", tab);
+  if (tab) viewAllParams.set("transactionType", tab);
   viewAllParams.set("sort", "newest");
 
   const tabsUi = (
@@ -275,7 +283,7 @@ export function LatestPropertiesSection({
         const active = t.value === tab;
         return (
           <button
-            key={t.value}
+            key={t.label}
             type="button"
             onClick={() => setTab(t.value)}
             className={
@@ -296,7 +304,7 @@ export function LatestPropertiesSection({
   );
 
   return (
-    <SectionShell variant={variant} id="latest-properties">
+    <SectionShell variant={variant} id="latest-properties" compact>
       <Heading variant={variant} eyebrow={cfg.eyebrow} title={cfg.title} subtitle={cfg.subtitle} action={tabsUi} />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
         {items.map((p) => (
@@ -312,7 +320,8 @@ export function LatestPropertiesSection({
               : "inline-flex items-center gap-2 rounded-lg bg-ink-green px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-paper hover:bg-brass transition-colors"
           }
         >
-          View all {tab === "Sale" ? "properties for sale" : "rentals"} <ArrowRight className="size-4" />
+          {tab === "Sale" ? "View all properties for sale" : tab === "Rent" ? "View all rentals" : "View all latest properties"}{" "}
+          <ArrowRight className="size-4" />
         </Link>
       </div>
     </SectionShell>

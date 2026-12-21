@@ -430,8 +430,8 @@ export function HomeSectionsEditor({
             <div>
               <h3 className="text-sm font-bold text-slate-900">Latest Properties (For Sale / For Rent)</h3>
               <p className="text-xs text-slate-500">
-                Filled automatically with your newest published properties from the CRM, with For Sale
-                and For Rent tabs. Nothing to add by hand: publish properties on the website and they
+                Filled automatically with your newest published properties from the CRM, with All, For Sale
+                and For Rent tabs (All opens first). Nothing to add by hand: publish properties on the website and they
                 show here.
               </p>
             </div>
