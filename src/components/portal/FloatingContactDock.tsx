@@ -92,6 +92,29 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
 
   const dismissGreeting = () => setShowGreeting(false);
 
+  // Phones: while the visitor types in any form on the page (enquiry, contact…),
+  // the floating buttons step aside so they never cover a field or the Send button.
+  useEffect(() => {
+    const root = document.documentElement;
+    const isField = (el: EventTarget | null) =>
+      el instanceof HTMLElement &&
+      el.matches("input:not([type=checkbox]):not([type=radio]), textarea, select") &&
+      !el.closest("[data-dock-panel]");
+    const onFocusIn = (e: FocusEvent) => {
+      if (isField(e.target) && isPhoneViewport()) root.setAttribute("data-site-typing", "");
+    };
+    const onFocusOut = (e: FocusEvent) => {
+      if (!isField(e.relatedTarget)) root.removeAttribute("data-site-typing");
+    };
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("focusout", onFocusOut);
+    return () => {
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("focusout", onFocusOut);
+      root.removeAttribute("data-site-typing");
+    };
+  }, []);
+
   const close = () => {
     setOpen(false);
     setError("");
@@ -314,6 +337,7 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
             />
             <motion.div
               key="dock-panel"
+              data-dock-panel=""
               role="dialog"
               aria-modal="true"
               aria-label="Contact form"

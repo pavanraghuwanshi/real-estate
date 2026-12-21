@@ -235,7 +235,8 @@ html[data-public-site] .host-loader-platform {
 }
 /* While a form / pop-up is open (useSiteModal), the floating WhatsApp /
    Contact buttons and pop-up cards step aside so they never cover it. */
-html[data-site-modal] .site-floating {
+html[data-site-modal] .site-floating,
+html[data-site-typing] .site-floating {
   display: none !important;
 }
 
