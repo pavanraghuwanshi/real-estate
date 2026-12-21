@@ -397,7 +397,7 @@ export default async function PublicProjectDetailPage({
           </div>
 
           {/* Centered Hero Content */}
-          <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center">
+          <div className="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-10 sm:py-20 text-center">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 text-[11px] font-bold uppercase tracking-[0.16em] text-brass mb-5">
               <Sparkles className="size-3.5" />
               <span>
@@ -405,7 +405,7 @@ export default async function PublicProjectDetailPage({
               </span>
             </div>
 
-            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-semibold text-white tracking-tight leading-[1.02]">
+            <h1 className="text-[34px] sm:text-6xl lg:text-7xl font-semibold text-white tracking-tight leading-[1.05] break-words">
               {project.name}
             </h1>
 
@@ -415,22 +415,22 @@ export default async function PublicProjectDetailPage({
             </p>
 
             {/* Glassmorphism Highlight Pills */}
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-              <div className="px-6 py-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 min-w-[170px]">
+            <div className="mt-6 sm:mt-8 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-4">
+              <div className="col-span-2 min-w-0 px-4 sm:px-6 py-3 sm:py-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 sm:min-w-[170px]">
                 <span className="text-[10px] uppercase tracking-widest text-paper/70 block font-semibold">
                   Starting Investment
                 </span>
-                <span className="font-serif text-2xl sm:text-3xl font-bold text-brass mt-0.5 block">
+                <span className="font-serif text-xl sm:text-3xl font-bold break-words text-brass mt-0.5 block">
                   {priceDisplay}
                 </span>
               </div>
 
               {project.carpetArea ? (
-                <div className="px-6 py-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 min-w-[170px]">
+                <div className="min-w-0 px-4 sm:px-6 py-3 sm:py-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 sm:min-w-[170px]">
                   <span className="text-[10px] uppercase tracking-widest text-paper/70 block font-semibold">
                     {areaMeta.shortLabel}
                   </span>
-                  <span className="font-serif text-2xl sm:text-3xl font-bold text-paper mt-0.5 block">
+                  <span className="font-serif text-xl sm:text-3xl font-bold break-words text-paper mt-0.5 block">
                     {project.carpetArea.toLocaleString()} Sq.Ft
                   </span>
                   {project.areaDescription && (
@@ -440,7 +440,7 @@ export default async function PublicProjectDetailPage({
                   )}
                 </div>
               ) : project.areaDescription ? (
-                <div className="px-6 py-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 min-w-[170px]">
+                <div className="min-w-0 px-4 sm:px-6 py-3 sm:py-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 sm:min-w-[170px]">
                   <span className="text-[10px] uppercase tracking-widest text-paper/70 block font-semibold">
                     Area Description
                   </span>
@@ -449,31 +449,31 @@ export default async function PublicProjectDetailPage({
                   </span>
                 </div>
               ) : (
-                <div className="px-6 py-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 min-w-[170px]">
+                <div className="min-w-0 px-4 sm:px-6 py-3 sm:py-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 sm:min-w-[170px]">
                   <span className="text-[10px] uppercase tracking-widest text-paper/70 block font-semibold">
                     Development Type
                   </span>
-                  <span className="font-serif text-2xl sm:text-3xl font-bold text-paper mt-0.5 block">
+                  <span className="font-serif text-xl sm:text-3xl font-bold break-words text-paper mt-0.5 block">
                     {project.projectType}
                   </span>
                 </div>
               )}
 
-              <div className="px-6 py-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 min-w-[170px]">
+              <div className="min-w-0 px-4 sm:px-6 py-3 sm:py-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 sm:min-w-[170px]">
                 <span className="text-[10px] uppercase tracking-widest text-paper/70 block font-semibold">
                   Inventory Scale
                 </span>
-                <span className="font-serif text-2xl sm:text-3xl font-bold text-paper mt-0.5 block">
+                <span className="font-serif text-xl sm:text-3xl font-bold break-words text-paper mt-0.5 block">
                   {project.totalUnits ? `${project.totalUnits} Units` : "Curated"}
                 </span>
               </div>
             </div>
 
             {/* Primary Hero CTAs */}
-            <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
+            <div className="mt-7 sm:mt-9 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-2.5 sm:gap-3.5">
               <a
                 href="#contact"
-                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-white text-slate-900 hover:bg-brass hover:text-white text-sm font-semibold shadow-lg transition"
+                className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-white text-slate-900 hover:bg-brass hover:text-white text-sm font-semibold shadow-lg transition"
               >
                 <CalendarCheck className="size-4" />
                 <span>Book a Free Site Visit</span>
@@ -483,7 +483,7 @@ export default async function PublicProjectDetailPage({
                   href={project.media.brochureUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-sm text-sm font-semibold transition"
+                  className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-sm text-sm font-semibold transition"
                 >
                   <Download className="size-4" />
                   <span>Download Brochure</span>
@@ -496,7 +496,7 @@ export default async function PublicProjectDetailPage({
 
         {/* Quick Section Anchor Bar */}
         <div className="sticky top-[84px] z-30 px-3 mt-5 flex justify-center">
-          <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full bg-white/85 backdrop-blur-xl border border-slate-200 p-1.5 shadow-[0_10px_30px_-15px_rgba(15,23,42,0.3)] text-[13px] font-semibold text-slate-600 [&>a]:rounded-full [&>a]:px-4 [&>a]:py-2 [&>a:hover]:bg-slate-100">
+          <div className="flex max-w-full items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-full bg-white/85 backdrop-blur-xl border border-slate-200 p-1.5 shadow-[0_10px_30px_-15px_rgba(15,23,42,0.3)] text-[13px] font-semibold text-slate-600 [&>a]:rounded-full [&>a]:px-4 [&>a]:py-2 [&>a:hover]:bg-slate-100">
             <a href="#overview" className="hover:text-ink-green whitespace-nowrap transition">
               Overview
             </a>
@@ -696,7 +696,7 @@ export default async function PublicProjectDetailPage({
                 <span className="text-xs font-bold uppercase tracking-[0.18em] text-brass block">
                   Master Plan &amp; Blueprints
                 </span>
-                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-ink-green mt-2">
+                <h2 className="font-serif text-xl sm:text-3xl font-bold break-words text-ink-green mt-2">
                   Sanctioned Site Layout &amp; Phasing Plans
                 </h2>
               </div>

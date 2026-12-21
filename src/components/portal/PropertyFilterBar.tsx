@@ -126,17 +126,20 @@ export function PropertyFilterBar({
     if (autoApply) apply(EMPTY_PROPERTY_FILTERS);
   };
 
+  // Phones: compact 2-column grid without the round icon badges, so the whole
+  // bar fits on one screen. sm+: the roomier layout with icons.
   const fieldCls =
-    "flex items-center gap-3 rounded-[18px] px-3 py-2 transition-all hover:bg-white focus-within:bg-white focus-within:shadow-[0_10px_28px_-14px_rgba(15,23,42,0.4)]";
+    "flex min-w-0 items-center gap-3 rounded-[16px] sm:rounded-[18px] bg-white sm:bg-transparent px-3 py-2 transition-all hover:bg-white focus-within:bg-white focus-within:shadow-[0_10px_28px_-14px_rgba(15,23,42,0.4)]";
   const iconCls =
-    "grid size-10 shrink-0 place-items-center rounded-full bg-white text-slate-700 shadow-sm";
+    "hidden sm:grid size-10 shrink-0 place-items-center rounded-full bg-white text-slate-700 shadow-sm";
 
   return (
     <div
-      className={`property-filter-bar rounded-[28px] bg-white p-3 sm:p-4 shadow-[0_30px_70px_-30px_rgba(15,23,42,0.45)] border border-slate-200/70 text-left ${className}`}
+      className={`property-filter-bar rounded-[24px] sm:rounded-[28px] bg-white p-2.5 sm:p-4 shadow-[0_30px_70px_-30px_rgba(15,23,42,0.45)] border border-slate-200/70 text-left ${className}`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 px-1 pb-3">
-        <div className="flex flex-wrap gap-1.5">
+      <div className="flex items-center justify-between gap-2 sm:gap-3 px-0.5 sm:px-1 pb-2.5 sm:pb-3">
+        {/* Phones: one swipeable row of tabs instead of wrapping to 2-3 rows */}
+        <div className="-mx-0.5 flex min-w-0 gap-1.5 overflow-x-auto px-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible">
           {TRANSACTION_TABS.map((tab) => {
             const isActive =
               values.transactionType.toLowerCase() === tab.value.toLowerCase();
@@ -145,7 +148,7 @@ export function PropertyFilterBar({
                 key={tab.label}
                 type="button"
                 onClick={() => change("transactionType", tab.value)}
-                className={`rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap rounded-full px-3.5 sm:px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
                   isActive
                     ? "bg-slate-900 text-white shadow-md"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
@@ -158,9 +161,11 @@ export function PropertyFilterBar({
         </div>
         <Link
           href={appendTenantQuery("/portal-projects", tenant)}
-          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:border-slate-900 transition-colors"
+          aria-label="New projects"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 px-3 sm:px-4 py-2 text-xs font-semibold text-slate-700 hover:border-slate-900 transition-colors"
         >
-          <Building className="size-3.5" /> New projects
+          <Building className="size-3.5" />
+          <span className="hidden min-[400px]:inline">New projects</span>
         </Link>
       </div>
 
@@ -169,9 +174,9 @@ export function PropertyFilterBar({
           e.preventDefault();
           apply(values);
         }}
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr_auto] items-center gap-1 rounded-[22px] bg-slate-50 p-1.5"
+        className="grid grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr_auto] items-center gap-1.5 sm:gap-1 rounded-[20px] sm:rounded-[22px] bg-slate-100/80 sm:bg-slate-50 p-1.5"
       >
-        <label className={fieldCls}>
+        <label className={`${fieldCls} col-span-2 lg:col-span-1`}>
           <span className={iconCls}>
             <Search className="size-4" />
           </span>
@@ -182,7 +187,7 @@ export function PropertyFilterBar({
               value={values.search}
               onChange={(e) => setValues((v) => ({ ...v, search: e.target.value }))}
               placeholder="Title, locality, landmark"
-              className="w-full bg-transparent text-sm font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-medium focus:outline-none"
+              className="w-full bg-transparent text-base sm:text-sm font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-medium focus:outline-none"
             />
           </span>
         </label>
@@ -251,10 +256,10 @@ export function PropertyFilterBar({
           </span>
         </label>
 
-        <div className="flex gap-1.5 sm:col-span-2 lg:col-span-1">
+        <div className="col-span-2 flex gap-1.5 lg:col-span-1">
           <button
             type="submit"
-            className="flex-1 inline-flex items-center justify-center gap-2 rounded-[18px] bg-slate-950 px-6 py-3.5 text-sm font-semibold text-white hover:bg-ink-green transition-colors cursor-pointer"
+            className="flex-1 inline-flex items-center justify-center gap-2 rounded-[16px] sm:rounded-[18px] bg-slate-950 px-6 py-3 sm:py-3.5 text-sm font-semibold text-white hover:bg-ink-green transition-colors cursor-pointer"
           >
             <SlidersHorizontal className="size-4" />
             Search

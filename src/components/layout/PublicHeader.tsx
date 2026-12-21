@@ -71,6 +71,22 @@ export function PublicHeader({
   const [rentDropdownOpen, setRentDropdownOpen] = useState(false);
   const [registerOpen, setRegisterOpen] = useState(false);
 
+  // Mobile menu: close on Escape (links close it on click), and stop the page
+  // behind it from scrolling while it is open.
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileMenuOpen(false);
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [mobileMenuOpen]);
+
   const displayName = settings?.branding?.companyName || agencyName || "Real Estate Agency";
   const displayTagline = settings?.branding?.tagline?.trim() || "";
   const logoUrl = settings?.branding?.logoUrl;
@@ -370,6 +386,18 @@ export function PublicHeader({
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
+            key="mobile-menu-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden
+            className="lg:hidden fixed inset-0 -z-10 bg-slate-950/30 backdrop-blur-[2px]"
+          />
+        )}
+        {mobileMenuOpen && (
+          <motion.div
+            key="mobile-menu-panel"
             initial={{ opacity: 0, y: -10, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.98 }}

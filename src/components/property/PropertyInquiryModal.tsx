@@ -142,7 +142,7 @@ export function PropertyInquiryModal({
             exit={{ opacity: 0, rotateX: 12, y: 30, scale: 0.97 }}
             transition={{ type: "spring", stiffness: 260, damping: 26 }}
             style={{ transformOrigin: "bottom center" }}
-            className="relative z-10 w-full max-w-lg overflow-hidden rounded-[32px] bg-white shadow-[0_40px_100px_-30px_rgba(0,0,0,0.6)]"
+            className="relative z-10 w-full max-w-lg max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain rounded-[28px] sm:rounded-[32px] bg-white shadow-[0_40px_100px_-30px_rgba(0,0,0,0.6)]"
             role="dialog"
             aria-modal="true"
           >

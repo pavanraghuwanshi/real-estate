@@ -245,8 +245,8 @@ export default async function PublicPropertyDetailPage({
         isCustomDomain={isCustomDomain}
       />
 
-      <main className="flex-1 px-3 sm:px-5 pt-6 pb-6">
-        <div className="mx-auto max-w-[1400px] space-y-8">
+      <main className="flex-1 px-3 sm:px-5 pt-4 sm:pt-6 pb-6">
+        <div className="mx-auto max-w-[1400px] space-y-6 sm:space-y-8">
           {/* Breadcrumb row */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0 text-sm">
@@ -257,8 +257,8 @@ export default async function PublicPropertyDetailPage({
                 <ArrowLeft className="size-4" />
                 Back
               </Link>
-              <span className="text-slate-400">/</span>
-              <span className="truncate text-slate-500 max-w-[50vw]">{property.title}</span>
+              <span className="hidden sm:inline text-slate-400">/</span>
+              <span className="hidden sm:inline truncate text-slate-500 max-w-[50vw]">{property.title}</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="rounded-full bg-white border border-slate-200 px-3 py-1.5 text-[11px] font-semibold text-slate-600">
@@ -289,11 +289,12 @@ export default async function PublicPropertyDetailPage({
                     Verified listing
                   </span>
                 </div>
-                <h1 className="mt-4 text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-slate-900 leading-[1.02]">
+                <h1 className="mt-4 text-[28px] sm:text-5xl lg:text-6xl font-semibold tracking-tight text-slate-900 leading-[1.1] sm:leading-[1.02] break-words">
                   {property.title}
                 </h1>
-                <p className="mt-3 flex items-center gap-2 text-base text-slate-500">
-                  <MapPin className="size-4 shrink-0" strokeWidth={1.8} />
+                <p className="mt-3 flex items-start sm:items-center gap-2 text-sm sm:text-base text-slate-500">
+                  {/* icon aligned with the first line when the address wraps */}
+                  <MapPin className="size-4 shrink-0 mt-0.5 sm:mt-0" strokeWidth={1.8} />
                   <span>
                     {[property.location.landmark, property.location.city, property.location.state]
                       .filter(Boolean)
@@ -305,7 +306,7 @@ export default async function PublicPropertyDetailPage({
                 <div className="text-xs font-medium text-slate-500">
                   {property.transactionType === "Rent" ? "Monthly rent" : "Asking price"}
                 </div>
-                <div className="text-4xl sm:text-5xl font-semibold tracking-tight text-slate-900">
+                <div className="text-3xl sm:text-5xl font-semibold tracking-tight text-slate-900">
                   {displayPrice}
                 </div>
                 {(unitRate || property.pricing.isNegotiable) && (
@@ -323,7 +324,7 @@ export default async function PublicPropertyDetailPage({
           </Reveal>
 
           {/* Main layout */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
             <div className="lg:col-span-8 space-y-8 min-w-0">
               {uniqueImages.length > 0 ? (
                 <GalleryImageSlider

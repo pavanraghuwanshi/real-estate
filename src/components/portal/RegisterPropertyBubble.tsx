@@ -5,7 +5,7 @@
  * (the chat dock and "Hi there" greeting own the right side), styled like the
  * greeting. Only rendered when the agency enables it in Website Management.
  * Opens the Register Property form. Shows on every page visit; ✕ hides it
- * for the current page only.
+ * for the current page only. On phones it is a compact pill instead of a card.
  */
 import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -13,7 +13,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, BadgeIndianRupee, Home, Sparkles, Timer, Users, X } from "lucide-react";
 import { RegisterPropertyModal } from "@/components/portal/RegisterPropertyCTA";
 
-const SHOW_AFTER_MS = 5_500; // just after the "Hi there" greeting (4s)
+const SHOW_AFTER_MS = 5_500; // just after the "Hi there" greeting (4s, desktop only)
 
 const isPhone = () =>
   typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches;
@@ -23,8 +23,6 @@ interface RegisterPropertyBubbleProps {
   agencySlug?: string;
   /** Hide while the contact panel, or a suggestion card on the same side, is on screen. */
   suppressed?: boolean;
-  /** "Hi there" is on screen; on phones the two would overlap, so wait for it. */
-  greetingShowing?: boolean;
   /** Spot on the left edge, from Website Management → Templates. */
   position?: "top" | "middle" | "bottom";
 }
@@ -40,7 +38,6 @@ export function RegisterPropertyBubble({
   adminId,
   agencySlug,
   suppressed = false,
-  greetingShowing = false,
   position = "bottom",
 }: RegisterPropertyBubbleProps) {
   const pos = POSITION_STYLES[position] || POSITION_STYLES.bottom;
@@ -68,10 +65,69 @@ export function RegisterPropertyBubble({
 
   if (!enabled) return null;
 
+  const phone = isPhone();
+
   return (
     <>
+      {/* Phones: a small pill in the bottom-left corner instead of the big
+          card, so it never covers the page content. */}
       <AnimatePresence>
-        {visible && !suppressed && !formOpen && !(isPhone() && greetingShowing) && (
+        {phone && visible && !suppressed && !formOpen && (
+          <motion.div
+            key="register-property-pill"
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -40, scale: 0.9 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -40, scale: 0.9 }}
+            transition={{ type: "spring", stiffness: 260, damping: 20 }}
+            className="fixed bottom-4 left-3 z-[59] flex h-12 items-center rounded-full p-[2px] overflow-hidden shadow-[0_15px_35px_-12px_rgba(15,23,42,0.55)]"
+          >
+            <motion.span
+              aria-hidden
+              className="absolute -inset-[150%] pointer-events-none"
+              style={{
+                background:
+                  "conic-gradient(from 0deg, var(--brass), #fbbf24, var(--ink-green), #fbbf24, var(--brass))",
+              }}
+              animate={reduceMotion ? undefined : { rotate: 360 }}
+              transition={reduceMotion ? undefined : { duration: 6, repeat: Infinity, ease: "linear" }}
+            />
+            <span className="relative flex h-full items-center rounded-full bg-white">
+              <button
+                type="button"
+                onClick={openForm}
+                className="flex h-full items-center gap-2 pl-1.5 pr-1 text-xs font-bold text-slate-900 cursor-pointer"
+              >
+                <span
+                  className="grid size-9 shrink-0 place-items-center rounded-full text-white"
+                  style={{
+                    background:
+                      "linear-gradient(135deg, var(--ink-green), color-mix(in srgb, var(--ink-green) 45%, var(--brass)))",
+                  }}
+                >
+                  <Home className="size-4" />
+                </span>
+                <span className="flex flex-col items-start leading-tight">
+                  <span>List your property</span>
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-600">
+                    100% Free
+                  </span>
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={close}
+                aria-label="Dismiss"
+                className="mr-1 grid size-8 shrink-0 place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="size-3.5" />
+              </button>
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {!phone && visible && !suppressed && !formOpen && (
           <div
             key="register-property-bubble-wrap"
             className={`pointer-events-none fixed inset-y-0 left-4 sm:left-6 z-[59] flex ${pos.wrap}`}

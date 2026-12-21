@@ -27,6 +27,15 @@ import { RegisterPropertyBubble } from "@/components/portal/RegisterPropertyBubb
 import { FieldShell, siteInputClass, sitePrimaryButtonClass } from "@/components/portal/site-ui";
 
 
+/** Below Tailwind's `sm` breakpoint. */
+const isPhoneViewport = () => {
+  try {
+    return window.matchMedia("(max-width: 639px)").matches;
+  } catch {
+    return false;
+  }
+};
+
 interface FloatingContactDockProps {
   settings?: any;
 }
@@ -70,8 +79,11 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
 
   // Friendly greeting bubble a few seconds after every page visit.
   // ✕ hides it for the current page only; it returns on the next page/reload.
+  // Never on phones: it covers the page content there and interrupts browsing.
   useEffect(() => {
-    const t = window.setTimeout(() => setShowGreeting(true), 4000);
+    const t = window.setTimeout(() => {
+      if (!isPhoneViewport()) setShowGreeting(true);
+    }, 4000);
     return () => {
       window.clearTimeout(t);
       setShowGreeting(false);
@@ -144,13 +156,12 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
             adminId={adminId}
             // only the suggestion card (when placed on the left) shares this corner
             suppressed={nudgeVisible && settings?.leadPopup?.position === "left"}
-            greetingShowing={showGreeting && !open && !nudgeVisible}
             position={settings?.guestListingBubblePosition}
           />
         )}
 
       {/* Dock buttons */}
-      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[60] flex flex-col items-end gap-3">
+      <div className="fixed bottom-4 right-3 sm:bottom-6 sm:right-6 z-[60] flex flex-col items-end gap-2.5 sm:gap-3">
         {/* Greeting bubble */}
         <AnimatePresence>
           {showGreeting && !open && !nudgeVisible && (
@@ -161,7 +172,7 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
               exit={{ opacity: 0, y: 12, scale: 0.9 }}
               transition={{ type: "spring", stiffness: 280, damping: 22 }}
               style={{ transformOrigin: "bottom right" }}
-              className="relative mb-1 w-[270px] rounded-[22px] rounded-br-[6px] bg-white p-4 pr-9 border border-slate-200/80 shadow-[0_25px_60px_-20px_rgba(15,23,42,0.45)]"
+              className="relative mb-1 hidden sm:block w-[270px] rounded-[22px] rounded-br-[6px] bg-white p-4 pr-9 border border-slate-200/80 shadow-[0_25px_60px_-20px_rgba(15,23,42,0.45)]"
             >
               <button
                 type="button"
@@ -216,7 +227,7 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
               transition={{ type: "spring", stiffness: 260, damping: 18 }}
               whileHover={{ y: -3, scale: 1.03 }}
               whileTap={{ scale: 0.94 }}
-              className="group relative flex items-center gap-2 rounded-full bg-[#25D366] text-white shadow-[0_15px_35px_-10px_rgba(37,211,102,0.75)] h-14 pl-4 pr-4 sm:pr-5"
+              className="group relative flex items-center gap-2 rounded-full bg-[#25D366] text-white shadow-[0_15px_35px_-10px_rgba(37,211,102,0.75)] h-12 sm:h-14 px-3 sm:pl-4 sm:pr-5"
             >
               {!reduceMotion && (
                 <span className="absolute inset-0 rounded-full bg-[#25D366] animate-ping opacity-25 pointer-events-none" />
@@ -257,7 +268,7 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
           transition={{ delay: 0.75, type: "spring", stiffness: 260, damping: 18 }}
           whileHover={{ y: -3, scale: 1.03 }}
           whileTap={{ scale: 0.94 }}
-          className="relative flex items-center gap-2.5 overflow-hidden rounded-full text-white h-14 pl-4 pr-4 sm:pr-5 shadow-[0_18px_40px_-12px_rgba(15,23,42,0.65)] cursor-pointer"
+          className="relative flex items-center gap-2.5 overflow-hidden rounded-full text-white h-12 sm:h-14 px-3.5 sm:pl-4 sm:pr-5 shadow-[0_18px_40px_-12px_rgba(15,23,42,0.65)] cursor-pointer"
           style={{
             background: open
               ? "#0f172a"
@@ -311,7 +322,7 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
               exit={{ opacity: 0, y: 24, scale: 0.96 }}
               transition={{ type: "spring", stiffness: 300, damping: 28 }}
               style={{ transformOrigin: "bottom right" }}
-              className="fixed z-[61] inset-x-3 bottom-[88px] sm:inset-x-auto sm:right-6 sm:bottom-[104px] sm:w-[380px] max-h-[calc(100vh-8rem)] overflow-y-auto rounded-[28px] bg-white shadow-[0_40px_100px_-30px_rgba(0,0,0,0.55)] border border-slate-200/70"
+              className="fixed z-[61] inset-x-3 bottom-[76px] sm:inset-x-auto sm:right-6 sm:bottom-[104px] sm:w-[380px] max-h-[calc(100dvh-7rem)] overscroll-contain overflow-y-auto rounded-[28px] bg-white shadow-[0_40px_100px_-30px_rgba(0,0,0,0.55)] border border-slate-200/70"
             >
               <div
                 className="px-6 pt-6 pb-5 text-white"

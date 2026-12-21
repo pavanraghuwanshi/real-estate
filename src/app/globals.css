@@ -197,6 +197,33 @@ html[data-public-site] .host-loader-platform {
 /* ------------------------------------------------------------------ */
 .site-modern {
   font-family: var(--font-inter), system-ui, sans-serif;
+  /* no sideways wobble on phones from wide/animated decorations
+     (clip, unlike hidden, keeps the sticky header working) */
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Public website on phones */
+@media (max-width: 639px) {
+  /* iOS Safari zooms the page into any field under 16px; keep it at 16px */
+  html[data-public-site] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  html[data-custom-domain] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  html[data-public-site] textarea,
+  html[data-custom-domain] textarea,
+  html[data-public-site] select,
+  html[data-custom-domain] select {
+    font-size: 16px !important;
+  }
+  /* leave room so the floating WhatsApp / Contact buttons never cover the
+     last lines of the page footer */
+  .site-modern {
+    padding-bottom: 72px;
+  }
+}
+html[data-public-site],
+html[data-custom-domain] {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 .site-modern .font-serif {
   font-family: var(--font-inter), system-ui, sans-serif;

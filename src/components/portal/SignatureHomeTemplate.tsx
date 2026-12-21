@@ -362,10 +362,20 @@ export function SignatureHomeTemplate({
     <div className="bg-[#f4f5f2] text-slate-900 pb-24 overflow-x-clip">
       {/* ============================== HERO ============================== */}
       <section className="px-3 sm:px-5 pt-4 sm:pt-6">
+        {/* Phones / tablets: the banner is its own card and the filter bar sits
+            just below it (overlapping its bottom edge) so it never hides the
+            banner. Desktop (lg+): the filter bar floats over the banner. */}
         <div
-          className="relative mx-auto max-w-[1400px] overflow-hidden rounded-[28px] sm:rounded-[40px] bg-deep-green"
+          className="relative mx-auto max-w-[1400px] lg:overflow-hidden lg:rounded-[40px] lg:bg-deep-green"
           style={{ perspective: 1200 }}
         >
+          <div className="relative z-10 flex lg:min-h-[700px] flex-col justify-between lg:gap-10 lg:p-14">
+            {/* Headline (+ banner background on phones / tablets) */}
+            <div
+              className={`relative flex flex-col justify-end overflow-hidden rounded-[28px] sm:rounded-[36px] bg-deep-green p-5 pb-16 sm:p-10 sm:pb-20 lg:static lg:block lg:overflow-visible lg:rounded-none lg:bg-transparent lg:p-0 ${
+                hideHeroText ? "aspect-[16/10] min-h-[220px] lg:aspect-auto lg:min-h-0" : "min-h-[360px] sm:min-h-[440px] lg:min-h-0"
+              }`}
+            >
           {/* Background layer */}
           {heroImage && heroCoverAdjust ? (
             <HeroCoverMedia src={heroImage} adjust={heroCoverAdjust} alt={`${displayName} banner`} />
@@ -394,9 +404,7 @@ export function SignatureHomeTemplate({
             </>
           )}
 
-          <div className="relative z-10 flex min-h-[640px] lg:min-h-[700px] flex-col justify-between gap-10 p-5 sm:p-10 lg:p-14">
-            {/* Headline */}
-            <div className="grid lg:grid-cols-12 gap-8 items-start">
+            <div className="relative z-10 grid lg:grid-cols-12 gap-8 items-start">
               <motion.div
                 className="lg:col-span-7"
                 initial={{ opacity: 0, y: 24 }}
@@ -445,9 +453,11 @@ export function SignatureHomeTemplate({
                 {!heroImage && is3d && <Tower3D scale={1.1} />}
               </div>
             </div>
+            </div>
 
             {/* Property filter bar (same as the Listings page) */}
             <motion.div
+              className="relative z-10 -mt-10 px-2 sm:-mt-12 sm:px-6 lg:mt-0 lg:px-0"
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.25, duration: 0.7, ease: "easeOut" }}
@@ -460,7 +470,7 @@ export function SignatureHomeTemplate({
 
       {/* ============================ LISTINGS ============================ */}
       {properties.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-20">
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-14 sm:mt-20">
           <FadeUp>
             <SectionHeading
               eyebrow={t("sig_listings_eyebrow")}
@@ -844,7 +854,7 @@ export function SignatureHomeTemplate({
 
       {/* ============================== ABOUT ============================== */}
       {hasAbout && (
-        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-24">
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-16 sm:mt-24">
           <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
             <FadeUp className="relative">
               <div>
@@ -911,7 +921,7 @@ export function SignatureHomeTemplate({
 
       {/* ============================= JOURNEY ============================= */}
       {(journeyCards.length > 0 || t("sig_journey_title") || t("sig_journey_eyebrow")) && (
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-28">
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-16 sm:mt-28">
         <div className="rounded-[36px] bg-white border border-slate-200/70 p-6 sm:p-10 lg:p-14">
           <FadeUp>
             <SectionHeading
@@ -964,7 +974,7 @@ export function SignatureHomeTemplate({
 
       {/* =============================== NEWS ============================== */}
       {newsItems.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-24">
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-16 sm:mt-24">
           <FadeUp>
             <SectionHeading
               eyebrow={t("sig_news_eyebrow")}
@@ -1048,7 +1058,7 @@ export function SignatureHomeTemplate({
 
       {/* =========================== TESTIMONIALS ========================== */}
       {testimonials.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-24">
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-16 sm:mt-24">
           <FadeUp>
             <SectionHeading
               eyebrow={t("sig_testimonials_eyebrow")}
@@ -1104,7 +1114,7 @@ export function SignatureHomeTemplate({
       {/* Shown once a heading or text is written (Template Text → Contact banner);
           phone/WhatsApp buttons alone would leave the band looking empty. */}
       {(ctaTitle || ctaTitleLight || ctaText) && (
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-24">
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-16 sm:mt-24">
         <FadeUp>
           <div
             className="relative overflow-hidden rounded-[36px] px-6 py-12 sm:px-12 sm:py-16 text-white"

@@ -222,7 +222,7 @@ export function PublicFooter({
           style={{ background: footerHeadingColor }}
         />
 
-        <div className="relative px-6 sm:px-10 lg:px-14 pt-12 pb-8">
+        <div className="relative px-5 sm:px-10 lg:px-14 pt-10 sm:pt-12 pb-8">
           {/* Top: brand + big statement */}
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-10 border-b border-current/10" style={{ borderColor: "color-mix(in srgb, currentColor 15%, transparent)" }}>
             <div className="max-w-md space-y-4">
@@ -340,7 +340,7 @@ export function PublicFooter({
                   </div>
                 )}
                 {socials.length > 0 && (
-                  <div className="flex items-center gap-2 pt-2">
+                  <div className="flex flex-wrap items-center gap-2 pt-2">
                     {socials.map(({ key, href, label, Icon }) => (
                       <a
                         key={key}

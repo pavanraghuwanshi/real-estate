@@ -266,7 +266,7 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
                   {project.constructionStatus}
                 </span>
               </div>
-              <h1 className="mt-5 text-4xl font-semibold leading-[1.04] tracking-tight sm:text-6xl">
+              <h1 className="mt-5 text-[34px] font-semibold leading-[1.06] tracking-tight break-words sm:text-6xl sm:leading-[1.04]">
                 {project.name}
               </h1>
               <p className="mt-3 flex items-center gap-1.5 text-base text-white/80">
@@ -369,7 +369,7 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
       </div>
 
       {/* Overview */}
-      <section id="lp-overview" className="scroll-mt-32 mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+      <section id="lp-overview" className="scroll-mt-32 mx-auto max-w-7xl px-4 py-12 sm:py-16 sm:px-6 lg:px-8 lg:py-20">
         <div className="grid gap-10 lg:grid-cols-12">
           <Reveal className="lg:col-span-6">
             <Kicker>Overview</Kicker>
@@ -398,7 +398,7 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
 
       {/* Configuration & pricing */}
       <section id="lp-pricing" className="scroll-mt-32 bg-white text-slate-900">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:py-16 sm:px-6 lg:px-8 lg:py-20">
           <Reveal className="text-center">
             <Kicker>Pricing &amp; configurations</Kicker>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Choose your home</h2>
@@ -453,7 +453,7 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
 
       {/* Amenities */}
       {amenities.length > 0 && (
-        <section id="lp-amenities" className="scroll-mt-32 mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+        <section id="lp-amenities" className="scroll-mt-32 mx-auto max-w-7xl px-4 py-12 sm:py-16 sm:px-6 lg:px-8 lg:py-20">
           <Reveal className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <Kicker>Amenities</Kicker>
@@ -550,7 +550,7 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
       {/* Floor plans */}
       {d.floorPlans.length > 0 && (
         <section id="lp-plans" className="scroll-mt-32 bg-white text-slate-900">
-          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+          <div className="mx-auto max-w-7xl px-4 py-12 sm:py-16 sm:px-6 lg:px-8 lg:py-20">
             <Reveal className="text-center">
               <Kicker>Floor plans</Kicker>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Plans that fit your life</h2>
@@ -598,7 +598,7 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
       )}
 
       {/* Location */}
-      <section id="lp-location" className="scroll-mt-32 mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+      <section id="lp-location" className="scroll-mt-32 mx-auto max-w-7xl px-4 py-12 sm:py-16 sm:px-6 lg:px-8 lg:py-20">
         <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
           <Reveal className="lg:col-span-5">
             <Kicker>Location</Kicker>
@@ -738,7 +738,7 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
             <Kicker>
               {project.projectType} · {project.location?.city}
             </Kicker>
-            <h1 className="mt-3 text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">{project.name}</h1>
+            <h1 className="mt-3 text-[34px] font-semibold leading-[1.08] tracking-tight break-words sm:text-6xl sm:leading-[1.05]">{project.name}</h1>
             <p className="mt-3 flex items-center gap-1.5 text-base text-slate-500">
               <MapPin className="size-4 shrink-0" style={{ color: "var(--ink-green)" }} />
               {d.locationLine || project.location?.address}
@@ -834,7 +834,7 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
       <section className="mx-auto mt-10 max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap gap-3 rounded-[28px] bg-white p-4 shadow-sm">
           {quickFacts.map((f) => (
-            <div key={f.label} className="min-w-[150px] flex-1 rounded-2xl bg-slate-50 px-4 py-4">
+            <div key={f.label} className="min-w-[140px] sm:min-w-[150px] flex-1 rounded-2xl bg-slate-50 px-4 py-4">
               <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">{f.label}</div>
               <div className="mt-1 text-sm font-semibold capitalize">{f.value}</div>
             </div>
@@ -925,7 +925,7 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
       {/* Floor plans */}
       {d.floorPlans.length > 0 && (
         <section className="bg-white">
-          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-7xl px-4 py-12 sm:py-16 sm:px-6 lg:px-8">
             <div className="text-center">
               <Kicker>Floor plans</Kicker>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Smartly designed homes</h2>
@@ -981,7 +981,7 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
 
       {/* Why choose — amenity checklist */}
       {amenities.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-7xl px-4 py-12 sm:py-16 sm:px-6 lg:px-8">
           <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
             <Reveal className="lg:col-span-4">
               <Kicker>Why choose us</Kicker>
@@ -1333,7 +1333,7 @@ function SkylineTemplate(props: ProjectLandingTemplateProps) {
             <Kicker>
               {project.projectType} · by {project.developerName}
             </Kicker>
-            <h1 className="mt-3 text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">{project.name}</h1>
+            <h1 className="mt-3 text-[34px] font-semibold leading-[1.08] tracking-tight break-words sm:text-5xl sm:leading-[1.05]">{project.name}</h1>
             <p className="mt-3 flex items-start gap-1.5 text-sm text-slate-500">
               <MapPin className="mt-0.5 size-4 shrink-0" style={{ color: "var(--ink-green)" }} />
               {fullAddress(project) || d.locationLine}
@@ -1444,7 +1444,7 @@ function SkylineTemplate(props: ProjectLandingTemplateProps) {
       )}
 
       {/* Location + form */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-7xl px-4 py-12 sm:py-16 sm:px-6 lg:px-8">
         <div className="grid gap-6 lg:grid-cols-2 lg:items-stretch">
           <div className="flex flex-col overflow-hidden rounded-[32px] bg-white">
             <div className="p-7">
@@ -1545,7 +1545,7 @@ function PrestigeTemplate(props: ProjectLandingTemplateProps) {
               <div className="text-[11px] font-semibold uppercase tracking-[0.3em] text-white/75">
                 {project.developerName} presents
               </div>
-              <h1 className="mt-3 max-w-4xl text-5xl font-semibold leading-[0.98] tracking-tight sm:text-7xl">
+              <h1 className="mt-3 max-w-4xl text-[38px] font-semibold leading-[1.02] tracking-tight break-words sm:text-7xl sm:leading-[0.98]">
                 {project.name}
               </h1>
               <p className="mt-4 flex items-center gap-1.5 text-sm text-white/80 sm:text-base">

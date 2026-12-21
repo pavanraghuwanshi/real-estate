@@ -30,8 +30,28 @@ export function GalleryImageSlider({
     setActiveIndex((prev) => (prev === count - 1 ? 0 : prev + 1));
   };
 
+  // Swipe left / right on touch screens
+  const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const swipeHandlers = {
+    onTouchStart: (e: React.TouchEvent) => setTouchStartX(e.touches[0]?.clientX ?? null),
+    onTouchEnd: (e: React.TouchEvent) => {
+      if (touchStartX === null || count < 2) return;
+      const dx = (e.changedTouches[0]?.clientX ?? touchStartX) - touchStartX;
+      setTouchStartX(null);
+      if (Math.abs(dx) < 40) return;
+      if (dx < 0) handleNext();
+      else handlePrev();
+    },
+  };
+
   useEffect(() => {
     if (!isFullscreen) return;
+    // keep the page behind the fullscreen viewer from scrolling
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const restoreScroll = () => {
+      document.body.style.overflow = prevOverflow;
+    };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setIsFullscreen(false);
@@ -42,7 +62,10 @@ export function GalleryImageSlider({
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      restoreScroll();
+    };
   }, [isFullscreen, count]);
 
   if (!images || count === 0) return null;
@@ -50,7 +73,7 @@ export function GalleryImageSlider({
   return (
     <>
       <div className="space-y-3">
-          <div className="aspect-[16/10] w-full overflow-hidden rounded-[32px] bg-slate-200 relative group shadow-[0_30px_70px_-30px_rgba(15,23,42,0.45)]">
+          <div {...swipeHandlers} className="aspect-[4/3] sm:aspect-[16/10] w-full overflow-hidden rounded-[24px] sm:rounded-[32px] bg-slate-200 relative group shadow-[0_30px_70px_-30px_rgba(15,23,42,0.45)]">
             <AnimatePresence initial={false} mode="popLayout">
               <motion.img
                 key={images[safeIndex]}
@@ -78,7 +101,8 @@ export function GalleryImageSlider({
               className="absolute bottom-4 right-4 rounded-full bg-white/20 hover:bg-white/35 backdrop-blur-md px-4 py-2 text-white text-xs font-semibold inline-flex items-center gap-1.5 border border-white/30 transition cursor-pointer"
             >
               <Maximize2 className="size-3.5" />
-              <span>View all photos</span>
+              <span className="hidden sm:inline">View all photos</span>
+              <span className="sm:hidden">Photos</span>
             </button>
 
             {hasMultiple && (
@@ -90,7 +114,7 @@ export function GalleryImageSlider({
                   type="button"
                   onClick={handlePrev}
                   aria-label="Previous image"
-                  className="absolute left-4 top-1/2 -translate-y-1/2 grid size-11 place-items-center rounded-full bg-white/85 hover:bg-white text-slate-900 shadow-lg backdrop-blur opacity-0 group-hover:opacity-100 focus:opacity-100 transition cursor-pointer"
+                  className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 grid size-10 sm:size-11 place-items-center rounded-full bg-white/85 hover:bg-white text-slate-900 shadow-lg backdrop-blur opacity-0 group-hover:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100 transition cursor-pointer"
                 >
                   <ChevronLeft className="size-5" />
                 </button>
@@ -98,7 +122,7 @@ export function GalleryImageSlider({
                   type="button"
                   onClick={handleNext}
                   aria-label="Next image"
-                  className="absolute right-4 top-1/2 -translate-y-1/2 grid size-11 place-items-center rounded-full bg-white/85 hover:bg-white text-slate-900 shadow-lg backdrop-blur opacity-0 group-hover:opacity-100 focus:opacity-100 transition cursor-pointer"
+                  className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 grid size-10 sm:size-11 place-items-center rounded-full bg-white/85 hover:bg-white text-slate-900 shadow-lg backdrop-blur opacity-0 group-hover:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100 transition cursor-pointer"
                 >
                   <ChevronRight className="size-5" />
                 </button>
@@ -165,6 +189,7 @@ export function GalleryImageSlider({
           </div>
 
           <div
+            {...swipeHandlers}
             className="relative flex-1 flex items-center justify-center my-4 min-h-0"
             onClick={() => setIsFullscreen(false)}
           >

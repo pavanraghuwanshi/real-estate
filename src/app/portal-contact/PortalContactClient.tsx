@@ -387,7 +387,7 @@ export function PortalContactClient({
           </Reveal>
 
           <Reveal className="lg:col-span-5" delay={0.1}>
-            <div className="relative h-full min-h-[420px] overflow-hidden rounded-[32px] bg-slate-200 border border-slate-200/70">
+            <div className="relative h-full min-h-[300px] sm:min-h-[420px] overflow-hidden rounded-[28px] sm:rounded-[32px] bg-slate-200 border border-slate-200/70">
               {address || (latitude && longitude) ? (
                 mapEmbedSource.trim().startsWith("<iframe") ? (
                   <div

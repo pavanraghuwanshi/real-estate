@@ -133,7 +133,7 @@ export function PublicProjectsClient({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6"
             >
               {initialProjects.map((project, idx) => (
                 <Reveal key={project.id} delay={Math.min(idx, 6) * 0.05}>

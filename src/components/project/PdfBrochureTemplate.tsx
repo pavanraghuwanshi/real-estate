@@ -366,64 +366,35 @@ export function PdfBrochureTemplate({
           return { canvas, ctx, page, width: viewport.width, height: viewport.height };
         };
 
-        // 1. Render Page 1 immediately + extract theme + text
-        const p1 = await renderPage(1, 1.4);
+        // 1. Extract theme quickly from Page 1 at low scale
+        const themeSample = await renderPage(1, 0.35);
         if (cancelled) return;
-        if (p1) {
-          const thumbCanvas = document.createElement("canvas");
-          const tScale = Math.min(1, 220 / Math.max(p1.width, p1.height));
-          thumbCanvas.width = Math.max(1, Math.round(p1.width * tScale));
-          thumbCanvas.height = Math.max(1, Math.round(p1.height * tScale));
-          const tCtx = thumbCanvas.getContext("2d");
-          if (tCtx) {
-            tCtx.drawImage(p1.canvas, 0, 0, thumbCanvas.width, thumbCanvas.height);
-            const imgData = tCtx.getImageData(0, 0, thumbCanvas.width, thumbCanvas.height);
-            setTheme(extractThemeFromImageData(imgData));
-          }
-          const textContent = await p1.page.getTextContent();
-          const p1Text = textContent.items
-            .map((item: any) => ("str" in item ? item.str : ""))
-            .join(" ")
-            .replace(/\s+/g, " ")
-            .trim();
-
-          const p1Url = p1.canvas.toDataURL("image/webp", 0.9);
-          const p1Thumb = thumbCanvas.toDataURL("image/webp", 0.75);
-
-          if (!cancelled) {
-            setPages((prev) =>
-              prev.map((p) =>
-                p.pageNumber === 1
-                  ? {
-                      ...p,
-                      label: detectPageLabel(1, p1Text),
-                      text: p1Text,
-                      imageUrl: p1Url,
-                      thumbUrl: p1Thumb,
-                      width: p1.width,
-                      height: p1.height,
-                    }
-                  : p,
-              ),
-            );
-            setLoadingPdf(false);
-          }
+        if (themeSample) {
+          const imgData = themeSample.ctx.getImageData(
+            0,
+            0,
+            themeSample.canvas.width,
+            themeSample.canvas.height,
+          );
+          setTheme(extractThemeFromImageData(imgData));
         }
 
-        // 2. Progressively render remaining pages & extract their text
-        for (let n = 2; n <= totalPages; n++) {
-          if (cancelled) break;
-          const rendered = await renderPage(n, 1.35);
-          if (cancelled || !rendered) break;
+        // 2. Render ONLY the pages actually needed on the public page (showcase + up to 5 gallery pages)
+        const targetShowcase =
+          typeof project.media?.pdfShowcasePage === "number" && project.media.pdfShowcasePage > 0
+            ? Math.min(totalPages, project.media.pdfShowcasePage)
+            : 1;
+        const targetPublic = Array.isArray(project.media?.pdfPublicPages)
+          ? project.media.pdfPublicPages
+              .filter((n) => typeof n === "number" && n >= 1 && n <= totalPages)
+              .slice(0, 5)
+          : [];
+        const neededPages = Array.from(new Set([targetShowcase, ...targetPublic]));
 
-          const thumbCanvas = document.createElement("canvas");
-          const tScale = Math.min(1, 220 / Math.max(rendered.width, rendered.height));
-          thumbCanvas.width = Math.max(1, Math.round(rendered.width * tScale));
-          thumbCanvas.height = Math.max(1, Math.round(rendered.height * tScale));
-          const tCtx = thumbCanvas.getContext("2d");
-          if (tCtx) {
-            tCtx.drawImage(rendered.canvas, 0, 0, thumbCanvas.width, thumbCanvas.height);
-          }
+        for (const n of neededPages) {
+          if (cancelled) break;
+          const rendered = await renderPage(n, 1.25);
+          if (cancelled || !rendered) break;
 
           const textContent = await rendered.page.getTextContent();
           const pageText = textContent.items
@@ -432,8 +403,7 @@ export function PdfBrochureTemplate({
             .replace(/\s+/g, " ")
             .trim();
 
-          const pageUrl = rendered.canvas.toDataURL("image/webp", 0.88);
-          const thumbUrl = thumbCanvas.toDataURL("image/webp", 0.72);
+          const pageUrl = rendered.canvas.toDataURL("image/webp", 0.85);
 
           if (!cancelled) {
             setPages((prev) =>
@@ -444,14 +414,20 @@ export function PdfBrochureTemplate({
                       label: detectPageLabel(n, pageText),
                       text: pageText,
                       imageUrl: pageUrl,
-                      thumbUrl,
+                      thumbUrl: null,
                       width: rendered.width,
                       height: rendered.height,
                     }
                   : p,
               ),
             );
+            if (n === targetShowcase) {
+              setLoadingPdf(false);
+            }
           }
+        }
+        if (!cancelled) {
+          setLoadingPdf(false);
         }
       } catch (err: any) {
         if (!cancelled) {
