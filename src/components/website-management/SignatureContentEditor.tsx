@@ -30,6 +30,7 @@ import {
   emptySiteBlock,
   emptySiteItem,
   emptySitePage,
+  emptyAboutVertical,
   safeHref,
   sitePagePath,
   sitePresetLinks,
@@ -567,6 +568,9 @@ export function SignatureContentEditor({
               <Text rows={2} value={about.seoDescription} onChange={(seoDescription) => set("about", { seoDescription })} />
             </Field>
           </SectionCard>
+          <SectionCard title="Story heading" help="Heading of the story card (the story text itself is in the About Us tab).">
+            <Text value={about.storyTitle} onChange={(storyTitle) => set("about", { storyTitle })} placeholder="About Us" />
+          </SectionCard>
           <SectionCard title="Badges under the story" help="One per line.">
             <Lines value={about.badges} onChange={(badges) => set("about", { badges })} placeholder={"25+ Years of Experience\nEstablished 2005\nRERA Registered"} />
           </SectionCard>
@@ -579,6 +583,97 @@ export function SignatureContentEditor({
             </Field>
             <Field label="Text">
               <Text rows={3} value={about.values?.text} onChange={(text) => set("about", { values: { ...(about.values || {}), text } })} />
+            </Field>
+          </SectionCard>
+          <SectionCard
+            title="Business verticals"
+            help="One master brand, several verticals: each card has a name, tagline, paragraphs, a list (e.g. services) and an optional sub-section (e.g. a collaboration)."
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="Small label">
+                <Text value={about.verticals?.eyebrow} onChange={(eyebrow) => set("about", { verticals: { ...(about.verticals || {}), eyebrow } })} placeholder="Our Group" />
+              </Field>
+              <Field label="Heading">
+                <Text value={about.verticals?.title} onChange={(title) => set("about", { verticals: { ...(about.verticals || {}), title } })} placeholder="One Master Brand | Multiple Specialised Verticals" />
+              </Field>
+            </div>
+            <Field label="Intro text">
+              <Text rows={2} value={about.verticals?.intro} onChange={(intro) => set("about", { verticals: { ...(about.verticals || {}), intro } })} />
+            </Field>
+            <ListEditor<any>
+              items={Array.isArray(about.verticals?.items) ? about.verticals.items : []}
+              onChange={(items) => set("about", { verticals: { ...(about.verticals || {}), items } })}
+              max={SITE_LIMITS.verticals}
+              newItem={emptyAboutVertical}
+              addLabel="Add vertical"
+              empty="No verticals yet."
+              render={(it, update) => (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <Field label="Name">
+                      <Text value={it.name} onChange={(name) => update({ name })} placeholder="9PILLARS Corporate Ventures" />
+                    </Field>
+                    <Field label="Tagline">
+                      <Text value={it.tagline} onChange={(tagline) => update({ tagline })} placeholder="Leasing and Rentals, Done Properly." />
+                    </Field>
+                  </div>
+                  <Field label="Logo (optional; otherwise its number is shown)">
+                    <ImageInput value={it.logoUrl} onChange={(logoUrl) => update({ logoUrl })} />
+                  </Field>
+                  <Field label="Text" hint="Leave an empty line between paragraphs.">
+                    <Text rows={4} value={it.text} onChange={(text) => update({ text })} />
+                  </Field>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <Field label="List heading">
+                      <Text value={it.listLabel} onChange={(listLabel) => update({ listLabel })} placeholder="Our services include:" />
+                    </Field>
+                    <div className="sm:col-span-2">
+                      <Field label="List (one per line)">
+                        <Lines rows={5} value={it.list} onChange={(list) => update({ list })} placeholder={"Corporate Leasing\nCommercial Leasing\nShop & Retail Leasing"} />
+                      </Field>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <Field label="Sub-section heading (optional)">
+                      <Text value={it.subTitle} onChange={(subTitle) => update({ subTitle })} placeholder="Strategic Collaboration – Mumbai & Alibaug" />
+                    </Field>
+                    <div className="sm:col-span-2">
+                      <Field label="Sub-section text">
+                        <Text rows={3} value={it.subText} onChange={(subText) => update({ subText })} />
+                      </Field>
+                    </div>
+                  </div>
+                  <Field label="Button (optional)">
+                    <LinkInputs value={it.link} onChange={(patch) => update({ link: { ...(it.link || {}), ...patch } })} listId={listId} labelPlaceholder="e.g. Visit NagpurBhumi.com" />
+                  </Field>
+                </>
+              )}
+            />
+          </SectionCard>
+          <SectionCard title="Our presence">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="Heading">
+                <Text value={about.presence?.title} onChange={(title) => set("about", { presence: { ...(about.presence || {}), title } })} placeholder="Our Presence" />
+              </Field>
+              <Field label="Big line">
+                <Text value={about.presence?.label} onChange={(label) => set("about", { presence: { ...(about.presence || {}), label } })} placeholder="India & UAE" />
+              </Field>
+            </div>
+            <Field label="Places (one per line)">
+              <Lines value={about.presence?.places} onChange={(places) => set("about", { presence: { ...(about.presence || {}), places } })} placeholder={"Nagpur\nDurg–Bhilai\nRaipur\nDubai"} />
+            </Field>
+          </SectionCard>
+          <SectionCard title="Our approach" help="Steps shown in order with arrows between them.">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="Small label">
+                <Text value={about.approach?.eyebrow} onChange={(eyebrow) => set("about", { approach: { ...(about.approach || {}), eyebrow } })} placeholder="How we work" />
+              </Field>
+              <Field label="Heading">
+                <Text value={about.approach?.title} onChange={(title) => set("about", { approach: { ...(about.approach || {}), title } })} placeholder="Our Approach" />
+              </Field>
+            </div>
+            <Field label="Steps (one per line)">
+              <Lines rows={5} value={about.approach?.steps} onChange={(steps) => set("about", { approach: { ...(about.approach || {}), steps } })} placeholder={"Understand Your Requirement\nIdentify the Right Opportunity\nNegotiate on Your Behalf"} />
             </Field>
           </SectionCard>
           <SectionCard title="Founder">
@@ -616,8 +711,28 @@ export function SignatureContentEditor({
               <Lines value={about.affiliations} onChange={(affiliations) => set("about", { affiliations })} placeholder={"Vidarbha Realtors Association\nNational Association of Realtors, India"} rows={3} />
             </Field>
           </SectionCard>
+          <SectionCard title="More sections" help="Any other content at the end of the About page: text, cards, steps, FAQ, listings, enquiry form…">
+            <BlocksEditor
+              blocks={Array.isArray(about.blocks) ? about.blocks : []}
+              onChange={(blocks) => set("about", { blocks })}
+              listId={listId}
+            />
+          </SectionCard>
+          <SectionCard title="Closing brand line" help="A centred strip at the very end of the page.">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Field label="Name">
+                <Text value={about.closing?.title} onChange={(title) => set("about", { closing: { ...(about.closing || {}), title } })} placeholder="9PILLARS" />
+              </Field>
+              <Field label="Tagline">
+                <Text value={about.closing?.tagline} onChange={(tagline) => set("about", { closing: { ...(about.closing || {}), tagline } })} placeholder="Square Foot to Acres" />
+              </Field>
+              <Field label="Small line">
+                <Text value={about.closing?.line} onChange={(line) => set("about", { closing: { ...(about.closing || {}), line } })} placeholder="Real Estate Consultants | India | Dubai" />
+              </Field>
+            </div>
+          </SectionCard>
           <p className="text-[11px] text-slate-500">
-            Story, vision, mission and numbers → <b>About Us</b>; offices → <b>Contact &amp; Map</b> (branch offices); RERA number → <b>RERA Badge</b>.
+            Page heading, story, vision / philosophy (the two cards: name them in the Title boxes) and numbers → <b>About Us</b>; offices → <b>Contact &amp; Map</b> (branch offices); RERA number → <b>RERA Badge</b>.
           </p>
         </>
       )}
@@ -748,7 +863,6 @@ function PagesEditor({ pages, onChange, listId }: { pages: any[]; onChange: (nex
   };
   const blocks: any[] = Array.isArray(current?.blocks) ? current.blocks : [];
   const setBlocks = (next: any[]) => updatePage({ blocks: next });
-  const [newType, setNewType] = useState<SiteBlockType>("text");
 
   return (
     <div className="space-y-4">
@@ -851,50 +965,59 @@ function PagesEditor({ pages, onChange, listId }: { pages: any[]; onChange: (nex
           </SectionCard>
 
           <SectionCard title="Page sections" help="Add the sections of this page in order. Each section type has its own fields.">
-            <div className="space-y-3">
-              {blocks.length === 0 && <p className="text-[11px] text-slate-400">No sections yet.</p>}
-              {blocks.map((b, idx) => (
-                <div key={b?.id || idx} className={cardCls}>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="text-xs font-bold text-slate-800">
-                      {idx + 1}. {SITE_BLOCK_LABELS[b.type as SiteBlockType]?.label || b.type}
-                      <span className="ml-2 font-normal text-slate-400">{SITE_BLOCK_LABELS[b.type as SiteBlockType]?.help}</span>
-                    </div>
-                    <RowTools
-                      idx={idx}
-                      count={blocks.length}
-                      onMove={(a, c) => setBlocks(move(blocks, a, c))}
-                      onRemove={(i) => setBlocks(blocks.filter((_, j) => j !== i))}
-                    />
-                  </div>
-                  <BlockEditor
-                    block={b}
-                    listId={listId}
-                    onChange={(patch) => {
-                      const next = [...blocks];
-                      next[idx] = { ...next[idx], ...patch };
-                      setBlocks(next);
-                    }}
-                  />
-                </div>
-              ))}
-              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-slate-300 p-3">
-                <select value={newType} onChange={(e) => setNewType(e.target.value as SiteBlockType)} className={`${inputCls} w-auto`}>
-                  {SITE_BLOCK_TYPES.map((t) => (
-                    <option key={t} value={t}>{SITE_BLOCK_LABELS[t].label}</option>
-                  ))}
-                </select>
-                <AddButton
-                  label={blocks.length >= SITE_LIMITS.blocks ? `Maximum ${SITE_LIMITS.blocks}` : "Add section"}
-                  disabled={blocks.length >= SITE_LIMITS.blocks}
-                  onClick={() => setBlocks([...blocks, emptySiteBlock(newType)])}
-                />
-                <span className="text-[10px] text-slate-400">{SITE_BLOCK_LABELS[newType].help}</span>
-              </div>
-            </div>
+            <BlocksEditor blocks={blocks} onChange={setBlocks} listId={listId} />
           </SectionCard>
         </>
       )}
+    </div>
+  );
+}
+
+/** Ordered list of page sections (text, cards, steps, FAQ, listings, enquiry form…). */
+function BlocksEditor({ blocks, onChange, listId }: { blocks: any[]; onChange: (next: any[]) => void; listId: string }) {
+  const [newType, setNewType] = useState<SiteBlockType>("text");
+  const setBlocks = onChange;
+  return (
+    <div className="space-y-3">
+      {blocks.length === 0 && <p className="text-[11px] text-slate-400">No sections yet.</p>}
+      {blocks.map((b, idx) => (
+        <div key={b?.id || idx} className={cardCls}>
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-xs font-bold text-slate-800">
+              {idx + 1}. {SITE_BLOCK_LABELS[b.type as SiteBlockType]?.label || b.type}
+              <span className="ml-2 font-normal text-slate-400">{SITE_BLOCK_LABELS[b.type as SiteBlockType]?.help}</span>
+            </div>
+            <RowTools
+              idx={idx}
+              count={blocks.length}
+              onMove={(a, c) => setBlocks(move(blocks, a, c))}
+              onRemove={(i) => setBlocks(blocks.filter((_, j) => j !== i))}
+            />
+          </div>
+          <BlockEditor
+            block={b}
+            listId={listId}
+            onChange={(patch) => {
+              const next = [...blocks];
+              next[idx] = { ...next[idx], ...patch };
+              setBlocks(next);
+            }}
+          />
+        </div>
+      ))}
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-slate-300 p-3">
+        <select value={newType} onChange={(e) => setNewType(e.target.value as SiteBlockType)} className={`${inputCls} w-auto`}>
+          {SITE_BLOCK_TYPES.map((t) => (
+            <option key={t} value={t}>{SITE_BLOCK_LABELS[t].label}</option>
+          ))}
+        </select>
+        <AddButton
+          label={blocks.length >= SITE_LIMITS.blocks ? `Maximum ${SITE_LIMITS.blocks}` : "Add section"}
+          disabled={blocks.length >= SITE_LIMITS.blocks}
+          onClick={() => setBlocks([...blocks, emptySiteBlock(newType)])}
+        />
+        <span className="text-[10px] text-slate-400">{SITE_BLOCK_LABELS[newType].help}</span>
+      </div>
     </div>
   );
 }

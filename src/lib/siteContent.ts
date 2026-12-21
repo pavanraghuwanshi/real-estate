@@ -102,6 +102,19 @@ export interface SitePage {
   blocks: SiteBlock[];
 }
 
+/** One business vertical on the About page (e.g. "9PILLARS Corporate Ventures"). */
+export interface AboutVertical {
+  name: string;
+  tagline: string;
+  logoUrl: string;
+  text: string;
+  listLabel: string;
+  list: string[];
+  subTitle: string;
+  subText: string;
+  link: SiteLink;
+}
+
 export interface SiteContent {
   header: {
     topBarEnabled: boolean;
@@ -125,6 +138,14 @@ export interface SiteContent {
     group: { title: string; text: string };
     affiliationsTitle: string;
     affiliations: string[];
+    /** Heading of the story card ("About Us"); empty = page wording default. */
+    storyTitle: string;
+    verticals: { eyebrow: string; title: string; intro: string; items: AboutVertical[] };
+    presence: { eyebrow: string; title: string; label: string; places: string[] };
+    approach: { eyebrow: string; title: string; steps: string[] };
+    closing: { title: string; tagline: string; line: string };
+    /** Extra sections at the end of the About page (same types as custom pages). */
+    blocks: SiteBlock[];
   };
   contact: {
     person: { name: string; role: string; photoUrl: string; phone: string; emails: string[] };
@@ -166,6 +187,10 @@ export const SITE_LIMITS = {
   blockItems: 30,
   blockButtons: 2,
   fields: 10,
+  verticals: 8,
+  verticalList: 20,
+  places: 20,
+  steps: 10,
 } as const;
 
 /* ------------------------------------------------------------------ */
@@ -286,6 +311,22 @@ function block(v: any): SiteBlock | null {
   };
 }
 
+function vertical(v: any): AboutVertical | null {
+  const out: AboutVertical = {
+    name: str(v?.name, 120),
+    tagline: str(v?.tagline, 200),
+    logoUrl: str(v?.logoUrl, 1000),
+    text: str(v?.text, 5000),
+    listLabel: str(v?.listLabel, 120),
+    list: strList(v?.list, SITE_LIMITS.verticalList, 120),
+    subTitle: str(v?.subTitle, 160),
+    subText: str(v?.subText, 3000),
+    link: { label: str(v?.link?.label, 80), href: safeHref(v?.link?.href) },
+  };
+  if (out.name || out.text || out.list.length) return out;
+  return keepPartial && (out.tagline || out.logoUrl || out.subTitle || out.subText) ? out : null;
+}
+
 function page(v: any): SitePage | null {
   const name = str(v?.name, 80);
   const slug = slugify(v?.slug) || slugify(name);
@@ -380,6 +421,30 @@ function buildSiteContent(raw: any): SiteContent {
       group: { title: str(about.group?.title, 120), text: str(about.group?.text, 3000) },
       affiliationsTitle: str(about.affiliationsTitle, 120),
       affiliations: strList(about.affiliations, SITE_LIMITS.affiliations, 160),
+      storyTitle: str(about.storyTitle, 160),
+      verticals: {
+        eyebrow: str(about.verticals?.eyebrow, 80),
+        title: str(about.verticals?.title, 160),
+        intro: str(about.verticals?.intro, 1500),
+        items: arr(about.verticals?.items).map(vertical).filter(Boolean).slice(0, SITE_LIMITS.verticals) as AboutVertical[],
+      },
+      presence: {
+        eyebrow: str(about.presence?.eyebrow, 80),
+        title: str(about.presence?.title, 160),
+        label: str(about.presence?.label, 120),
+        places: strList(about.presence?.places, SITE_LIMITS.places, 80),
+      },
+      approach: {
+        eyebrow: str(about.approach?.eyebrow, 80),
+        title: str(about.approach?.title, 160),
+        steps: strList(about.approach?.steps, SITE_LIMITS.steps, 160),
+      },
+      closing: {
+        title: str(about.closing?.title, 120),
+        tagline: str(about.closing?.tagline, 160),
+        line: str(about.closing?.line, 200),
+      },
+      blocks: arr(about.blocks).map(block).filter(Boolean).slice(0, SITE_LIMITS.blocks) as SiteBlock[],
     },
     contact: {
       person: {
@@ -488,6 +553,20 @@ export function sitePresetLinks(pages: Array<{ name: string; slug: string }> = [
     { label: "Our offices (contact page)", href: "/portal-contact#offices" },
     ...pages.map((p) => ({ label: `Page: ${p.name}`, href: sitePagePath(p.slug) })),
   ];
+}
+
+export function emptyAboutVertical(): AboutVertical {
+  return {
+    name: "",
+    tagline: "",
+    logoUrl: "",
+    text: "",
+    listLabel: "",
+    list: [],
+    subTitle: "",
+    subText: "",
+    link: { label: "", href: "" },
+  };
 }
 
 export function emptySiteItem(): SiteItem {

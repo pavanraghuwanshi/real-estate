@@ -11,12 +11,21 @@ import {
   Phone,
   MapPin,
   CheckCircle2,
+  Check,
+  ChevronRight,
+  Globe2,
 } from "lucide-react";
 import { appendTenantQuery } from "@/lib/portalUtils";
 import { getOfficeBranches, officeBranchMapsLink } from "@/lib/officeBranches";
 import { getSiteContent } from "@/lib/siteContent";
 import { getSiteText } from "@/lib/siteText";
-import { BadgeRow } from "@/components/portal/SiteContentBlocks";
+import {
+  BadgeRow,
+  SiteBlockView,
+  SiteButtons,
+  makeToHref,
+  type SiteTenant,
+} from "@/components/portal/SiteContentBlocks";
 import {
   Eyebrow,
   PageHero,
@@ -39,7 +48,7 @@ interface PortalAboutClientProps {
 export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
   const agency = agencyBranding?.agencySlug || undefined;
   const adminId = agencyBranding?.adminId || undefined;
-  const tenant = agencyBranding?.customDomain
+  const tenant: SiteTenant = agencyBranding?.customDomain
     ? {}
     : agency
       ? { agency }
@@ -85,6 +94,13 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
   const founder = extra.founder;
   const hasFounder = Boolean(founder.name || founder.bio);
   const hasValues = Boolean(extra.values.title || extra.values.chips.length || extra.values.text);
+
+  const toHref = makeToHref(tenant);
+  const verticals = extra.verticals;
+  const presence = extra.presence;
+  const approach = extra.approach;
+  const closing = extra.closing;
+  const paragraphs = (text: string) => text.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
 
   const bannerImageUrl = about.bannerImageUrl?.trim() || "";
   const contactPhone = settings?.contact?.phone || "";
@@ -156,7 +172,7 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
               <div className="rounded-[32px] bg-white border border-slate-200/70 p-7 sm:p-10">
                 {w("pw_about_story_label") && <Eyebrow>{w("pw_about_story_label")}</Eyebrow>}
                 <h2 className="mt-3 text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900">
-                  {w("pw_about_story_title")}
+                  {extra.storyTitle || w("pw_about_story_title")}
                 </h2>
                 <p className="mt-5 text-[15px] sm:text-base leading-relaxed text-slate-600 whitespace-pre-line">
                   {story}
@@ -287,6 +303,141 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
           </section>
         )}
 
+        {/* Business verticals (one master brand, several verticals) */}
+        {(verticals.items.length > 0 || verticals.title || verticals.intro) && (
+          <section className="mt-16 sm:mt-24">
+            {(verticals.title || verticals.eyebrow) && (
+              <SectionHeading eyebrow={verticals.eyebrow || undefined} title={verticals.title} />
+            )}
+            {verticals.intro && (
+              <p className="-mt-2 mb-8 max-w-3xl text-[15px] sm:text-base leading-relaxed text-slate-600 whitespace-pre-line">
+                {verticals.intro}
+              </p>
+            )}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              {verticals.items.map((v, idx) => (
+                <Reveal key={idx} delay={Math.min(idx, 3) * 0.06}>
+                  <article className="h-full rounded-[28px] bg-white border border-slate-200/70 p-6 sm:p-8 shadow-[0_24px_50px_-36px_rgba(15,23,42,0.4)]">
+                    <div className="flex items-start gap-4">
+                      {v.logoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={v.logoUrl} alt={v.name} loading="lazy" className="size-14 shrink-0 rounded-2xl border border-slate-200 bg-white object-contain p-1.5" />
+                      ) : (
+                        <span className="grid size-12 shrink-0 place-items-center rounded-2xl text-lg font-semibold text-white" style={{ background: "var(--ink-green)" }}>
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        {v.name && <h3 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">{v.name}</h3>}
+                        {v.tagline && <p className="mt-1 text-sm font-semibold" style={{ color: "var(--brass)" }}>{v.tagline}</p>}
+                      </div>
+                    </div>
+                    {v.text && (
+                      <div className="mt-5 space-y-3 text-[15px] leading-relaxed text-slate-600">
+                        {paragraphs(v.text).map((para, i) => (
+                          <p key={i} className="whitespace-pre-line">{para}</p>
+                        ))}
+                      </div>
+                    )}
+                    {v.list.length > 0 && (
+                      <div className="mt-5">
+                        {v.listLabel && (
+                          <div className="mb-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">{v.listLabel}</div>
+                        )}
+                        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+                          {v.list.map((li, i) => (
+                            <li key={i} className="flex items-start gap-2 text-sm text-slate-700">
+                              <Check className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+                              <span>{li}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {(v.subTitle || v.subText) && (
+                      <div className="mt-6 rounded-[20px] p-5" style={{ background: tint(6) }}>
+                        {v.subTitle && <div className="text-sm font-semibold text-slate-900">{v.subTitle}</div>}
+                        {v.subText && (
+                          <div className="mt-2 space-y-2 text-sm leading-relaxed text-slate-600">
+                            {paragraphs(v.subText).map((para, i) => (
+                              <p key={i} className="whitespace-pre-line">{para}</p>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    {v.link.label && (
+                      <SiteButtons links={[v.link]} toHref={toHref} className="mt-6" compact />
+                    )}
+                  </article>
+                </Reveal>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Presence */}
+        {(presence.places.length > 0 || presence.label) && (
+          <section className="mt-12 sm:mt-16">
+            <Reveal>
+              <div
+                className="rounded-[32px] p-7 sm:p-10 text-white"
+                style={{
+                  background:
+                    "radial-gradient(ellipse at 90% 0%, color-mix(in srgb, var(--brass) 45%, transparent), transparent 60%), linear-gradient(135deg, var(--deep-green), var(--ink-green))",
+                }}
+              >
+                {(presence.eyebrow || presence.title) && (
+                  <Eyebrow light>{presence.title || presence.eyebrow}</Eyebrow>
+                )}
+                {presence.label && (
+                  <div className="mt-4 flex items-center gap-3 text-2xl sm:text-4xl font-semibold tracking-tight">
+                    <Globe2 className="size-7 sm:size-9 shrink-0 text-white/70" strokeWidth={1.6} />
+                    {presence.label}
+                  </div>
+                )}
+                {presence.places.length > 0 && (
+                  <div className="mt-6 flex flex-wrap gap-2 sm:gap-2.5">
+                    {presence.places.map((place, i) => (
+                      <span key={i} className="inline-flex items-center gap-1.5 rounded-full bg-white/12 border border-white/20 px-3.5 py-1.5 text-sm font-semibold">
+                        <MapPin className="size-3.5 shrink-0 text-white/70" /> {place}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </Reveal>
+          </section>
+        )}
+
+        {/* Approach (steps) */}
+        {approach.steps.length > 0 && (
+          <section className="mt-16 sm:mt-24">
+            {(approach.title || approach.eyebrow) && (
+              <SectionHeading eyebrow={approach.eyebrow || undefined} title={approach.title} />
+            )}
+            <ol className="flex flex-col lg:flex-row lg:items-stretch gap-3">
+              {approach.steps.map((step, i) => (
+                <li key={i} className="flex lg:flex-1 items-center gap-3">
+                  <Reveal className="h-full w-full" delay={Math.min(i, 5) * 0.06}>
+                    <div className="flex h-full items-center gap-3 lg:flex-col lg:items-start rounded-[22px] p-4 sm:p-5" style={{ background: tint(6) }}>
+                      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-slate-900 text-sm font-semibold text-white">
+                        {i + 1}
+                      </span>
+                      <span className="text-sm sm:text-[15px] font-semibold leading-snug text-slate-900">{step}</span>
+                    </div>
+                  </Reveal>
+                  {/* the last step keeps an invisible arrow so all cards are the same width */}
+                  <ChevronRight
+                    aria-hidden
+                    className={`hidden lg:block size-5 shrink-0 text-slate-400 ${i === approach.steps.length - 1 ? "invisible" : ""}`}
+                  />
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
         {/* Founder */}
         {hasFounder && (
           <section className="mt-12 sm:mt-16">
@@ -379,6 +530,24 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
           </section>
         )}
 
+        {/* Extra sections added in About Extras */}
+        {extra.blocks.length > 0 && (
+          <div className="mt-14 sm:mt-20 space-y-14 sm:space-y-20">
+            {extra.blocks.map((block) => (
+              <SiteBlockView
+                key={block.id}
+                block={block}
+                toHref={toHref}
+                tenant={tenant}
+                settings={settings}
+                agencySlug={agency}
+                adminId={adminId}
+                pageName={w("pw_about_crumb") || "About"}
+              />
+            ))}
+          </div>
+        )}
+
         {/* Memberships & affiliations */}
         {extra.affiliations.length > 0 && (
           <section className="mt-12 sm:mt-16">
@@ -394,6 +563,25 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
                 ))}
               </div>
             </div>
+          </section>
+        )}
+
+        {/* Closing brand line */}
+        {(closing.title || closing.tagline || closing.line) && (
+          <section className="mt-16 sm:mt-24">
+            <Reveal>
+              <div className="rounded-[32px] border border-slate-200/70 bg-white px-6 py-10 sm:py-14 text-center">
+                {closing.title && (
+                  <div className="text-3xl sm:text-5xl font-semibold tracking-tight text-slate-900">{closing.title}</div>
+                )}
+                {closing.tagline && (
+                  <div className="mt-2 text-base sm:text-lg font-semibold" style={{ color: "var(--brass)" }}>{closing.tagline}</div>
+                )}
+                {closing.line && (
+                  <div className="mt-5 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{closing.line}</div>
+                )}
+              </div>
+            </Reveal>
           </section>
         )}
       </div>
