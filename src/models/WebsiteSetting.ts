@@ -152,6 +152,8 @@ export interface IWebsiteSettingDocument extends Document {
   };
   /** Per-line wording overrides for the home templates (see lib/templateContent). */
   templateContent?: Record<string, string>;
+  /** Extra home page sections: Latest Properties, Services, Verticals, Collaborations, Presence, Clients (see lib/homeSections). */
+  homeSections?: Record<string, any>;
   /** Full-screen loader on the public website (see lib/pageLoader). */
   pageLoader?: {
     useThemeColors?: boolean;
@@ -337,6 +339,7 @@ const WebsiteSettingSchema = new Schema<IWebsiteSettingDocument>(
       },
     },
     templateContent: { type: Schema.Types.Mixed, default: {} },
+    homeSections: { type: Schema.Types.Mixed, default: {} },
     pageLoader: {
       useThemeColors: { type: Boolean, default: true },
       primaryColor: { type: String, trim: true },

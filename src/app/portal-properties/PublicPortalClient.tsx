@@ -14,6 +14,11 @@ import { HeroCoverMedia, PageHero } from "@/components/portal/site-ui";
 import { PropertyFilterBar } from "@/components/portal/PropertyFilterBar";
 import { RegisterPropertyCTA } from "@/components/portal/RegisterPropertyCTA";
 import {
+  HomeAboutSection,
+  HomeExtraSections,
+  LatestPropertiesSection,
+} from "@/components/portal/HomeExtraSections";
+import {
   extractYouTubeVideoId,
   getInstagramEmbedUrl,
   getSocialPlatformLabel,
@@ -271,6 +276,7 @@ export default function PublicPortalClient({
         <div className="h-14" />
 
         <DefaultHomeTemplate
+          settings={agencyBranding?.settings}
           initialProperties={initialProperties}
           agencyQuerySuffix={agencyQuerySuffix}
           agencyName={agencyBranding?.agencyName}
@@ -623,6 +629,25 @@ export default function PublicPortalClient({
           )}
         </section>
       )}
+
+      {/* Latest Properties (For Sale / For Rent) */}
+      <LatestPropertiesSection
+        settings={agencyBranding?.settings}
+        agencyQuerySuffix={agencyQuerySuffix}
+        agencySlug={activeAgencySlug}
+        variant="classic"
+        excludeIds={visibleProperties.map((p) => p.id)}
+      />
+
+      {/* About (short profile + Read more → About page) */}
+      <HomeAboutSection
+        settings={agencyBranding?.settings}
+        agencyQuerySuffix={agencyQuerySuffix}
+        variant="classic"
+      />
+
+      {/* Services, Business Verticals, Collaborations, Presence, Clients & Partners */}
+      <HomeExtraSections settings={agencyBranding?.settings} variant="classic" />
 
       {/* Blueprint divider */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 my-14">

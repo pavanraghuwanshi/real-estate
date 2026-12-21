@@ -13,6 +13,11 @@ import { normalizeSocialMediaUrls } from "@/lib/socialMediaUtils";
 import { shouldHideResidentialSpecsSection } from "@/lib/propertyFormHelpers";
 import { createTemplateText, type TemplateText } from "@/lib/templateContent";
 import { StyledSelect } from "@/components/portal/StyledSelect";
+import {
+  HomeAboutSection,
+  HomeExtraSections,
+  LatestPropertiesSection,
+} from "@/components/portal/HomeExtraSections";
 
 interface DefaultHomeTemplateProps {
   initialProperties: SanitizedPublicProperty[];
@@ -23,6 +28,8 @@ interface DefaultHomeTemplateProps {
   youtubeChannelUrl?: string;
   /** Text lookup from Website Management → Template Text. */
   t?: TemplateText;
+  /** Website settings (extra home sections: Latest, Services, Verticals…). */
+  settings?: any;
 }
 
 export function DefaultHomeTemplate({
@@ -32,6 +39,7 @@ export function DefaultHomeTemplate({
   agencySlug,
   adminId,
   youtubeChannelUrl,
+  settings,
   t = createTemplateText(null, { company: agencyName || "" }),
 }: DefaultHomeTemplateProps) {
   const [sortOrder, setSortOrder] = useState<string>("featured");
@@ -339,6 +347,15 @@ export function DefaultHomeTemplate({
         )}
       </section>
 
+      {/* Latest Properties (For Sale / For Rent) */}
+      <LatestPropertiesSection
+        settings={settings}
+        agencyQuerySuffix={agencyQuerySuffix}
+        agencySlug={agencySlug}
+        variant="classic"
+        excludeIds={initialProperties.map((p) => p.id)}
+      />
+
       {/* Blueprint divider */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 my-14">
         <div className="blueprint-divider" />
@@ -429,6 +446,12 @@ export function DefaultHomeTemplate({
           </div>
         </section>
       )}
+
+      {/* About (short profile + Read more → About page) */}
+      <HomeAboutSection settings={settings} agencyQuerySuffix={agencyQuerySuffix} variant="classic" />
+
+      {/* Services, Business Verticals, Collaborations, Presence, Clients & Partners */}
+      <HomeExtraSections settings={settings} variant="classic" />
 
       {/* Video Walkthroughs */}
       <SocialMediaShowcase

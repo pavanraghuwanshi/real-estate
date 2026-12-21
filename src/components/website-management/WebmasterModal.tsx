@@ -30,11 +30,13 @@ import {
   RotateCcw,
   Type,
   Loader,
+  LayoutList,
 } from "lucide-react";
 import { toast } from "sonner";
 import { HERO_COVER_RATIO_OPTIONS } from "@/lib/websiteHero";
 import { PROJECT_TEMPLATES, type ProjectTemplateId } from "@/lib/projectTemplates";
 import { HeroBannerAdjuster } from "@/components/website-management/HeroBannerAdjuster";
+import { HomeSectionsEditor } from "@/components/website-management/HomeSectionsEditor";
 import {
   ProjectDesignPreviewModal,
   ProjectTemplateThumb,
@@ -108,6 +110,7 @@ export function WebmasterModal({
 }: WebmasterModalProps) {
   const [activeTab, setActiveTab] = useState<
     | "templates"
+    | "homeSections"
     | "navbar"
     | "branding"
     | "hero"
@@ -517,6 +520,7 @@ export function WebmasterModal({
         <div className="flex flex-wrap items-center gap-1.5 px-6 py-2.5 border-b border-slate-200 bg-white shrink-0 text-xs font-medium">
           {[
             { id: "templates", label: "Template Design", Icon: Layout },
+            { id: "homeSections", label: "Home Sections", Icon: LayoutList },
             { id: "texts", label: "Template Text", Icon: Type },
             { id: "loader", label: "Page Loader", Icon: Loader },
             { id: "navbar", label: "Navbar Control", Icon: SlidersHorizontal },
@@ -2668,6 +2672,13 @@ export function WebmasterModal({
           )}
 
           {/* 9. Real Estate News in 60 Seconds Tab */}
+          {activeTab === "homeSections" && (
+            <HomeSectionsEditor
+              value={formData.homeSections}
+              onChange={(next) => setFormData((prev: any) => ({ ...prev, homeSections: next }))}
+            />
+          )}
+
           {activeTab === "news" && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">

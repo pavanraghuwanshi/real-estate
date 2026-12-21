@@ -53,6 +53,7 @@ import {
 import { PropertyInquiryModal } from "@/components/property/PropertyInquiryModal";
 import { FadeUp } from "@/components/motion";
 import { HeroCoverMedia, Tilt3D, Tower3D } from "@/components/portal/site-ui";
+import { HomeExtraSections, LatestPropertiesSection } from "@/components/portal/HomeExtraSections";
 import { getHeroCoverAdjust } from "@/lib/websiteHero";
 import { createTemplateText } from "@/lib/templateContent";
 import { formatPrice, formatPropertyListingPrice } from "@/lib/portalUtils";
@@ -607,6 +608,14 @@ export function SignatureHomeTemplate({
         </section>
       )}
 
+      {/* ======================= LATEST (Sale / Rent) ====================== */}
+      <LatestPropertiesSection
+        settings={settings}
+        agencyQuerySuffix={agencyQuerySuffix}
+        variant="modern"
+        excludeIds={visibleProperties.map((p) => p.id)}
+      />
+
       {/* ============================ PROJECTS ============================ */}
       {projects.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-12">
@@ -909,15 +918,19 @@ export function SignatureHomeTemplate({
                   ))}
                 </ul>
               )}
-              {t("sig_about_button") && (
-                <div className="mt-8">
-                  <PillLink href={`/portal-about${agencyQuerySuffix}`}>{t("sig_about_button")}</PillLink>
-                </div>
-              )}
+              {/* always offer the full About page (custom text from Template Text, if written) */}
+              <div className="mt-8">
+                <PillLink href={`/portal-about${agencyQuerySuffix}`}>
+                  {t("sig_about_button") || "Read more about us"}
+                </PillLink>
+              </div>
             </FadeUp>
           </div>
         </section>
       )}
+
+      {/* ==== SERVICES / VERTICALS / COLLABORATIONS / PRESENCE / CLIENTS ==== */}
+      <HomeExtraSections settings={settings} variant="modern" />
 
       {/* ============================= JOURNEY ============================= */}
       {(journeyCards.length > 0 || t("sig_journey_title") || t("sig_journey_eyebrow")) && (
