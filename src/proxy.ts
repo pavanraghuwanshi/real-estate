@@ -26,6 +26,7 @@ const PROTECTED_APP_PREFIXES = [
   "/dashboard",
   "/properties",
   "/guest-properties",
+  "/requirements",
   "/projects",
   "/leads",
   "/appointments",

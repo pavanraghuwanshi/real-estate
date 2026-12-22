@@ -185,15 +185,18 @@ const NAVBAR_ITEMS: Array<{
   {
     key: "contact",
     label: "Contact",
-    desc: "Office details, inquiry form & contact page",
+    desc: "Contact page link in the phone menu (the header always shows Call us now when an office phone is set)",
     texts: [
-      { key: "pw_contact_btn", label: "Button name" },
-      { key: "pw_contact_short", label: "Button name on phones" },
       { key: "pw_m_contact", label: "Phone menu name" },
       { key: "pw_call_label", label: "Label above the phone number" },
-      { key: "pw_call_now", label: "Call button (when Contact is unticked)" },
       { key: "pw_m_call", label: "Phone menu call button", hint: "{phone} is replaced with the office number." },
     ],
+  },
+  {
+    key: "postRequirement",
+    label: "Post Your Requirement",
+    desc: "Header button with a short form; requirements go to CRM → Requirements and Leads",
+    texts: [{ key: "pw_post_req", label: "Button name" }],
   },
   {
     key: "listProperty",
@@ -657,7 +660,7 @@ export function WebmasterModal({
             { id: "footer", label: "Footer Section", Icon: Layout },
             { id: "news", label: "News (60s)", Icon: Newspaper },
             { id: "seo", label: "SEO & Metadata", Icon: Search },
-            { id: "popup", label: "Suggestion Pop-up", Icon: Sparkles },
+            { id: "popup", label: "Pop-ups & Greeting", Icon: Sparkles },
             // Signature Showcase (3D Ready) only: shown while that template is selected
             ...((formData.homeTemplate || "template2") === "template2"
               ? [
@@ -736,6 +739,7 @@ export function WebmasterModal({
                           testimonials: true,
                           contact: true,
                           listProperty: true,
+                          postRequirement: true,
                         },
                       }))
                     }
@@ -758,6 +762,7 @@ export function WebmasterModal({
                           testimonials: false,
                           contact: false,
                           listProperty: false,
+                          postRequirement: false,
                         },
                       }))
                     }
@@ -854,6 +859,7 @@ export function WebmasterModal({
                               testimonials: true,
                               contact: true,
                               listProperty: true,
+                              postRequirement: true,
                               ...(prev.navbarVisibility || {}),
                               [item.key]: isChecked,
                             },
@@ -927,6 +933,7 @@ export function WebmasterModal({
                     "testimonials",
                     "contact",
                     "listProperty",
+                    "postRequirement",
                   ].every((k) => (formData.navbarVisibility || {})[k] === false) && (
                     <span className="text-slate-400 italic">
                       No navbar links selected
@@ -2313,6 +2320,12 @@ export function WebmasterModal({
                 ...prev,
                 leadPopup: { ...DEFAULT_LEAD_POPUP, ...(prev.leadPopup || {}), ...patch },
               }));
+            const gb: any = formData.greetingBubble || {};
+            const setGb = (patch: Record<string, unknown>) =>
+              setFormData((prev: any) => ({
+                ...prev,
+                greetingBubble: { ...(prev.greetingBubble || {}), ...patch },
+              }));
             const setBenefit = (index: number, patch: Record<string, string>) =>
               setLp({ benefits: benefits.map((b, i) => (i === index ? { ...b, ...patch } : b)) });
             const inputCls =
@@ -2500,6 +2513,70 @@ export function WebmasterModal({
                           </button>
                         </div>
                       ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* "Hi there" greeting bubble above the contact buttons */}
+                <div className="border-t border-slate-200 pt-5 space-y-4">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">&quot;Hi there 👋&quot; Greeting Bubble</h3>
+                    <p className="text-xs text-slate-500">
+                      The small chat bubble that appears above the WhatsApp / Contact buttons a few
+                      seconds after a page opens (computers only, never on phones). Its link opens
+                      the quick contact form.
+                    </p>
+                  </div>
+                  <label className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-white px-4 py-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={gb.enabled !== false}
+                      onChange={(e) => setGb({ enabled: e.target.checked })}
+                      className="mt-0.5 size-4 accent-emerald-600 cursor-pointer"
+                    />
+                    <span>
+                      <span className="block text-xs font-bold text-emerald-900">
+                        Show the greeting bubble on my website
+                      </span>
+                      <span className="block text-[11px] text-emerald-700/80 leading-snug mt-0.5">
+                        Turn off to hide it on every page. The WhatsApp and Contact buttons stay.
+                      </span>
+                    </span>
+                  </label>
+                  <div className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${gb.enabled === false ? "opacity-50 pointer-events-none" : ""}`}>
+                    <div>
+                      <span className="block text-xs font-semibold text-slate-700 mb-1.5">Greeting</span>
+                      <input
+                        type="text"
+                        maxLength={80}
+                        value={gb.title || ""}
+                        onChange={(e) => setGb({ title: e.target.value })}
+                        placeholder="Hi there 👋"
+                        className={inputCls}
+                      />
+                    </div>
+                    <div>
+                      <span className="block text-xs font-semibold text-slate-700 mb-1.5">Link text</span>
+                      <input
+                        type="text"
+                        maxLength={60}
+                        value={gb.button || ""}
+                        onChange={(e) => setGb({ button: e.target.value })}
+                        placeholder="Send us a message →"
+                        className={inputCls}
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <span className="block text-xs font-semibold text-slate-700 mb-1.5">Message</span>
+                      <textarea
+                        rows={2}
+                        maxLength={300}
+                        value={gb.text || ""}
+                        onChange={(e) => setGb({ text: e.target.value })}
+                        placeholder="Looking for a property? Ask us anything — we're happy to help."
+                        className={`${inputCls} resize-y`}
+                      />
+                      <p className="mt-1 text-[10px] text-slate-400">Empty fields keep the standard wording shown in grey.</p>
                     </div>
                   </div>
                 </div>

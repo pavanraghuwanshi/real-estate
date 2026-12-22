@@ -118,6 +118,7 @@ export async function getWebsiteSettingsByAdminId(adminId: string) {
       testimonials: true,
       contact: true,
       listProperty: true,
+      postRequirement: true,
     },
     homeTemplate: "template2",
     enable3dEffects: true,
@@ -125,6 +126,7 @@ export async function getWebsiteSettingsByAdminId(adminId: string) {
     enableGuestListingBubble: true,
     guestListingBubblePosition: "bottom",
     leadPopup: DEFAULT_LEAD_POPUP,
+    greetingBubble: { enabled: true, title: "", text: "", button: "" },
     projectTemplate: "classic",
     templateContent: {},
     homeSections: normalizeHomeSections({}),
@@ -253,6 +255,7 @@ export async function upsertWebsiteSettings(
     testimonials: existingNav.testimonials !== false,
     contact: existingNav.contact !== false,
     listProperty: existingNav.listProperty !== false,
+    postRequirement: existingNav.postRequirement !== false,
   };
 
   // Template Design 2 (3D) is the default when no valid template is chosen
@@ -268,6 +271,14 @@ export async function upsertWebsiteSettings(
       ? payload.guestListingBubblePosition
       : "bottom";
   const normalizedLeadPopup = normalizeLeadPopup(payload.leadPopup);
+  const gb: any = payload.greetingBubble || {};
+  const gbText = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  const normalizedGreetingBubble = {
+    enabled: gb.enabled !== false,
+    title: gbText(gb.title, 80),
+    text: gbText(gb.text, 300),
+    button: gbText(gb.button, 60),
+  };
   const normalizedProjectTemplate = isProjectTemplateId(payload.projectTemplate)
     ? payload.projectTemplate
     : "classic";
@@ -295,6 +306,8 @@ export async function upsertWebsiteSettings(
         enableGuestListingBubble: normalizedGuestListingBubble,
         guestListingBubblePosition: normalizedGuestBubblePosition,
         leadPopup: normalizedLeadPopup,
+        // left untouched when a save does not include it
+        ...(payload.greetingBubble !== undefined ? { greetingBubble: normalizedGreetingBubble } : {}),
         projectTemplate: normalizedProjectTemplate,
         templateContent: normalizeTemplateContent(payload.templateContent),
         // left untouched when a save does not include it

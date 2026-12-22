@@ -43,6 +43,8 @@ export interface IWebsiteNavbarVisibility {
   testimonials?: boolean;
   contact?: boolean;
   listProperty?: boolean;
+  /** "Post Your Requirement" button in the header. */
+  postRequirement?: boolean;
 }
 
 export interface IWebsiteSettingDocument extends Document {
@@ -141,6 +143,8 @@ export interface IWebsiteSettingDocument extends Document {
   guestListingBubblePosition?: "top" | "middle" | "bottom";
   /** Default design for project detail pages (projects may override). */
   projectTemplate?: "classic" | "launchpad" | "metro" | "skyline" | "prestige";
+  /** "Hi there 👋" greeting bubble above the contact dock (desktop). Empty texts keep the standard wording. */
+  greetingBubble?: { enabled?: boolean; title?: string; text?: string; button?: string };
   /** Property-suggestion pop-up shown after a visitor stays on a page. */
   leadPopup?: {
     enabled?: boolean;
@@ -323,6 +327,12 @@ const WebsiteSettingSchema = new Schema<IWebsiteSettingDocument>(
       enum: ["classic", "launchpad", "metro", "skyline", "prestige"],
       default: "classic",
     },
+    greetingBubble: {
+      enabled: { type: Boolean, default: true },
+      title: { type: String, trim: true, maxlength: 80 },
+      text: { type: String, trim: true, maxlength: 300 },
+      button: { type: String, trim: true, maxlength: 60 },
+    },
     leadPopup: {
       enabled: { type: Boolean, default: true },
       position: { type: String, enum: ["right", "left"], default: "right" },
@@ -364,6 +374,7 @@ const WebsiteSettingSchema = new Schema<IWebsiteSettingDocument>(
       testimonials: { type: Boolean, default: true },
       contact: { type: Boolean, default: true },
       listProperty: { type: Boolean, default: true },
+      postRequirement: { type: Boolean, default: true },
     },
     seo: {
       metaTitle: { type: String, trim: true, default: "" },

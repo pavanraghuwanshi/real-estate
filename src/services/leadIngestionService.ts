@@ -1,5 +1,12 @@
 import { connectToDatabase } from "@/lib/mongodb/db";
-import { PublicInquiry, IPublicInquiryDocument, PublicInquiryType } from "@/models/PublicInquiry";
+import {
+  PublicInquiry,
+  IPublicInquiryDocument,
+  IPublicInquiryRequirement,
+  PublicInquiryType,
+  REQUIREMENT_FOLLOW_UP_STATUSES,
+  RequirementFollowUpStatus,
+} from "@/models/PublicInquiry";
 import { Lead } from "@/models/Lead";
 import { Property } from "@/models/Property";
 import { Project } from "@/models/Project";
@@ -16,6 +23,36 @@ export interface InboundInquiryPayload {
   whatsApp?: string;
   preferredDateTime?: string | Date;
   message?: string;
+  /** "Post Your Requirement" form details (saved as inquiryType "Requirement"). */
+  requirement?: IPublicInquiryRequirement;
+}
+
+const REQUIREMENT_LIMITS: Record<keyof IPublicInquiryRequirement, number> = {
+  lookingTo: 20,
+  propertyType: 60,
+  location: 160,
+  budget: 80,
+};
+
+/** Keeps only short text values of a submitted requirement; null when nothing is filled. */
+export function cleanRequirement(raw: unknown): IPublicInquiryRequirement | null {
+  if (!raw || typeof raw !== "object") return null;
+  const out: IPublicInquiryRequirement = {};
+  for (const key of Object.keys(REQUIREMENT_LIMITS) as Array<keyof IPublicInquiryRequirement>) {
+    const v = (raw as Record<string, unknown>)[key];
+    if (typeof v === "string" && v.trim()) out[key] = v.trim().slice(0, REQUIREMENT_LIMITS[key]);
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/** Requirement as readable lines, for the CRM lead notes / timeline. */
+function requirementLines(r: IPublicInquiryRequirement): string[] {
+  return [
+    r.lookingTo ? `Looking to: ${r.lookingTo}` : "",
+    r.propertyType ? `Property type: ${r.propertyType}` : "",
+    r.location ? `Location: ${r.location}` : "",
+    r.budget ? `Budget: ${r.budget}` : "",
+  ].filter(Boolean);
 }
 
 export interface IngestionResult {
@@ -82,6 +119,14 @@ export async function ingestWebsiteInquiry(payload: InboundInquiryPayload): Prom
     if (prj) contextTitle = `Project: ${prj.name} (${prj.projectId})`;
   }
 
+  const requirement = cleanRequirement(payload.requirement);
+  const details = payload.message?.trim() || "";
+  // message as seen in Website Inquiries and the CRM lead: structured details first
+  const fullMessage = requirement
+    ? [...requirementLines(requirement), details ? `\n${details}` : ""].filter(Boolean).join("\n")
+    : details;
+  payload = { ...payload, message: fullMessage };
+
   // 2. Save Raw Public Inquiry Record
   const inquiry = await PublicInquiry.create({
     adminId: targetAdminId,
@@ -94,6 +139,8 @@ export async function ingestWebsiteInquiry(payload: InboundInquiryPayload): Prom
     whatsApp: payload.whatsApp?.trim() || undefined,
     preferredDateTime: payload.preferredDateTime ? new Date(payload.preferredDateTime) : undefined,
     message: payload.message?.trim() || undefined,
+    ...(requirement ? { requirement } : {}),
+    ...((payload.inquiryType || "General") === "Requirement" ? { followUpStatus: "New" } : {}),
     status: "Pending",
   });
 
@@ -287,3 +334,129 @@ export async function getSsrPublicInquiries(
   };
 }
 
+
+/* ------------------------------------------------------------------ */
+/* Requirements page (website "Post Your Requirement" submissions)     */
+/* ------------------------------------------------------------------ */
+
+export interface RequirementListItem {
+  id: string;
+  name: string;
+  phone: string;
+  email?: string;
+  message?: string;
+  requirement: IPublicInquiryRequirement | null;
+  followUpStatus: RequirementFollowUpStatus;
+  staffNotes: string;
+  crmLead: { id: string; title: string; status: string } | null;
+  createdAt: string;
+}
+
+function toRequirementItem(doc: any): RequirementListItem {
+  return {
+    id: doc._id.toString(),
+    name: doc.name,
+    phone: doc.phone,
+    email: doc.email || undefined,
+    message: doc.message || undefined,
+    requirement: doc.requirement && Object.keys(doc.requirement).length ? doc.requirement : null,
+    followUpStatus: REQUIREMENT_FOLLOW_UP_STATUSES.includes(doc.followUpStatus) ? doc.followUpStatus : "New",
+    staffNotes: doc.staffNotes || "",
+    crmLead:
+      doc.crmLeadId && typeof doc.crmLeadId === "object" && doc.crmLeadId.leadTitle !== undefined
+        ? { id: doc.crmLeadId._id.toString(), title: doc.crmLeadId.leadTitle, status: doc.crmLeadId.status }
+        : null,
+    createdAt: doc.createdAt ? new Date(doc.createdAt).toISOString() : new Date().toISOString(),
+  };
+}
+
+const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Requirements (inquiryType "Requirement") of one agency, newest first, with
+ * counts per follow-up status. Older records without a status count as New.
+ */
+export async function getRequirements(opts: {
+  adminId: string;
+  status?: string;
+  search?: string;
+  page?: number;
+  limit?: number;
+}) {
+  await connectToDatabase();
+  const page = Math.max(1, opts.page || 1);
+  const limit = Math.min(100, Math.max(1, opts.limit || 20));
+  const base: Record<string, any> = {
+    adminId: new Types.ObjectId(opts.adminId),
+    inquiryType: "Requirement",
+  };
+
+  const query: Record<string, any> = { ...base };
+  if (opts.status === "New") query.followUpStatus = { $nin: ["Contacted", "Closed"] };
+  else if (opts.status === "Contacted" || opts.status === "Closed") query.followUpStatus = opts.status;
+
+  const search = opts.search?.trim().slice(0, 80);
+  if (search) {
+    const rx = new RegExp(escapeRegex(search), "i");
+    query.$or = [
+      { name: rx },
+      { phone: rx },
+      { email: rx },
+      { message: rx },
+      { "requirement.location": rx },
+      { "requirement.propertyType": rx },
+    ];
+  }
+
+  const [docs, total, grouped] = await Promise.all([
+    PublicInquiry.find(query)
+      .populate("crmLeadId", "leadTitle status")
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean(),
+    PublicInquiry.countDocuments(query),
+    PublicInquiry.aggregate([
+      { $match: base },
+      { $group: { _id: { $ifNull: ["$followUpStatus", "New"] }, n: { $sum: 1 } } },
+    ]),
+  ]);
+
+  const counts: Record<string, number> = { ALL: 0, New: 0, Contacted: 0, Closed: 0 };
+  for (const g of grouped) {
+    const key = g._id === "Contacted" || g._id === "Closed" ? g._id : "New";
+    counts[key] += g.n;
+    counts.ALL += g.n;
+  }
+
+  return {
+    items: docs.map(toRequirementItem),
+    counts,
+    pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+  };
+}
+
+/** Staff update of a requirement's follow-up status / notes (scoped to the agency). */
+export async function updateRequirement(
+  adminId: string,
+  id: string,
+  patch: { followUpStatus?: unknown; staffNotes?: unknown },
+): Promise<RequirementListItem | null> {
+  await connectToDatabase();
+  if (!Types.ObjectId.isValid(id)) return null;
+  const $set: Record<string, any> = {};
+  if (REQUIREMENT_FOLLOW_UP_STATUSES.includes(patch.followUpStatus as RequirementFollowUpStatus)) {
+    $set.followUpStatus = patch.followUpStatus;
+  }
+  if (typeof patch.staffNotes === "string") $set.staffNotes = patch.staffNotes.trim().slice(0, 2000);
+  if (!Object.keys($set).length) throw new Error("Nothing to update.");
+
+  const doc = await PublicInquiry.findOneAndUpdate(
+    { _id: new Types.ObjectId(id), adminId: new Types.ObjectId(adminId), inquiryType: "Requirement" },
+    { $set },
+    { new: true },
+  )
+    .populate("crmLeadId", "leadTitle status")
+    .lean();
+  return doc ? toRequirementItem(doc) : null;
+}

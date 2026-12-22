@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ingestWebsiteInquiry } from "@/services/leadIngestionService";
 import { isPlatformHost, normalizeHostname } from "@/lib/domains/normalize";
 import { resolveTenantByHostname } from "@/services/domainService";
+import { resolveAdminByHostOrSlug } from "@/services/publicPortalService";
 
 /**
  * POST /api/public/inquiries
@@ -32,6 +33,11 @@ export async function POST(request: NextRequest) {
       } catch {
         payload = {};
       }
+    }
+
+    // Honeypot (hidden "website" field): bots fill it, people never see it
+    if (typeof payload.website === "string" && payload.website.trim()) {
+      return NextResponse.json({ success: true, data: null }, { status: 201 });
     }
 
     if (!payload.name || !payload.phone) {
@@ -67,6 +73,12 @@ export async function POST(request: NextRequest) {
       lockedAdminId = tenant.adminId;
     }
 
+    // Platform domain with only ?agency=<slug> known (no adminId on the page)
+    if (!lockedAdminId && !payload.adminId && typeof payload.agencySlug === "string" && payload.agencySlug.trim()) {
+      const agency = await resolveAdminByHostOrSlug(payload.agencySlug.trim());
+      if (agency?.adminId) lockedAdminId = String(agency.adminId);
+    }
+
     const result = await ingestWebsiteInquiry({
       adminId: lockedAdminId ?? payload.adminId,
       inquiryType: payload.inquiryType,
@@ -78,6 +90,7 @@ export async function POST(request: NextRequest) {
       whatsApp: payload.whatsApp,
       preferredDateTime: payload.preferredDateTime,
       message: payload.message,
+      requirement: payload.inquiryType === "Requirement" ? payload.requirement : undefined,
     });
 
     return NextResponse.json(

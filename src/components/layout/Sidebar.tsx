@@ -25,6 +25,7 @@ import {
   Link2,
   BookOpen,
   HousePlus,
+  ClipboardList,
 } from "lucide-react";
 import { SafeUser } from "@/types";
 import { hasPermission } from "@/policies/permissionPolicy";
@@ -163,6 +164,13 @@ export function Sidebar({ user }: SidebarProps) {
       icon: HousePlus,
       active: pathname.startsWith("/guest-properties"),
       visible: !isSuperAdmin && can("properties"),
+    },
+    {
+      name: "Requirements",
+      href: "/requirements",
+      icon: ClipboardList,
+      active: pathname.startsWith("/requirements"),
+      visible: !isSuperAdmin && can("enquiries"),
     },
     {
       name: "Projects & Units",

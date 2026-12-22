@@ -44,6 +44,7 @@ const GROUPS: Array<{ id: string; title: string; description?: string; fields: D
       ["pw_m_contact", "Phone menu: contact", "Contact"],
       ["pw_list_property", "List Property button", "List Property"],
       ["pw_free_badge", "“Free” badge on List Property", "Free", "Write - to hide."],
+      ["pw_post_req", "Post Your Requirement button", "Post Your Requirement"],
       ["pw_contact_btn", "Contact button (computer)", "Talk to an expert"],
       ["pw_call_label", "Label above the phone number", "Call us now"],
       ["pw_contact_short", "Contact button on phones", "Contact"],

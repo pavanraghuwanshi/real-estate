@@ -77,10 +77,19 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
 
   const initial = (settings?.branding?.companyName?.trim() || "H").charAt(0).toUpperCase();
 
+  // "Hi there" greeting (Website Management → Suggestion Pop-up → Greeting bubble)
+  const greeting = settings?.greetingBubble || {};
+  const greetingEnabled = greeting.enabled !== false;
+  const greetingTitle: string = greeting.title?.trim() || "Hi there 👋";
+  const greetingText: string =
+    greeting.text?.trim() || "Looking for a property? Ask us anything — we're happy to help.";
+  const greetingButton: string = greeting.button?.trim() || "Send us a message →";
+
   // Friendly greeting bubble a few seconds after every page visit.
   // ✕ hides it for the current page only; it returns on the next page/reload.
   // Never on phones: it covers the page content there and interrupts browsing.
   useEffect(() => {
+    if (!greetingEnabled) return;
     const t = window.setTimeout(() => {
       if (!isPhoneViewport()) setShowGreeting(true);
     }, 4000);
@@ -88,7 +97,7 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
       window.clearTimeout(t);
       setShowGreeting(false);
     };
-  }, [pathname]);
+  }, [pathname, greetingEnabled]);
 
   const dismissGreeting = () => setShowGreeting(false);
 
@@ -187,7 +196,7 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
       <div className="site-floating fixed bottom-4 right-3 sm:bottom-6 sm:right-6 z-[60] flex flex-col items-end gap-2.5 sm:gap-3">
         {/* Greeting bubble */}
         <AnimatePresence>
-          {showGreeting && !open && !nudgeVisible && (
+          {greetingEnabled && showGreeting && !open && !nudgeVisible && (
             <motion.div
               key="dock-greeting"
               initial={{ opacity: 0, y: 12, scale: 0.9 }}
@@ -214,10 +223,8 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
                   <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full bg-emerald-500 ring-2 ring-white" />
                 </span>
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold text-slate-900">Hi there 👋</div>
-                  <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
-                    Looking for a property? Ask us anything — we&apos;re happy to help.
-                  </p>
+                  <div className="text-sm font-semibold text-slate-900">{greetingTitle}</div>
+                  <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{greetingText}</p>
                   <button
                     type="button"
                     onClick={() => {
@@ -227,7 +234,7 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
                     className="mt-2 text-xs font-semibold cursor-pointer hover:underline"
                     style={{ color: "var(--ink-green)" }}
                   >
-                    Send us a message →
+                    {greetingButton}
                   </button>
                 </div>
               </div>

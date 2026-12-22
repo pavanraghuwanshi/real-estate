@@ -10,12 +10,13 @@ import {
   ChevronDown,
   Building,
   Phone,
-  ArrowRight,
   Home,
+  ClipboardList,
 } from "lucide-react";
 import { appendTenantQuery, resolvePortalTenant } from "@/lib/portalUtils";
 import { isPlatformHost } from "@/lib/domains/normalize";
 import { RegisterPropertyModal } from "@/components/portal/RegisterPropertyCTA";
+import { PostRequirementModal } from "@/components/portal/PostRequirementModal";
 import { useScrollLock } from "@/hooks/useSiteModal";
 import { getSiteContent, isExternalHref, resolveSiteHref } from "@/lib/siteContent";
 import { getSiteText } from "@/lib/siteText";
@@ -78,6 +79,7 @@ export function PublicHeader({
   const [buyDropdownOpen, setBuyDropdownOpen] = useState(false);
   const [rentDropdownOpen, setRentDropdownOpen] = useState(false);
   const [registerOpen, setRegisterOpen] = useState(false);
+  const [requirementOpen, setRequirementOpen] = useState(false);
   // custom menu (Signature Showcase → Header & Menu): which dropdown is open
   const [customOpen, setCustomOpen] = useState<string | null>(null);
 
@@ -133,6 +135,7 @@ export function PublicHeader({
   const showAbout = navVis.about !== false;
   const showTestimonials = navVis.testimonials !== false;
   const showContact = navVis.contact !== false;
+  const showPostRequirement = navVis.postRequirement !== false;
   const showListProperty =
     settings?.enableGuestPropertyListing === true && navVis.listProperty !== false;
 
@@ -167,7 +170,7 @@ export function PublicHeader({
   const toSiteHref = (href: string) => resolveSiteHref(href, (p) => appendTenantQuery(p, tenant));
   const listPropertyLabel = w("pw_list_property") || "List Property";
   const showFreeBadge = !/free/i.test(listPropertyLabel);
-  const contactLabel = w("pw_contact_btn") || "Talk to an expert";
+  const postRequirementLabel = w("pw_post_req") || "Post Your Requirement";
 
   // Highlight the single menu link that best matches the current page: same
   // path, and every filter in the link (e.g. transactionType=Rent) present in
@@ -456,63 +459,55 @@ export function PublicHeader({
             )}
           </nav>
 
-          {/* Right: phone + contact CTA + mobile toggle */}
+          {/* Right: Post Your Requirement + call + mobile toggle */}
           <div className="flex items-center justify-end gap-2 shrink-0">
-            {officePhone && (
-              <a
-                href={`tel:${officePhone}`}
-                className={`group hidden ${customMenu.length > 6 ? "2xl:inline-flex" : "xl:inline-flex"} shrink-0 whitespace-nowrap items-center gap-2.5 rounded-full border border-emerald-200/80 bg-emerald-50/70 py-1.5 pl-1.5 pr-4 transition-colors hover:border-emerald-300 hover:bg-emerald-50`}
-                title={`Call ${displayName}: ${officePhone}`}
-              >
-                <span className="relative grid size-8 shrink-0 place-items-center rounded-full bg-emerald-500 text-white shadow-[0_6px_14px_-4px_rgba(16,185,129,0.7)]">
-                  <span className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-40 motion-reduce:hidden" />
-                  <Phone className="relative size-3.5 site-ring motion-reduce:animate-none" strokeWidth={2.25} />
-                </span>
-                <span className="flex flex-col leading-tight whitespace-nowrap">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-700 whitespace-nowrap">
-                    {w("pw_call_label")}
-                  </span>
-                  <span className="text-[13px] font-bold text-slate-900 whitespace-nowrap">{officePhone}</span>
-                </span>
-              </a>
-            )}
-            {showContact ? (
-              <Link
-                href={appendTenantQuery("/portal-contact", tenant)}
-                onClick={reloadIfCurrentPage}
-                className="site-shimmer relative inline-flex shrink-0 whitespace-nowrap items-center gap-2 overflow-hidden rounded-full px-4 sm:pl-5 sm:pr-2 py-2 text-[13px] font-semibold text-white shadow-[0_12px_28px_-10px_rgba(15,23,42,0.6)] transition-transform hover:-translate-y-0.5"
+            {showPostRequirement && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setRequirementOpen(true);
+                }}
+                aria-label={postRequirementLabel}
+                title={postRequirementLabel}
+                className="site-shimmer relative inline-flex shrink-0 whitespace-nowrap items-center justify-center gap-2 overflow-hidden rounded-full size-10 sm:size-auto sm:px-4 sm:py-2.5 text-[13px] font-semibold text-white shadow-[0_12px_28px_-10px_rgba(15,23,42,0.6)] transition-transform hover:-translate-y-0.5 cursor-pointer"
                 style={{
-                  background: isContactActive
-                    ? "var(--ink-green)"
-                    : "linear-gradient(135deg, var(--ink-green), color-mix(in srgb, var(--ink-green) 55%, var(--brass)))",
+                  background:
+                    "linear-gradient(135deg, var(--ink-green), color-mix(in srgb, var(--ink-green) 55%, var(--brass)))",
                 }}
               >
-                <span className="relative hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap">
-                  <span className="relative flex size-2 shrink-0">
-                    <span className="absolute inset-0 rounded-full bg-emerald-300 animate-ping motion-reduce:hidden" />
-                    <span className="relative size-2 rounded-full bg-emerald-300" />
-                  </span>
-                  {contactLabel}
-                </span>
-                <span className="relative hidden sm:grid size-7 shrink-0 place-items-center rounded-full bg-white/20">
-                  <ArrowRight className="size-3.5" />
-                </span>
-                <Phone className="relative size-3.5 sm:hidden" />
-                <span className="relative sm:hidden">{w("pw_contact_short")}</span>
-              </Link>
-            ) : (
-              officePhone && (
+                <ClipboardList className="relative size-4 shrink-0" />
+                <span className="relative hidden sm:inline">{postRequirementLabel}</span>
+              </button>
+            )}
+            {officePhone && (
+              <>
                 <a
                   href={`tel:${officePhone}`}
-                  className="site-shimmer relative inline-flex shrink-0 whitespace-nowrap items-center gap-2 overflow-hidden rounded-full px-4 py-2.5 text-[13px] font-semibold text-white"
-                  style={{
-                    background:
-                      "linear-gradient(135deg, var(--ink-green), color-mix(in srgb, var(--ink-green) 55%, var(--brass)))",
-                  }}
+                  className={`group hidden ${customMenu.length > 6 ? "2xl:inline-flex" : "xl:inline-flex"} shrink-0 whitespace-nowrap items-center gap-2.5 rounded-full border border-emerald-200/80 bg-emerald-50/70 py-1.5 pl-1.5 pr-4 transition-colors hover:border-emerald-300 hover:bg-emerald-50`}
+                  title={`Call ${displayName}: ${officePhone}`}
                 >
-                  <Phone className="relative size-3.5" /> <span className="relative">{w("pw_call_now")}</span>
+                  <span className="relative grid size-8 shrink-0 place-items-center rounded-full bg-emerald-500 text-white shadow-[0_6px_14px_-4px_rgba(16,185,129,0.7)]">
+                    <span className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-40 motion-reduce:hidden" />
+                    <Phone className="relative size-3.5 site-ring motion-reduce:animate-none" strokeWidth={2.25} />
+                  </span>
+                  <span className="flex flex-col leading-tight whitespace-nowrap">
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-700 whitespace-nowrap">
+                      {w("pw_call_label")}
+                    </span>
+                    <span className="text-[13px] font-bold text-slate-900 whitespace-nowrap">{officePhone}</span>
+                  </span>
                 </a>
-              )
+                {/* narrower screens: the same call button as an icon */}
+                <a
+                  href={`tel:${officePhone}`}
+                  aria-label={`Call ${displayName}: ${officePhone}`}
+                  title={`Call ${displayName}: ${officePhone}`}
+                  className={`${customMenu.length > 6 ? "2xl:hidden" : "xl:hidden"} grid size-10 shrink-0 place-items-center rounded-full border border-emerald-200/80 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors`}
+                >
+                  <Phone className="size-4 site-ring motion-reduce:animate-none" strokeWidth={2.25} />
+                </a>
+              </>
             )}
             {/* Tablets / phones: the menu bar above is hidden, so keep List Property
                 visible here too (icon only on small phones) */}
@@ -621,6 +616,19 @@ export function PublicHeader({
                   )}
                 </button>
               )}
+              {showPostRequirement && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setRequirementOpen(true);
+                  }}
+                  className="flex items-center gap-2 rounded-[16px] px-4 py-3 text-sm font-semibold text-slate-900 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+                >
+                  <ClipboardList className="size-4" />
+                  {postRequirementLabel}
+                </button>
+              )}
               {officePhone && (
                 <a
                   href={`tel:${officePhone}`}
@@ -633,6 +641,16 @@ export function PublicHeader({
           </motion.div>
         )}
       </AnimatePresence>
+
+      {showPostRequirement && (
+        <PostRequirementModal
+          open={requirementOpen}
+          onClose={() => setRequirementOpen(false)}
+          adminId={tenant.adminId || (settings?.adminId ? String(settings.adminId) : undefined)}
+          agencySlug={tenant.agency}
+          title={postRequirementLabel}
+        />
+      )}
 
       {showListProperty && (
         <RegisterPropertyModal
