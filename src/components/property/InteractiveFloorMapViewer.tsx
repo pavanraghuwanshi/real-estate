@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useSiteText } from "@/components/portal/SiteTextProvider";
 import {
   Bath,
   BedDouble,
@@ -81,6 +82,7 @@ export function InteractiveFloorMapViewer({
   amenities = [],
   propertyImages = [],
 }: InteractiveFloorMapViewerProps) {
+  const w = useSiteText();
   const [activeFloorIndex, setActiveFloorIndex] = useState(0);
   const [selectedHotspot, setSelectedHotspot] = useState<FloorPlanHotspot | null>(null);
   const [activeThumbnailIndex, setActiveThumbnailIndex] = useState<number | null>(null);
@@ -158,15 +160,15 @@ export function InteractiveFloorMapViewer({
   const pretty = (v?: string) => (v || "").replace(/_/g, " ");
   const specTiles = [
     carpetArea ? { Icon: Maximize2, label: areaLabel, value: `${carpetArea.toLocaleString("en-IN")} ${areaUnit}` } : null,
-    propertyType ? { Icon: Building, label: "Property type", value: pretty(propertyType) } : null,
+    propertyType ? { Icon: Building, label: w("pw_fp_type"), value: pretty(propertyType) } : null,
     !hideResidentialSpecs && bedrooms !== undefined && bedrooms !== null
-      ? { Icon: BedDouble, label: "Bedrooms", value: `${bedrooms} BHK` }
+      ? { Icon: BedDouble, label: w("pw_s_bedrooms"), value: w("pw_bhk", { n: bedrooms }) }
       : null,
     !hideResidentialSpecs && bathrooms !== undefined && bathrooms !== null
-      ? { Icon: Bath, label: "Bathrooms", value: `${bathrooms} Baths` }
+      ? { Icon: Bath, label: w("pw_s_bathrooms"), value: w("pw_baths", { n: bathrooms }) }
       : null,
-    !hideResidentialSpecs && furnishing ? { Icon: Sofa, label: "Furnishing", value: pretty(furnishing) } : null,
-    facing ? { Icon: Compass, label: "Facing", value: `${facing} facing` } : null,
+    !hideResidentialSpecs && furnishing ? { Icon: Sofa, label: w("pw_s_furnishing"), value: pretty(furnishing) } : null,
+    facing ? { Icon: Compass, label: w("pw_s_facing"), value: w("pw_s_facing_value", { facing }) } : null,
   ].filter(Boolean) as Array<{ Icon: React.ComponentType<{ className?: string }>; label: string; value: string }>;
   const amenityList = !hideResidentialSpecs ? amenities.filter(Boolean).slice(0, 12) : [];
 
@@ -180,10 +182,10 @@ export function InteractiveFloorMapViewer({
           </span>
           <div>
             <span className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--brass)" }}>
-              Floor plan
+              {w("pw_fp_label")}
             </span>
             <h3 className="text-lg sm:text-xl font-semibold tracking-tight text-slate-900">
-              Layout &amp; unit details
+              {w("pw_fp_title")}
             </h3>
           </div>
         </div>
@@ -220,7 +222,7 @@ export function InteractiveFloorMapViewer({
         <div className="lg:col-span-5 rounded-[26px] bg-slate-50 p-5 sm:p-6 space-y-6">
           <div>
             <div className="text-xs font-medium text-slate-500">
-              {currentFloor.floorName ? `${currentFloor.floorName}` : "Unit layout"}
+              {currentFloor.floorName ? `${currentFloor.floorName}` : w("pw_fp_unit")}
             </div>
             <h2 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
               {defaultPropertyTitle}
@@ -254,7 +256,7 @@ export function InteractiveFloorMapViewer({
 
           {specTiles.length > 0 && (
             <div>
-              <h4 className="mb-3 text-sm font-semibold text-slate-900">Overview</h4>
+              <h4 className="mb-3 text-sm font-semibold text-slate-900">{w("pw_fp_overview")}</h4>
               <dl className="grid grid-cols-2 gap-2.5">
                 {specTiles.map(({ Icon, label, value }) => (
                   <div
@@ -274,7 +276,7 @@ export function InteractiveFloorMapViewer({
 
           {amenityList.length > 0 && (
             <div>
-              <h4 className="mb-3 text-sm font-semibold text-slate-900">Features &amp; amenities</h4>
+              <h4 className="mb-3 text-sm font-semibold text-slate-900">{w("pw_fp_features")}</h4>
               <div className="flex flex-wrap gap-2">
                 {amenityList.map((feat, idx) => (
                   <span
@@ -318,13 +320,13 @@ export function InteractiveFloorMapViewer({
                     className="absolute top-3 right-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur px-3.5 py-2 text-xs font-semibold text-slate-900 shadow-md hover:bg-white transition cursor-pointer"
                   >
                     <Maximize2 className="size-3.5" />
-                    Full screen
+                    {w("pw_fp_fullscreen")}
                   </button>
                 </>
               ) : (
                 <div className="relative z-10 flex flex-col items-center gap-2 p-8 text-center text-slate-400">
                   <Building className="size-10" strokeWidth={1.4} />
-                  <p className="text-sm font-medium">No floor plan uploaded yet</p>
+                  <p className="text-sm font-medium">{w("pw_fp_none")}</p>
                 </div>
               )}
 
@@ -372,7 +374,7 @@ export function InteractiveFloorMapViewer({
                     <img src={thumb.url} alt={thumb.label} className="h-full w-full object-cover" />
                     {thumb.type === "map" && (
                       <span className="absolute inset-x-0 bottom-0 bg-slate-900/70 py-0.5 text-center text-[9px] font-semibold text-white">
-                        Plan
+                        {w("pw_fp_plan")}
                       </span>
                     )}
                   </button>

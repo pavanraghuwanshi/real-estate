@@ -781,7 +781,7 @@ export function SignatureHomeTemplate({
                         href={href}
                         className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800"
                       >
-                        Explore Project
+                        {w("pw_h_explore_project")}
                         <ArrowUpRight className="size-3.5" />
                       </Link>
                       {proj.location?.city && (

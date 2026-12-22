@@ -25,6 +25,7 @@ import {
 import { LeadNudgePopup } from "@/components/portal/LeadNudgePopup";
 import { RegisterPropertyBubble } from "@/components/portal/RegisterPropertyBubble";
 import { FieldShell, siteInputClass, sitePrimaryButtonClass } from "@/components/portal/site-ui";
+import { useSiteText } from "@/components/portal/SiteTextProvider";
 
 
 /** Below Tailwind's `sm` breakpoint. */
@@ -41,6 +42,7 @@ interface FloatingContactDockProps {
 }
 
 export function FloatingContactDock({ settings }: FloatingContactDockProps) {
+  const siteText = useSiteText();
   const pathname = usePathname() || "";
   const reduceMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
@@ -60,6 +62,8 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
 
   const displayName =
     settings?.branding?.companyName?.trim() || "our team";
+  // page wording with "our team" when the company name is empty
+  const w: typeof siteText = (key, vars) => siteText(key, { company: displayName, ...vars });
   const adminId: string | undefined = settings?.adminId
     ? String(settings.adminId)
     : undefined;
@@ -75,7 +79,7 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
     typeof document !== "undefined" ? document.title : pathname || "website";
   const whatsappHref = whatsappDigits
     ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
-        `Hi ${displayName}, I'm looking for a property. Can you help me?`,
+        w("pw_d_wa_msg"),
       )}`
     : "";
 
@@ -138,7 +142,7 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim() || !form.phone.trim()) {
-      setError("Please enter your name and mobile number.");
+      setError(w("pw_d_required"));
       return;
     }
     try {
@@ -161,12 +165,12 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
-        throw new Error(json.error || "Failed to send your message");
+        throw new Error(json.error || w("pw_d_error"));
       }
       setSent(true);
       setForm({ name: "", phone: "", email: "", message: "", callback: false });
     } catch (err: any) {
-      setError(err.message || "Failed to send your message");
+      setError(err.message || w("pw_d_error"));
     } finally {
       setSubmitting(false);
     }
@@ -278,8 +282,10 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
                 <FaWhatsapp className="size-6" />
               </motion.span>
               <span className="relative hidden sm:flex flex-col leading-tight text-left">
-                <span className="text-sm font-semibold">WhatsApp</span>
-                <span className="text-[10px] font-medium text-white/85">Chat with us</span>
+                <span className="text-sm font-semibold">{w("pw_d_wa")}</span>
+                {w("pw_d_wa_sub") && (
+                  <span className="text-[10px] font-medium text-white/85">{w("pw_d_wa_sub")}</span>
+                )}
               </span>
             </motion.a>
           )}
@@ -326,9 +332,9 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
             )}
           </span>
           <span className="relative hidden sm:flex flex-col leading-tight text-left">
-            <span className="text-sm font-semibold">{open ? "Close" : "Contact us"}</span>
-            {!open && (
-              <span className="text-[10px] font-medium text-white/80">We&apos;re online</span>
+            <span className="text-sm font-semibold">{open ? w("pw_d_close") : w("pw_d_contact")}</span>
+            {!open && w("pw_d_contact_sub") && (
+              <span className="text-[10px] font-medium text-white/80">{w("pw_d_contact_sub")}</span>
             )}
           </span>
         </motion.button>
@@ -366,10 +372,10 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
                     "radial-gradient(ellipse at 90% 0%, color-mix(in srgb, var(--brass) 55%, transparent), transparent 60%), linear-gradient(135deg, var(--deep-green), var(--ink-green))",
                 }}
               >
-                <h3 className="text-lg font-semibold tracking-tight">Contact {displayName}</h3>
-                <p className="mt-0.5 text-xs text-white/75">
-                  Leave your details and we&apos;ll get back to you shortly.
-                </p>
+                <h3 className="text-lg font-semibold tracking-tight">{w("pw_d_title")}</h3>
+                {w("pw_d_text") && (
+                  <p className="mt-0.5 text-xs text-white/75">{w("pw_d_text")}</p>
+                )}
               </div>
 
               {sent ? (
@@ -377,10 +383,8 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
                   <span className="grid size-16 place-items-center rounded-full bg-emerald-100 text-emerald-600">
                     <CheckCircle2 className="size-8" />
                   </span>
-                  <h4 className="mt-4 text-lg font-semibold text-slate-900">Message sent!</h4>
-                  <p className="mt-1 text-sm text-slate-500">
-                    Thank you. Our team will contact you soon.
-                  </p>
+                  <h4 className="mt-4 text-lg font-semibold text-slate-900">{w("pw_d_sent_title")}</h4>
+                  <p className="mt-1 text-sm text-slate-500">{w("pw_d_sent_text")}</p>
                   <div className="mt-5 flex gap-2">
                     {whatsappHref && (
                       <a
@@ -390,7 +394,7 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-4 py-2 text-sm font-semibold text-white"
                       >
-                        <FaWhatsapp className="size-4" /> WhatsApp
+                        <FaWhatsapp className="size-4" /> {w("pw_d_wa")}
                       </a>
                     )}
                     <button
@@ -398,24 +402,24 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
                       onClick={close}
                       className="rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:border-slate-900 cursor-pointer"
                     >
-                      Close
+                      {w("pw_d_close")}
                     </button>
                   </div>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-3 p-5">
-                  <FieldShell label="Full name" icon={<User className="size-3.5" />} required>
+                  <FieldShell label={w("pw_pf_name")} icon={<User className="size-3.5" />} required>
                     <input
                       type="text"
                       required
                       autoComplete="name"
                       value={form.name}
                       onChange={(e) => setForm({ ...form, name: e.target.value })}
-                      placeholder="e.g. Rahul Sharma"
+                      placeholder={w("pw_pf_name_ph")}
                       className={siteInputClass}
                     />
                   </FieldShell>
-                  <FieldShell label="Mobile" icon={<Phone className="size-3.5" />} required>
+                  <FieldShell label={w("pw_pf_mobile")} icon={<Phone className="size-3.5" />} required>
                     <input
                       type="tel"
                       required
@@ -423,26 +427,26 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
                       autoComplete="tel"
                       value={form.phone}
                       onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                      placeholder="10-digit mobile"
+                      placeholder={w("pw_pf_mobile_ph")}
                       className={siteInputClass}
                     />
                   </FieldShell>
-                  <FieldShell label="Email" icon={<AtSign className="size-3.5" />}>
+                  <FieldShell label={w("pw_pf_email")} icon={<AtSign className="size-3.5" />}>
                     <input
                       type="email"
                       autoComplete="email"
                       value={form.email}
                       onChange={(e) => setForm({ ...form, email: e.target.value })}
-                      placeholder="you@example.com"
+                      placeholder={w("pw_pf_email_ph")}
                       className={siteInputClass}
                     />
                   </FieldShell>
-                  <FieldShell label="Message" icon={<MessageSquare className="size-3.5" />}>
+                  <FieldShell label={w("pw_pf_message")} icon={<MessageSquare className="size-3.5" />}>
                     <textarea
                       rows={3}
                       value={form.message}
                       onChange={(e) => setForm({ ...form, message: e.target.value })}
-                      placeholder="What are you looking for?"
+                      placeholder={w("pw_d_message_ph")}
                       className={`${siteInputClass} resize-none`}
                     />
                   </FieldShell>
@@ -454,7 +458,7 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
                       onChange={(e) => setForm({ ...form, callback: e.target.checked })}
                       className="size-4 accent-slate-900 cursor-pointer"
                     />
-                    Please call me back
+                    {w("pw_d_callback")}
                   </label>
 
                   {error && (
@@ -473,10 +477,10 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
                     ) : (
                       <Send className="size-4" />
                     )}
-                    {submitting ? "Sending..." : "Send message"}
+                    {submitting ? w("pw_pf_sending") : w("pw_d_send")}
                   </button>
 
-                  {whatsappHref && (
+                  {whatsappHref && w("pw_d_wa_instead") && (
                     <a
                       href={whatsappHref}
                       data-wa-auto=""
@@ -485,7 +489,7 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
                       className="flex items-center justify-center gap-2 rounded-full border border-slate-200 py-3 text-sm font-semibold text-slate-700 hover:border-[#25D366] hover:text-[#1da851] transition-colors"
                     >
                       <FaWhatsapp className="size-4 text-[#25D366]" />
-                      Chat on WhatsApp instead
+                      {w("pw_d_wa_instead")}
                     </a>
                   )}
                 </form>

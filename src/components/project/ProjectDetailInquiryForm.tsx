@@ -20,6 +20,11 @@ import {
   sitePrimaryButtonClass,
 } from "@/components/portal/site-ui";
 import { withDownloadQuery } from "@/lib/uploadWithProgress";
+import { useSiteText } from "@/components/portal/SiteTextProvider";
+
+/** Text placed inside the popup's HTML. */
+const escapeHtml = (v: string) =>
+  v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 interface ProjectDetailInquiryFormProps {
   projectId: string;
@@ -38,6 +43,7 @@ export function ProjectDetailInquiryForm({
   brochureUrl,
   onSuccess,
 }: ProjectDetailInquiryFormProps) {
+  const w = useSiteText();
   const [submitting, setSubmitting] = useState(false);
   const [unlockedBrochureUrl, setUnlockedBrochureUrl] = useState<string>("");
   const [formData, setFormData] = useState({
@@ -52,8 +58,8 @@ export function ProjectDetailInquiryForm({
     if (!formData.name.trim() || !formData.phone.trim()) {
       Swal.fire({
         icon: "warning",
-        title: "Required Fields",
-        text: "Please provide your Full Name and Mobile Number.",
+        title: w("pw_pf_required_title"),
+        text: w("pw_pf_required"),
         confirmButtonColor: "#0e3b2e",
       });
       return;
@@ -77,7 +83,7 @@ export function ProjectDetailInquiryForm({
 
       const json = await res.json();
       if (!res.ok || !json.success) {
-        throw new Error(json.error || "Failed to submit project inquiry");
+        throw new Error(json.error || w("pw_jf_err_text"));
       }
 
       setFormData({ name: "", phone: "", email: "", message: "" });
@@ -88,15 +94,15 @@ export function ProjectDetailInquiryForm({
       const brochureHref = brochureUrl ? withDownloadQuery(brochureUrl) : "";
       Swal.fire({
         icon: "success",
-        title: "Dossier Request Received",
+        title: w("pw_jf_ok_title"),
         html: `
           <div style="font-size: 13px; color: #1d2a24;">
-            <p>Your inquiry for "${projectName}" has been registered with the developer desk.</p>
+            <p>${escapeHtml(w("pw_jf_ok_text", { title: projectName }))}</p>
             ${
               brochureHref
                 ? `<div style="margin-top: 12px;">
                     <a href="${brochureHref}" download style="display: inline-block; padding: 10px 18px; background: #0e3b2e; color: #f6f2ea; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; border-radius: 6px; text-decoration: none;">
-                      Download Project Brochure
+                      ${escapeHtml(w("pw_jf_brochure_btn"))}
                     </a>
                   </div>`
                 : ""
@@ -108,8 +114,8 @@ export function ProjectDetailInquiryForm({
     } catch (err: any) {
       Swal.fire({
         icon: "error",
-        title: "Submission Error",
-        text: err.message || "Failed to submit inquiry",
+        title: w("pw_pf_err_title"),
+        text: err.message || w("pw_pf_err_text"),
         confirmButtonColor: "#0e3b2e",
       });
     } finally {
@@ -118,10 +124,10 @@ export function ProjectDetailInquiryForm({
   };
 
   const intents = [
-    { label: "Book a site visit", text: "I would like to schedule a site visit." },
-    { label: "Price & floor plans", text: "Please share pricing, available units and floor plans." },
-    { label: "Request call back", text: "Please call me back at your earliest convenience." },
-  ];
+    { label: w("pw_pf_intent1"), text: w("pw_pf_intent1_msg") },
+    { label: w("pw_jf_intent2"), text: w("pw_jf_intent2_msg") },
+    { label: w("pw_pf_intent3"), text: w("pw_pf_intent3_msg") },
+  ].filter((intent) => intent.label);
 
   return (
     <div className="rounded-[32px]">
@@ -141,10 +147,10 @@ export function ProjectDetailInquiryForm({
                 <CalendarCheck className="size-5" />
               </span>
               <div className="min-w-0">
-                <h3 className="text-lg font-semibold tracking-tight leading-snug">Enquire about this project</h3>
-                <p className="text-xs text-white/75">
-                  Usually responds within a few hours
-                </p>
+                <h3 className="text-lg font-semibold tracking-tight leading-snug">{w("pw_jf_title")}</h3>
+                {w("pw_pf_subtitle") && (
+                  <p className="text-xs text-white/75">{w("pw_pf_subtitle")}</p>
+                )}
               </div>
             </div>
             {projectCode && (
@@ -159,7 +165,7 @@ export function ProjectDetailInquiryForm({
           {unlockedBrochureUrl && (
             <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-[16px] flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-emerald-900">
-                Brochure unlocked!
+                {w("pw_pf_unlocked")}
               </span>
               <a
                 href={withDownloadQuery(unlockedBrochureUrl)}
@@ -167,7 +173,7 @@ export function ProjectDetailInquiryForm({
                 className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 bg-emerald-600 text-white text-[11px] font-semibold hover:bg-emerald-700"
               >
                 <Download className="size-3.5" />
-                <span>Download</span>
+                <span>{w("pw_pf_download")}</span>
               </a>
             </div>
           )}
@@ -194,20 +200,20 @@ export function ProjectDetailInquiryForm({
             })}
           </div>
 
-          <FieldShell label="Full name" icon={<User className="size-3.5" />} required>
+          <FieldShell label={w("pw_pf_name")} icon={<User className="size-3.5" />} required>
             <input
               type="text"
               required
               autoComplete="name"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="e.g. Rahul Sharma"
+              placeholder={w("pw_pf_name_ph")}
               className={siteInputClass}
             />
           </FieldShell>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
-            <FieldShell label="Mobile" icon={<Phone className="size-3.5" />} required>
+            <FieldShell label={w("pw_pf_mobile")} icon={<Phone className="size-3.5" />} required>
               <input
                 type="tel"
                 required
@@ -215,28 +221,28 @@ export function ProjectDetailInquiryForm({
                 inputMode="tel"
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                placeholder="10-digit mobile"
+                placeholder={w("pw_pf_mobile_ph")}
                 className={siteInputClass}
               />
             </FieldShell>
-            <FieldShell label="Email" icon={<AtSign className="size-3.5" />}>
+            <FieldShell label={w("pw_pf_email")} icon={<AtSign className="size-3.5" />}>
               <input
                 type="email"
                 autoComplete="email"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                placeholder="you@example.com"
+                placeholder={w("pw_pf_email_ph")}
                 className={siteInputClass}
               />
             </FieldShell>
           </div>
 
-          <FieldShell label="Message" icon={<MessageSquare className="size-3.5" />}>
+          <FieldShell label={w("pw_pf_message")} icon={<MessageSquare className="size-3.5" />}>
             <textarea
               rows={3}
               value={formData.message}
               onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-              placeholder="I am interested in scheduling a site visit this weekend..."
+              placeholder={w("pw_pf_message_ph")}
               className={`${siteInputClass} resize-none`}
             />
           </FieldShell>
@@ -253,13 +259,15 @@ export function ProjectDetailInquiryForm({
             ) : (
               <Send className="size-4" />
             )}
-            {submitting ? "Sending..." : brochureUrl ? "Send & get brochure" : "Send enquiry"}
+            {submitting ? w("pw_pf_sending") : brochureUrl ? w("pw_pf_send_brochure") : w("pw_pf_send")}
           </motion.button>
 
-          <div className="flex items-center justify-center gap-1.5 pt-1 text-[11px] text-slate-500">
-            <ShieldCheck className="size-3.5 text-emerald-600" strokeWidth={1.8} />
-            <span>No spam. Your details go only to the listing agent.</span>
-          </div>
+          {w("pw_pf_privacy") && (
+            <div className="flex items-center justify-center gap-1.5 pt-1 text-[11px] text-slate-500">
+              <ShieldCheck className="size-3.5 text-emerald-600" strokeWidth={1.8} />
+              <span>{w("pw_pf_privacy")}</span>
+            </div>
+          )}
         </form>
       </div>
     </div>

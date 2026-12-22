@@ -494,7 +494,7 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
                     "radial-gradient(ellipse at 90% 0%, color-mix(in srgb, var(--brass) 45%, transparent), transparent 60%), linear-gradient(135deg, var(--deep-green), var(--ink-green))",
                 }}
               >
-                <Eyebrow light>{extra.group.title || `The ${displayName} Group`}</Eyebrow>
+                <Eyebrow light>{extra.group.title || w("pw_about_group")}</Eyebrow>
                 {extra.group.text && (
                   <p className="mt-5 max-w-4xl text-[15px] sm:text-lg leading-relaxed text-white/85 whitespace-pre-line">
                     {extra.group.text}

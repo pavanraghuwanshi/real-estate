@@ -49,72 +49,73 @@ import { SiteShell, Tilt3D, Tower3D } from "@/components/portal/site-ui";
 import { ProjectLandingTemplate } from "@/components/project/ProjectLandingTemplates";
 import { PdfBrochureTemplate } from "@/components/project/PdfBrochureTemplate";
 import { resolveProjectTemplate } from "@/lib/projectTemplates";
+import { getSiteText, type SiteText } from "@/lib/siteText";
 
-function getAmenityMeta(amenity: string) {
+function getAmenityMeta(amenity: string, w: SiteText) {
   const lower = amenity.toLowerCase();
   if (lower.includes("play") || lower.includes("child") || lower.includes("kid")) {
     return {
       Icon: Smile,
-      subtitle: "Safe, dedicated recreational zone for kids",
+      subtitle: w("pw_j_am_kids"),
     };
   }
   if (lower.includes("park") || lower.includes("car") || lower.includes("garage")) {
     return {
       Icon: Car,
-      subtitle: "Dedicated covered & visitor parking bays",
+      subtitle: w("pw_j_am_parking"),
     };
   }
   if (lower.includes("cctv") || lower.includes("security") || lower.includes("guard") || lower.includes("gate")) {
     return {
       Icon: ShieldCheck,
-      subtitle: "24/7 gated surveillance & intercom access",
+      subtitle: w("pw_j_am_security"),
     };
   }
   if (lower.includes("pool") || lower.includes("swim") || lower.includes("aqua")) {
     return {
       Icon: Waves,
-      subtitle: "Resort-style leisure pool & deck area",
+      subtitle: w("pw_j_am_pool"),
     };
   }
   if (lower.includes("gym") || lower.includes("fitness") || lower.includes("yoga")) {
     return {
       Icon: Dumbbell,
-      subtitle: "Modern fitness studio & wellness space",
+      subtitle: w("pw_j_am_gym"),
     };
   }
   if (lower.includes("garden") || lower.includes("green") || lower.includes("landscape") || lower.includes("jog")) {
     return {
       Icon: Trees,
-      subtitle: "Lush landscaped greens & walking trails",
+      subtitle: w("pw_j_am_garden"),
     };
   }
   if (lower.includes("power") || lower.includes("backup") || lower.includes("solar")) {
     return {
       Icon: Zap,
-      subtitle: "Uninterrupted power backup for common areas",
+      subtitle: w("pw_j_am_power"),
     };
   }
   if (lower.includes("water") || lower.includes("rain") || lower.includes("harvest")) {
     return {
       Icon: Droplets,
-      subtitle: "24/7 water supply & rainwater harvesting",
+      subtitle: w("pw_j_am_water"),
     };
   }
   if (lower.includes("lift") || lower.includes("elevator")) {
     return {
       Icon: ArrowUpDown,
-      subtitle: "High-speed passenger & service elevators",
+      subtitle: w("pw_j_am_lift"),
     };
   }
   if (lower.includes("sport") || lower.includes("court") || lower.includes("tennis") || lower.includes("badminton")) {
     return {
       Icon: Trophy,
-      subtitle: "Dedicated indoor & outdoor sports courts",
+      subtitle: w("pw_j_am_sports"),
     };
   }
   return {
     Icon: Sparkles,
-    subtitle: "Thoughtfully curated resident lifestyle facility",
+    subtitle: w("pw_j_am_other"),
   };
 }
 
@@ -247,12 +248,18 @@ export default async function PublicProjectDetailPage({
         ? `/portal-projects?adminId=${targetAdminId}`
         : "/portal-projects";
 
+  const w = getSiteText(agencyBranding?.settings, {
+    company:
+      agencyBranding?.settings?.branding?.companyName?.trim() ||
+      agencyBranding?.agencyName ||
+      "",
+  });
   const priceDisplay =
     project.pricingMode === "per_sqft" && project.pricePerUnitArea
       ? `₹${project.pricePerUnitArea.toLocaleString("en-IN")} / sq.ft`
       : project.price
         ? formatPrice(project.price)
-        : "Price on Request";
+        : w("pw_j_price_na");
   const areaMeta = getPropertyAreaMeta(project.projectType, project.pricingMode);
 
   const mainCover = project.media?.coverImage || project.media?.images?.[0];
@@ -392,7 +399,7 @@ export default async function PublicProjectDetailPage({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-white/15 text-white hover:bg-white hover:text-slate-900 border border-white/25 backdrop-blur-md transition"
             >
               <ArrowLeft className="size-3.5" />
-              <span>All Projects</span>
+              <span>{w("pw_j_back")}</span>
             </Link>
           </div>
 
@@ -401,7 +408,7 @@ export default async function PublicProjectDetailPage({
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 text-[11px] font-bold uppercase tracking-[0.16em] text-brass mb-5">
               <Sparkles className="size-3.5" />
               <span>
-                {project.projectType} &bull; By {project.developerName}
+                {w("pw_j_by", { type: project.projectType, developer: project.developerName })}
               </span>
             </div>
 
@@ -418,7 +425,7 @@ export default async function PublicProjectDetailPage({
             <div className="mt-6 sm:mt-8 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-4">
               <div className="col-span-2 min-w-0 px-4 sm:px-6 py-3 sm:py-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 sm:min-w-[170px]">
                 <span className="text-[10px] uppercase tracking-widest text-paper/70 block font-semibold">
-                  Starting Investment
+                  {w("pw_j_price")}
                 </span>
                 <span className="font-serif text-xl sm:text-3xl font-bold break-words text-brass mt-0.5 block">
                   {priceDisplay}
@@ -431,7 +438,7 @@ export default async function PublicProjectDetailPage({
                     {areaMeta.shortLabel}
                   </span>
                   <span className="font-serif text-xl sm:text-3xl font-bold break-words text-paper mt-0.5 block">
-                    {project.carpetArea.toLocaleString()} Sq.Ft
+                    {w("pw_j_sqft", { n: project.carpetArea.toLocaleString() })}
                   </span>
                   {project.areaDescription && (
                     <span className="text-xs text-paper/80 mt-1 block">
@@ -442,7 +449,7 @@ export default async function PublicProjectDetailPage({
               ) : project.areaDescription ? (
                 <div className="min-w-0 px-4 sm:px-6 py-3 sm:py-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 sm:min-w-[170px]">
                   <span className="text-[10px] uppercase tracking-widest text-paper/70 block font-semibold">
-                    Area Description
+                    {w("pw_j_area_desc")}
                   </span>
                   <span className="text-sm font-semibold text-paper mt-1 block">
                     {project.areaDescription}
@@ -451,7 +458,7 @@ export default async function PublicProjectDetailPage({
               ) : (
                 <div className="min-w-0 px-4 sm:px-6 py-3 sm:py-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 sm:min-w-[170px]">
                   <span className="text-[10px] uppercase tracking-widest text-paper/70 block font-semibold">
-                    Development Type
+                    {w("pw_j_dev_type")}
                   </span>
                   <span className="font-serif text-xl sm:text-3xl font-bold break-words text-paper mt-0.5 block">
                     {project.projectType}
@@ -461,10 +468,10 @@ export default async function PublicProjectDetailPage({
 
               <div className="min-w-0 px-4 sm:px-6 py-3 sm:py-3.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 sm:min-w-[170px]">
                 <span className="text-[10px] uppercase tracking-widest text-paper/70 block font-semibold">
-                  Inventory Scale
+                  {w("pw_j_inventory")}
                 </span>
                 <span className="font-serif text-xl sm:text-3xl font-bold break-words text-paper mt-0.5 block">
-                  {project.totalUnits ? `${project.totalUnits} Units` : "Curated"}
+                  {project.totalUnits ? w("pw_j_units", { n: project.totalUnits }) : w("pw_j_curated")}
                 </span>
               </div>
             </div>
@@ -476,7 +483,7 @@ export default async function PublicProjectDetailPage({
                 className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-white text-slate-900 hover:bg-brass hover:text-white text-sm font-semibold shadow-lg transition"
               >
                 <CalendarCheck className="size-4" />
-                <span>Book a Free Site Visit</span>
+                <span>{w("pw_j_visit_btn")}</span>
               </a>
               {project.media?.brochureUrl && (
                 <a
@@ -486,7 +493,7 @@ export default async function PublicProjectDetailPage({
                   className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-sm text-sm font-semibold transition"
                 >
                   <Download className="size-4" />
-                  <span>Download Brochure</span>
+                  <span>{w("pw_j_brochure")}</span>
                 </a>
               )}
             </div>
@@ -498,18 +505,18 @@ export default async function PublicProjectDetailPage({
         <div className="sticky top-[84px] z-30 px-3 mt-5 flex justify-center">
           <div className="flex max-w-full items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-full bg-white/85 backdrop-blur-xl border border-slate-200 p-1.5 shadow-[0_10px_30px_-15px_rgba(15,23,42,0.3)] text-[13px] font-semibold text-slate-600 [&>a]:rounded-full [&>a]:px-4 [&>a]:py-2 [&>a:hover]:bg-slate-100">
             <a href="#overview" className="hover:text-ink-green whitespace-nowrap transition">
-              Overview
+              {w("pw_j_nav_overview")}
             </a>
             {project.amenities && project.amenities.length > 0 && (
               <a href="#amenities" className="hover:text-ink-green whitespace-nowrap transition">
-                Amenities
+                {w("pw_j_nav_amenities")}
               </a>
             )}
             <a href="#gallery" className="hover:text-ink-green whitespace-nowrap transition">
-              Explore &amp; Plans
+              {w("pw_j_nav_gallery")}
             </a>
             <a href="#contact" className="!bg-slate-900 text-white whitespace-nowrap transition hover:!bg-ink-green">
-              Book site visit
+              {w("pw_j_nav_visit")}
             </a>
           </div>
         </div>
@@ -519,10 +526,10 @@ export default async function PublicProjectDetailPage({
           <div className="max-w-7xl mx-auto space-y-10">
             <div className="text-center max-w-3xl mx-auto">
               <span className="text-xs font-bold uppercase tracking-[0.18em] text-brass block">
-                About The Project
+                {w("pw_j_about_label")}
               </span>
               <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ink-green mt-2">
-                Crafted for Modern Living &amp; Lasting Value
+                {w("pw_j_about_title")}
               </h2>
               {project.description && (
                 <p className="mt-4 text-sm sm:text-base text-body-muted leading-relaxed whitespace-pre-line">
@@ -532,7 +539,7 @@ export default async function PublicProjectDetailPage({
               {project.areaDescription && (
                 <div className="mt-6 bg-card-white border border-line rounded-xl p-5 text-left shadow-xs">
                   <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-brass block">
-                    Area Description
+                    {w("pw_j_area_desc")}
                   </span>
                   <p className="mt-1.5 text-sm sm:text-base font-medium text-ink leading-relaxed whitespace-pre-wrap break-words">
                     {project.areaDescription}
@@ -548,7 +555,7 @@ export default async function PublicProjectDetailPage({
                   <Building className="size-5" strokeWidth={1.8} />
                 </div>
                 <span className="text-[11px] font-bold uppercase tracking-widest text-muted-ink block">
-                  Developer
+                  {w("pw_j_developer")}
                 </span>
                 <div className="font-serif text-lg sm:text-xl font-bold text-ink-green mt-1.5 truncate">
                   {project.developerName}
@@ -559,12 +566,12 @@ export default async function PublicProjectDetailPage({
                   <Layers className="size-5" strokeWidth={1.8} />
                 </div>
                 <span className="text-[11px] font-bold uppercase tracking-widest text-muted-ink block">
-                  Total Inventory
+                  {w("pw_j_total")}
                 </span>
                 <div className="font-serif text-lg sm:text-xl font-bold text-ink-green mt-1.5">
                   {project.totalUnits
-                    ? `${project.totalUnits} Units`
-                    : "Master Layout"}
+                    ? w("pw_j_units", { n: project.totalUnits })
+                    : w("pw_j_master_layout")}
                 </div>
               </div></Tilt3D>
               <Tilt3D className="rounded-[24px]"><div className="group h-full bg-white border border-slate-200/70 rounded-[24px] p-6 text-center hover:shadow-[0_24px_50px_-24px_rgba(15,23,42,0.35)] transition-all">
@@ -572,10 +579,10 @@ export default async function PublicProjectDetailPage({
                   <ShieldCheck className="size-5" strokeWidth={1.8} />
                 </div>
                 <span className="text-[11px] font-bold uppercase tracking-widest text-muted-ink block">
-                  RERA Compliance
+                  {w("pw_j_rera")}
                 </span>
                 <div className="font-serif text-lg sm:text-xl font-bold text-ink-green mt-1.5 truncate">
-                  {project.reraNumber || "Verified Title"}
+                  {project.reraNumber || w("pw_j_rera_na")}
                 </div>
               </div></Tilt3D>
             </div>
@@ -588,10 +595,10 @@ export default async function PublicProjectDetailPage({
             <div className="max-w-7xl mx-auto space-y-8">
               <div className="text-center max-w-2xl mx-auto">
                 <span className="text-xs font-bold uppercase tracking-[0.18em] text-brass block">
-                  Lifestyle Amenities
+                  {w("pw_j_amen_label")}
                 </span>
                 <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ink-green mt-2">
-                  Clubhouse, Sports &amp; Civic Amenities
+                  {w("pw_j_amen_title")}
                 </h2>
               </div>
 
@@ -605,7 +612,7 @@ export default async function PublicProjectDetailPage({
                 }`}
               >
                 {project.amenities.map((amenity, idx) => {
-                  const { Icon, subtitle } = getAmenityMeta(amenity);
+                  const { Icon, subtitle } = getAmenityMeta(amenity, w);
                   return (
                     <Tilt3D key={idx} className="rounded-[24px]">
                     <div
@@ -647,10 +654,10 @@ export default async function PublicProjectDetailPage({
                   <div className="space-y-8">
                     <div className="text-center max-w-2xl mx-auto">
                       <span className="text-xs font-bold uppercase tracking-[0.18em] text-brass block">
-                        Visual Experience
+                        {w("pw_j_visual_label")}
                       </span>
                       <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ink-green mt-2">
-                        Explore {project.name}
+                        {w("pw_j_visual_title", { name: project.name })}
                       </h2>
                     </div>
 
@@ -675,7 +682,7 @@ export default async function PublicProjectDetailPage({
                           </div>
                           <div className="px-6 py-4 border-t border-line bg-card-white flex items-center justify-between gap-3">
                             <h3 className="font-serif text-lg sm:text-xl font-bold text-ink-green truncate">
-                              {feat.title || `Project Feature ${idx + 1}`}
+                              {feat.title || w("pw_j_feature", { n: idx + 1 })}
                             </h3>
                             <span className="text-[11px] font-mono font-bold text-brass shrink-0">
                               {String(idx + 1).padStart(2, "0")}
@@ -694,10 +701,10 @@ export default async function PublicProjectDetailPage({
             <div className="space-y-6">
               <div className="text-center max-w-2xl mx-auto">
                 <span className="text-xs font-bold uppercase tracking-[0.18em] text-brass block">
-                  Master Plan &amp; Blueprints
+                  {w("pw_j_plan_label")}
                 </span>
                 <h2 className="font-serif text-xl sm:text-3xl font-bold break-words text-ink-green mt-2">
-                  Sanctioned Site Layout &amp; Phasing Plans
+                  {w("pw_j_plan_title")}
                 </h2>
               </div>
               <ProjectMasterPlanViewer
@@ -721,7 +728,7 @@ export default async function PublicProjectDetailPage({
               <div className="max-w-7xl mx-auto">
                 <SocialMediaShowcase
                   compactSingle={socialUrls.length === 1}
-                  heading="Audio Visuals &amp; Project Walkthroughs"
+                  heading={w("pw_j_videos")}
                   items={socialUrls.map((url, idx) => ({
                     id: `${project.id}-social-${idx}`,
                     title: project.name,
@@ -748,20 +755,21 @@ export default async function PublicProjectDetailPage({
           >
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[11px] font-bold uppercase tracking-widest text-brass">
               <Award className="size-3.5" />
-              Trust &amp; Authority
+              {w("pw_j_trust_label")}
             </div>
             <h2 className="font-serif text-2xl sm:text-4xl font-bold">
-              The {project.developerName} Advantage
+              {w("pw_j_trust_title", { developer: project.developerName })}
             </h2>
             <p className="text-sm text-paper/80 max-w-2xl mx-auto">
-              Verified documentation, transparent milestone billing, and dedicated site-visit assistance by{" "}
-              {agencyBranding?.agencyName || project.agency?.agencyName || "our advisory team"}.
+              {w("pw_j_trust_text", {
+                company: agencyBranding?.agencyName || project.agency?.agencyName || "our advisory team",
+              })}
             </p>
             {project.reraNumber && (
               <div className="pt-2">
                 <span className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-black/25 border border-brass/50 text-xs font-mono text-brass">
                   <ShieldCheck className="size-4" />
-                  RERA Registration No: {project.reraNumber}
+                  {w("pw_j_rera_no", { rera: project.reraNumber })}
                 </span>
               </div>
             )}
@@ -774,14 +782,14 @@ export default async function PublicProjectDetailPage({
             <div className="lg:col-span-5 space-y-6">
               <div>
                 <span className="text-xs font-bold uppercase tracking-[0.18em] text-brass block">
-                  Get In Touch
+                  {w("pw_j_contact_label")}
                 </span>
                 <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ink-green mt-2">
-                  Schedule Your Site Visit Today
+                  {w("pw_j_contact_title")}
                 </h2>
-                <p className="mt-3 text-sm text-muted-ink leading-relaxed">
-                  Connect directly with our project specialists for floor plans, unit availability, pricing sheets, and guided site tours.
-                </p>
+                {w("pw_j_contact_text") && (
+                  <p className="mt-3 text-sm text-muted-ink leading-relaxed">{w("pw_j_contact_text")}</p>
+                )}
               </div>
 
               <div className="space-y-3">
@@ -795,7 +803,7 @@ export default async function PublicProjectDetailPage({
                     </div>
                     <div>
                       <div className="text-[11px] font-bold uppercase tracking-wider text-muted-ink">
-                        Call Us Directly
+                        {w("pw_j_call")}
                       </div>
                       <div className="text-base font-bold text-ink-green">
                         {officePhone}
@@ -816,10 +824,10 @@ export default async function PublicProjectDetailPage({
                     </div>
                     <div>
                       <div className="text-[11px] font-bold uppercase tracking-wider text-muted-ink">
-                        WhatsApp Us
+                        {w("pw_j_wa")}
                       </div>
                       <div className="text-base font-bold text-ink-green">
-                        Quick response guaranteed
+                        {w("pw_j_wa_sub")}
                       </div>
                     </div>
                   </a>
@@ -831,7 +839,7 @@ export default async function PublicProjectDetailPage({
                   </div>
                   <div>
                     <div className="text-[11px] font-bold uppercase tracking-wider text-muted-ink">
-                      Project Reference
+                      {w("pw_j_ref")}
                     </div>
                     <div className="text-sm font-bold text-ink">
                       {project.name} ({project.projectId || "PRJ"})

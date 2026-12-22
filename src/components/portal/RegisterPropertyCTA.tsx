@@ -40,6 +40,7 @@ import {
   GUEST_PROPERTY_TYPES,
   guestCategoryHasRooms,
 } from "@/lib/guestProperty";
+import { useSiteText } from "@/components/portal/SiteTextProvider";
 
 interface RegisterPropertyCTAProps {
   adminId?: string;
@@ -122,6 +123,10 @@ const EMPTY_FORM: FormState = {
 };
 
 const STEPS = ["Property", "Location & Photos", "Your Details"] as const;
+
+/** Text placed inside the popup's HTML. */
+const escapeHtml = (v: string) =>
+  v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // site-ui imports this file indirectly (SiteShell → FloatingContactDock →
 // RegisterPropertyBubble), so its exports must only be read at render time,
@@ -224,6 +229,8 @@ export function RegisterPropertyModal({
 }) {
   // hide the floating chat buttons + lock page scroll while open
   useSiteModal(open);
+  const w = useSiteText();
+  const stepLabels = [w("pw_lf_step1"), w("pw_lf_step2"), w("pw_lf_step3")];
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [images, setImages] = useState<string[]>([]);
@@ -254,26 +261,26 @@ export function RegisterPropertyModal({
   const isSale = form.transactionType === "Sale";
 
   const warn = (text: string) =>
-    Swal.fire({ icon: "warning", title: "Almost there", text, confirmButtonColor: "#0e3b2e" });
+    Swal.fire({ icon: "warning", title: w("pw_lf_warn_title"), text, confirmButtonColor: "#0e3b2e" });
 
   const validateStep = (s: number): boolean => {
     if (s === 0) {
-      if (form.title.trim().length < 3) return void warn("Please add a short title for your property."), false;
-      if (!form.propertyType) return void warn("Please choose the property type."), false;
+      if (form.title.trim().length < 3) return void warn(w("pw_lf_w_title")), false;
+      if (!form.propertyType) return void warn(w("pw_lf_w_type")), false;
       if (isSale ? !Number(form.price) : !Number(form.monthlyRent)) {
-        return void warn(isSale ? "Please enter the expected price." : "Please enter the monthly rent."), false;
+        return void warn(isSale ? w("pw_lf_w_price") : w("pw_lf_w_rent")), false;
       }
     }
     if (s === 1) {
-      if (form.address.trim().length < 3) return void warn("Please enter the property address."), false;
-      if (form.city.trim().length < 2) return void warn("Please enter the city."), false;
-      if (uploading > 0) return void warn("Please wait for the photos to finish uploading."), false;
+      if (form.address.trim().length < 3) return void warn(w("pw_lf_w_address")), false;
+      if (form.city.trim().length < 2) return void warn(w("pw_lf_w_city")), false;
+      if (uploading > 0) return void warn(w("pw_lf_w_uploading")), false;
     }
     if (s === 2) {
-      if (form.ownerName.trim().length < 2) return void warn("Please enter your name."), false;
-      if (!/^[+\d][\d\s-]{6,18}$/.test(form.ownerPhone.trim())) return void warn("Please enter a valid mobile number."), false;
+      if (form.ownerName.trim().length < 2) return void warn(w("pw_lf_w_name")), false;
+      if (!/^[+\d][\d\s-]{6,18}$/.test(form.ownerPhone.trim())) return void warn(w("pw_lf_w_mobile")), false;
       if (form.ownerEmail.trim() && !/^\S+@\S+\.\S+$/.test(form.ownerEmail.trim())) {
-        return void warn("Please enter a valid email or leave it empty."), false;
+        return void warn(w("pw_lf_w_email")), false;
       }
     }
     return true;
@@ -284,7 +291,7 @@ export function RegisterPropertyModal({
     const room = GUEST_MAX_IMAGES - images.length;
     const list = Array.from(files).slice(0, Math.max(room, 0));
     if (list.length < files.length) {
-      Swal.fire({ icon: "info", title: "Photo limit", text: `You can add up to ${GUEST_MAX_IMAGES} photos.`, confirmButtonColor: "#0e3b2e" });
+      Swal.fire({ icon: "info", title: w("pw_lf_limit_title"), text: w("pw_lf_limit_text", { n: GUEST_MAX_IMAGES }), confirmButtonColor: "#0e3b2e" });
     }
     for (const file of list) {
       setUploading((n) => n + 1);
@@ -295,10 +302,10 @@ export function RegisterPropertyModal({
         if (agencySlug) fd.append("agencySlug", agencySlug);
         const res = await fetch("/api/public/guest-properties/upload", { method: "POST", body: fd });
         const json = await res.json();
-        if (!res.ok || !json.success) throw new Error(json.error || "Upload failed");
+        if (!res.ok || !json.success) throw new Error(json.error || w("pw_lf_upload_failed"));
         setImages((prev) => (prev.length < GUEST_MAX_IMAGES ? [...prev, json.data.fileUrl] : prev));
       } catch (err: any) {
-        Swal.fire({ icon: "error", title: "Photo not uploaded", text: `${file.name}: ${err.message}`, confirmButtonColor: "#0e3b2e" });
+        Swal.fire({ icon: "error", title: w("pw_lf_photo_err"), text: `${file.name}: ${err.message}`, confirmButtonColor: "#0e3b2e" });
       } finally {
         setUploading((n) => n - 1);
       }
@@ -330,21 +337,21 @@ export function RegisterPropertyModal({
         }),
       });
       const json = await res.json();
-      if (!res.ok || !json.success) throw new Error(json.error || "Submission failed");
+      if (!res.ok || !json.success) throw new Error(json.error || w("pw_lf_submit_failed"));
 
       onClose();
       reset();
       Swal.fire({
         icon: "success",
-        title: "Property submitted!",
+        title: w("pw_lf_ok_title"),
         html: `<div style="font-size:13px;color:#1d2a24">
-          <p>Thank you! Your reference number is <strong>${json.data.referenceId}</strong>.</p>
-          <p style="margin-top:8px;color:#6b6a60">Our team will review the details and contact you shortly.</p>
+          <p>${escapeHtml(w("pw_lf_ok_ref"))} <strong>${escapeHtml(String(json.data.referenceId))}</strong>.</p>
+          ${w("pw_lf_ok_text") ? `<p style="margin-top:8px;color:#6b6a60">${escapeHtml(w("pw_lf_ok_text"))}</p>` : ""}
         </div>`,
         confirmButtonColor: "#0e3b2e",
       });
     } catch (err: any) {
-      Swal.fire({ icon: "error", title: "Could not submit", text: err.message, confirmButtonColor: "#0e3b2e" });
+      Swal.fire({ icon: "error", title: w("pw_lf_err_title"), text: err.message, confirmButtonColor: "#0e3b2e" });
     } finally {
       setSubmitting(false);
     }
@@ -385,10 +392,10 @@ export function RegisterPropertyModal({
                   "radial-gradient(ellipse at 90% 0%, color-mix(in srgb, var(--brass) 55%, transparent), transparent 60%), linear-gradient(135deg, var(--deep-green), var(--ink-green))",
               }}
             >
-              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">Free listing</span>
-              <h3 className="mt-1 text-xl font-semibold tracking-tight">Register your property</h3>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">{w("pw_lf_badge")}</span>
+              <h3 className="mt-1 text-xl font-semibold tracking-tight">{w("pw_lf_title")}</h3>
               <div className="mt-4 flex items-center gap-2">
-                {STEPS.map((label, i) => (
+                {stepLabels.map((label, i) => (
                   <div key={label} className="flex flex-1 flex-col gap-1.5">
                     <div className="h-1 rounded-full bg-white/20 overflow-hidden">
                       <div className="h-full rounded-full bg-white transition-all duration-300" style={{ width: i <= step ? "100%" : "0%" }} />
@@ -426,19 +433,19 @@ export function RegisterPropertyModal({
               {step === 0 && (
                 <>
                   <div>
-                    <p className="mb-2 text-xs font-semibold text-slate-500">I want to</p>
+                    <p className="mb-2 text-xs font-semibold text-slate-500">{w("pw_lf_want")}</p>
                     <div className="flex flex-wrap gap-2">
                       {(["Sale", "Rent", "Lease"] as const).map((t) => (
                         <button key={t} type="button" onClick={() => set("transactionType", t)}
                           className={chip(form.transactionType === t)} style={chipStyle(form.transactionType === t)}>
-                          {t === "Sale" ? "Sell" : t === "Rent" ? "Rent out" : "Lease out"}
+                          {t === "Sale" ? w("pw_lf_sell") : t === "Rent" ? w("pw_lf_rent") : w("pw_lf_lease")}
                         </button>
                       ))}
                     </div>
                   </div>
 
                   <div>
-                    <p className="mb-2 text-xs font-semibold text-slate-500">Property category</p>
+                    <p className="mb-2 text-xs font-semibold text-slate-500">{w("pw_lf_category")}</p>
                     <div className="flex flex-wrap gap-2">
                       {GUEST_PROPERTY_CATEGORIES.map((c) => (
                         <button key={c} type="button"
@@ -451,43 +458,43 @@ export function RegisterPropertyModal({
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <FieldShell label="Property type" icon={<Building2 className="size-3.5" />} required>
+                    <FieldShell label={w("pw_lf_type")} icon={<Building2 className="size-3.5" />} required>
                       <select value={form.propertyType} onChange={(e) => set("propertyType", e.target.value)} className={getSelectClass()}>
                         {GUEST_PROPERTY_TYPES[form.propertyCategory].map((o) => (
                           <option key={o.value} value={o.value}>{o.label}</option>
                         ))}
                       </select>
                     </FieldShell>
-                    <FieldShell label="Title" icon={<Home className="size-3.5" />} required>
+                    <FieldShell label={w("pw_lf_title_field")} icon={<Home className="size-3.5" />} required>
                       <input value={form.title} onChange={(e) => set("title", e.target.value)} maxLength={150}
-                        placeholder="e.g. 2 BHK flat near Metro" className={siteInputClass} />
+                        placeholder={w("pw_lf_title_ph")} className={siteInputClass} />
                     </FieldShell>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {isSale ? (
-                      <FieldShell label="Expected price (₹)" icon={<IndianRupee className="size-3.5" />} required>
+                      <FieldShell label={w("pw_lf_price")} icon={<IndianRupee className="size-3.5" />} required>
                         <input type="number" min={0} inputMode="numeric" value={form.price}
                           onChange={(e) => set("price", e.target.value)} placeholder="e.g. 4500000" className={siteInputClass} />
                       </FieldShell>
                     ) : (
                       <>
-                        <FieldShell label="Monthly rent (₹)" icon={<IndianRupee className="size-3.5" />} required>
+                        <FieldShell label={w("pw_lf_rent_field")} icon={<IndianRupee className="size-3.5" />} required>
                           <input type="number" min={0} inputMode="numeric" value={form.monthlyRent}
                             onChange={(e) => set("monthlyRent", e.target.value)} placeholder="e.g. 18000" className={siteInputClass} />
                         </FieldShell>
-                        <FieldShell label="Security deposit (₹)" icon={<IndianRupee className="size-3.5" />}>
+                        <FieldShell label={w("pw_lf_deposit")} icon={<IndianRupee className="size-3.5" />}>
                           <input type="number" min={0} inputMode="numeric" value={form.securityDeposit}
                             onChange={(e) => set("securityDeposit", e.target.value)} placeholder="Optional" className={siteInputClass} />
                         </FieldShell>
                       </>
                     )}
                     <div className="grid grid-cols-[1fr_auto] gap-2">
-                      <FieldShell label="Area" icon={<Ruler className="size-3.5" />}>
+                      <FieldShell label={w("pw_lf_area")} icon={<Ruler className="size-3.5" />}>
                         <input type="number" min={0} inputMode="decimal" value={form.area}
                           onChange={(e) => set("area", e.target.value)} placeholder="e.g. 1150" className={siteInputClass} />
                       </FieldShell>
-                      <FieldShell label="Unit">
+                      <FieldShell label={w("pw_lf_unit")}>
                         <select value={form.areaUnit} onChange={(e) => set("areaUnit", e.target.value)} className={getSelectClass()}>
                           {GUEST_AREA_UNITS.map((u) => <option key={u}>{u}</option>)}
                         </select>
@@ -498,63 +505,63 @@ export function RegisterPropertyModal({
                   <label className="flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer">
                     <input type="checkbox" checked={form.isNegotiable} onChange={(e) => set("isNegotiable", e.target.checked)}
                       className="size-4 rounded" style={{ accentColor: "var(--ink-green)" }} />
-                    Price is negotiable
+                    {w("pw_lf_negotiable")}
                   </label>
 
                   {hasRooms && (
                     <>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                        <FieldShell label="Bedrooms (BHK)">
+                        <FieldShell label={w("pw_lf_bedrooms")}>
                           <select value={form.bedrooms} onChange={(e) => set("bedrooms", e.target.value)} className={getSelectClass()}>
-                            <option value="">Select</option>
+                            <option value="">{w("pw_lf_select")}</option>
                             {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}{n === 6 ? "+" : ""}</option>)}
                           </select>
                         </FieldShell>
-                        <FieldShell label="Bathrooms">
+                        <FieldShell label={w("pw_lf_bathrooms")}>
                           <select value={form.bathrooms} onChange={(e) => set("bathrooms", e.target.value)} className={getSelectClass()}>
-                            <option value="">Select</option>
+                            <option value="">{w("pw_lf_select")}</option>
                             {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}{n === 5 ? "+" : ""}</option>)}
                           </select>
                         </FieldShell>
-                        <FieldShell label="Furnishing" className="col-span-2 sm:col-span-1">
+                        <FieldShell label={w("pw_lf_furnishing")} className="col-span-2 sm:col-span-1">
                           <select value={form.furnishing} onChange={(e) => set("furnishing", e.target.value)} className={getSelectClass()}>
-                            <option value="">Select</option>
+                            <option value="">{w("pw_lf_select")}</option>
                             {GUEST_FURNISHING_OPTIONS.map((o) => <option key={o}>{o}</option>)}
                           </select>
                         </FieldShell>
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        <FieldShell label="Floor no.">
+                        <FieldShell label={w("pw_lf_floor")}>
                           <input type="number" min={0} value={form.floorNumber} onChange={(e) => set("floorNumber", e.target.value)} className={siteInputClass} />
                         </FieldShell>
-                        <FieldShell label="Total floors">
+                        <FieldShell label={w("pw_lf_total_floors")}>
                           <input type="number" min={0} value={form.totalFloors} onChange={(e) => set("totalFloors", e.target.value)} className={siteInputClass} />
                         </FieldShell>
-                        <FieldShell label="Facing">
+                        <FieldShell label={w("pw_lf_facing")}>
                           <select value={form.facing} onChange={(e) => set("facing", e.target.value)} className={getSelectClass()}>
-                            <option value="">Select</option>
+                            <option value="">{w("pw_lf_select")}</option>
                             {GUEST_FACING_OPTIONS.map((o) => <option key={o}>{o}</option>)}
                           </select>
                         </FieldShell>
-                        <FieldShell label="Possession">
+                        <FieldShell label={w("pw_lf_possession")}>
                           <select value={form.possessionStatus} onChange={(e) => set("possessionStatus", e.target.value)} className={getSelectClass()}>
-                            <option value="">Select</option>
+                            <option value="">{w("pw_lf_select")}</option>
                             {GUEST_POSSESSION_OPTIONS.map((o) => <option key={o}>{o}</option>)}
                           </select>
                         </FieldShell>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <FieldShell label="Parking">
+                        <FieldShell label={w("pw_lf_parking")}>
                           <input value={form.parking} onChange={(e) => set("parking", e.target.value)} maxLength={60}
-                            placeholder="e.g. 1 Covered" className={siteInputClass} />
+                            placeholder={w("pw_lf_parking_ph")} className={siteInputClass} />
                         </FieldShell>
-                        <FieldShell label="Age of property">
+                        <FieldShell label={w("pw_lf_age")}>
                           <input value={form.ageOfProperty} onChange={(e) => set("ageOfProperty", e.target.value)} maxLength={40}
-                            placeholder="e.g. 3 years" className={siteInputClass} />
+                            placeholder={w("pw_lf_age_ph")} className={siteInputClass} />
                         </FieldShell>
                       </div>
                       <div>
-                        <p className="mb-2 text-xs font-semibold text-slate-500">Amenities</p>
+                        <p className="mb-2 text-xs font-semibold text-slate-500">{w("pw_lf_amenities")}</p>
                         <div className="flex flex-wrap gap-2">
                           {GUEST_AMENITY_OPTIONS.map((a) => {
                             const active = form.amenities.includes(a);
@@ -571,37 +578,37 @@ export function RegisterPropertyModal({
                     </>
                   )}
 
-                  <FieldShell label="Description">
+                  <FieldShell label={w("pw_lf_description")}>
                     <textarea rows={3} value={form.description} onChange={(e) => set("description", e.target.value)} maxLength={3000}
-                      placeholder="Highlights, nearby schools/markets, condition of the property…" className={`${siteInputClass} resize-none`} />
+                      placeholder={w("pw_lf_description_ph")} className={`${siteInputClass} resize-none`} />
                   </FieldShell>
                 </>
               )}
 
               {step === 1 && (
                 <>
-                  <FieldShell label="Full address" icon={<MapPin className="size-3.5" />} required>
+                  <FieldShell label={w("pw_lf_address")} icon={<MapPin className="size-3.5" />} required>
                     <input value={form.address} onChange={(e) => set("address", e.target.value)} maxLength={300}
-                      placeholder="House / building, street, locality" className={siteInputClass} />
+                      placeholder={w("pw_lf_address_ph")} className={siteInputClass} />
                   </FieldShell>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <FieldShell label="Locality / Landmark">
+                    <FieldShell label={w("pw_lf_landmark")}>
                       <input value={form.landmark} onChange={(e) => set("landmark", e.target.value)} maxLength={150} className={siteInputClass} />
                     </FieldShell>
-                    <FieldShell label="City" required>
+                    <FieldShell label={w("pw_lf_city")} required>
                       <input value={form.city} onChange={(e) => set("city", e.target.value)} maxLength={80} className={siteInputClass} />
                     </FieldShell>
-                    <FieldShell label="State">
+                    <FieldShell label={w("pw_lf_state")}>
                       <input value={form.state} onChange={(e) => set("state", e.target.value)} maxLength={80} className={siteInputClass} />
                     </FieldShell>
-                    <FieldShell label="Pincode">
+                    <FieldShell label={w("pw_lf_pincode")}>
                       <input value={form.pincode} onChange={(e) => set("pincode", e.target.value)} maxLength={12} inputMode="numeric" className={siteInputClass} />
                     </FieldShell>
                   </div>
 
                   <div>
                     <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-                      <Camera className="size-3.5" /> Photos ({images.length}/{GUEST_MAX_IMAGES}) — properties with photos get more responses
+                      <Camera className="size-3.5" /> {w("pw_lf_photos", { n: images.length, max: GUEST_MAX_IMAGES })}
                     </p>
                     <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                       {images.map((src, i) => (
@@ -609,7 +616,7 @@ export function RegisterPropertyModal({
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={src} alt={`Property photo ${i + 1}`} className="size-full object-cover" />
                           {i === 0 && (
-                            <span className="absolute left-1.5 top-1.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[9px] font-bold text-white">Cover</span>
+                            <span className="absolute left-1.5 top-1.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[9px] font-bold text-white">{w("pw_lf_cover")}</span>
                           )}
                           <button type="button" onClick={() => setImages((prev) => prev.filter((x) => x !== src))}
                             aria-label="Remove photo"
@@ -627,7 +634,7 @@ export function RegisterPropertyModal({
                         <button type="button" onClick={() => fileInput.current?.click()}
                           className="flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed text-[11px] font-semibold transition hover:bg-slate-50 cursor-pointer"
                           style={{ borderColor: tint(40, "var(--ink-green)"), color: "var(--ink-green)" }}>
-                          <ImagePlus className="size-5" /> Add photos
+                          <ImagePlus className="size-5" /> {w("pw_lf_add_photos")}
                         </button>
                       )}
                     </div>
@@ -640,7 +647,7 @@ export function RegisterPropertyModal({
               {step === 2 && (
                 <>
                   <div>
-                    <p className="mb-2 text-xs font-semibold text-slate-500">I am the</p>
+                    <p className="mb-2 text-xs font-semibold text-slate-500">{w("pw_lf_i_am")}</p>
                     <div className="flex flex-wrap gap-2">
                       {(["Owner", "Builder", "Agent"] as const).map((t) => (
                         <button key={t} type="button" onClick={() => set("ownerType", t)}
@@ -650,27 +657,26 @@ export function RegisterPropertyModal({
                       ))}
                     </div>
                   </div>
-                  <FieldShell label="Your name" icon={<User className="size-3.5" />} required>
+                  <FieldShell label={w("pw_lf_name")} icon={<User className="size-3.5" />} required>
                     <input value={form.ownerName} onChange={(e) => set("ownerName", e.target.value)} autoComplete="name" maxLength={120} className={siteInputClass} />
                   </FieldShell>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <FieldShell label="Mobile" icon={<Phone className="size-3.5" />} required>
+                    <FieldShell label={w("pw_pf_mobile")} icon={<Phone className="size-3.5" />} required>
                       <input type="tel" inputMode="tel" autoComplete="tel" value={form.ownerPhone}
                         onChange={(e) => set("ownerPhone", e.target.value)} placeholder="10-digit number" className={siteInputClass} />
                     </FieldShell>
-                    <FieldShell label="WhatsApp (if different)" icon={<Phone className="size-3.5" />}>
+                    <FieldShell label={w("pw_lf_whatsapp")} icon={<Phone className="size-3.5" />}>
                       <input type="tel" inputMode="tel" value={form.ownerWhatsApp}
                         onChange={(e) => set("ownerWhatsApp", e.target.value)} className={siteInputClass} />
                     </FieldShell>
                   </div>
-                  <FieldShell label="Email" icon={<AtSign className="size-3.5" />}>
+                  <FieldShell label={w("pw_pf_email")} icon={<AtSign className="size-3.5" />}>
                     <input type="email" autoComplete="email" value={form.ownerEmail}
                       onChange={(e) => set("ownerEmail", e.target.value)} placeholder="you@example.com" className={siteInputClass} />
                   </FieldShell>
                   <p className="flex items-start gap-2 rounded-2xl bg-slate-50 p-3 text-[11px] text-slate-500">
                     <ShieldCheck className="size-4 shrink-0" style={{ color: "var(--ink-green)" }} />
-                    Your contact details are shared only with the agency team to verify your listing. They are not
-                    shown publicly on the website.
+                    {w("pw_lf_privacy")}
                   </p>
                 </>
               )}
@@ -681,24 +687,24 @@ export function RegisterPropertyModal({
               {step > 0 ? (
                 <button type="button" onClick={() => setStep((s) => s - 1)} disabled={submitting}
                   className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-5 py-3.5 text-sm font-semibold text-slate-600 hover:border-slate-400 hover:text-slate-900 transition-colors cursor-pointer">
-                  <ArrowLeft className="size-4" /> Back
+                  <ArrowLeft className="size-4" /> {w("pw_lf_back")}
                 </button>
               ) : (
                 <button type="button" onClick={onClose}
                   className="rounded-full border border-slate-200 px-5 py-3.5 text-sm font-semibold text-slate-600 hover:border-slate-400 hover:text-slate-900 transition-colors cursor-pointer">
-                  Cancel
+                  {w("pw_lf_cancel")}
                 </button>
               )}
               {step < STEPS.length - 1 ? (
                 <button type="button" onClick={() => validateStep(step) && setStep((s) => s + 1)}
                   className={`${sitePrimaryButtonClass} flex-1`}>
-                  Continue <ArrowRight className="size-4" />
+                  {w("pw_lf_continue")} <ArrowRight className="size-4" />
                 </button>
               ) : (
                 <button type="button" onClick={handleSubmit} disabled={submitting || uploading > 0}
                   className={`${sitePrimaryButtonClass} flex-1`}>
                   {submitting ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-                  {submitting ? "Submitting…" : "Submit Property"}
+                  {submitting ? w("pw_lf_submitting") : w("pw_lf_submit")}
                 </button>
               )}
             </div>

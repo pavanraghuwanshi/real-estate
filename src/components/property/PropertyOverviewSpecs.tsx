@@ -11,6 +11,7 @@ import {
   Sofa,
 } from "lucide-react";
 import { shouldHideResidentialSpecsSection } from "@/lib/propertyFormHelpers";
+import { getSiteText, type SiteText } from "@/lib/siteText";
 
 interface PropertyOverviewSpecsProps {
   carpetArea?: number;
@@ -25,6 +26,8 @@ interface PropertyOverviewSpecsProps {
   propertyType?: string;
   propertyCategory?: string;
   officeNumber?: string;
+  /** The agency's page wording (defaults when not given). */
+  text?: SiteText;
 }
 
 export function PropertyOverviewSpecs({
@@ -40,68 +43,77 @@ export function PropertyOverviewSpecs({
   propertyType,
   propertyCategory,
   officeNumber,
+  text,
 }: PropertyOverviewSpecsProps) {
+  const w = text || getSiteText(undefined);
   const hideResidentialSpecs = shouldHideResidentialSpecsSection(propertyType);
 
   const specs = [
     {
-      label: "Carpet Area",
+      key: "area",
+      label: w("pw_s_area"),
       value: carpetArea ? `${carpetArea} ${areaUnit}` : null,
     },
     ...(hideResidentialSpecs
       ? []
       : [
           {
-            label: "Bedrooms",
+            key: "bedrooms",
+            label: w("pw_s_bedrooms"),
             value:
               bedrooms !== undefined && bedrooms !== null
-                ? `${bedrooms} BHK`
+                ? w("pw_bhk", { n: bedrooms })
                 : null,
           },
           {
-            label: "Bathrooms",
+            key: "bathrooms",
+            label: w("pw_s_bathrooms"),
             value:
               bathrooms !== undefined && bathrooms !== null
-                ? `${bathrooms} Baths`
+                ? w("pw_baths", { n: bathrooms })
                 : null,
           },
           {
-            label: "Balconies",
+            key: "balconies",
+            label: w("pw_s_balconies"),
             value:
               balconies !== undefined && balconies !== null
                 ? `${balconies}`
                 : null,
           },
-          { label: "Furnishing", value: furnishing || null },
+          { key: "furnishing", label: w("pw_s_furnishing"), value: furnishing || null },
         ]),
-    { label: "Facing", value: facing ? `${facing} Facing` : null },
+    { key: "facing", label: w("pw_s_facing"), value: facing ? w("pw_s_facing_value", { facing }) : null },
     {
-      label: "Floor Elevation",
+      key: "floor",
+      label: w("pw_s_floor"),
       value:
         floorNo !== undefined && totalFloors !== undefined
-          ? `${floorNo} of ${totalFloors} Floors`
+          ? w("pw_s_floor_of", { floor: floorNo, total: totalFloors })
           : floorNo !== undefined
-            ? `Floor ${floorNo}`
+            ? w("pw_s_floor_only", { floor: floorNo })
             : null,
     },
-    { label: "Typology", value: propertyType || propertyCategory || null },
+    { key: "type", label: w("pw_s_type"), value: propertyType || propertyCategory || null },
     {
-      label: "Office Number",
-      value: officeNumber || null,
+      key: "office",
+      label: w("pw_s_office"),
+      // "-" hides the office number tile
+      value: w("pw_s_office") ? officeNumber || null : null,
       href: officeNumber ? `tel:${officeNumber.replace(/\s+/g, "")}` : undefined,
     },
   ].filter((s) => Boolean(s.value));
 
   const iconFor: Record<string, React.ReactNode> = {
-    "Carpet Area": <Maximize2 className="size-4" />,
-    Bedrooms: <BedDouble className="size-4" />,
-    Bathrooms: <Bath className="size-4" />,
-    Balconies: <Fence className="size-4" />,
-    Furnishing: <Sofa className="size-4" />,
-    Facing: <Compass className="size-4" />,
-    "Floor Elevation": <Layers className="size-4" />,
-    Typology: <Building2 className="size-4" />,
-    "Office Number": <Phone className="size-4" />,
+    area: <Maximize2 className="size-4" />,
+    bedrooms: <BedDouble className="size-4" />,
+    bathrooms: <Bath className="size-4" />,
+    balconies: <Fence className="size-4" />,
+    furnishing: <Sofa className="size-4" />,
+    facing: <Compass className="size-4" />,
+    floor: <Layers className="size-4" />,
+    type: <Building2 className="size-4" />,
+    office: <Phone className="size-4" />,
   };
 
   return (
@@ -110,7 +122,7 @@ export function PropertyOverviewSpecs({
         const inner = (
           <>
             <span className="grid size-10 place-items-center rounded-full bg-slate-100 text-slate-700 transition-colors group-hover:bg-slate-900 group-hover:text-white">
-              {iconFor[item.label] || <Building2 className="size-4" />}
+              {iconFor[item.key] || <Building2 className="size-4" />}
             </span>
             <span className="mt-3 block text-[11px] font-medium text-slate-500">
               {item.label}

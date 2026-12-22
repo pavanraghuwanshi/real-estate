@@ -38,6 +38,23 @@ import { normalizeSocialMediaUrls } from "@/lib/socialMediaUtils";
 import { formatPrice } from "@/lib/portalUtils";
 import { getPropertyAreaMeta } from "@/lib/propertyFormHelpers";
 import { withDownloadQuery } from "@/lib/uploadWithProgress";
+import { useSiteText } from "@/components/portal/SiteTextProvider";
+import type { SiteText } from "@/lib/siteText";
+
+/** Brochure page names (detected from the PDF) in the agency's wording. */
+const PAGE_LABEL_KEYS: Record<string, string> = {
+  Cover: "pw_pdf_pl_cover",
+  "Floor Plans": "pw_pdf_pl_plans",
+  Amenities: "pw_pdf_pl_amenities",
+  "Creators & Story": "pw_pdf_pl_story",
+  Location: "pw_pdf_pl_location",
+  Specifications: "pw_pdf_pl_specs",
+  "Project Details": "pw_pdf_pl_details",
+  "Project Highlight": "pw_pdf_pl_highlight",
+  Brochure: "pw_pdf_pl_brochure",
+};
+const pageLabel = (w: SiteText, label: string) =>
+  (PAGE_LABEL_KEYS[label] && w(PAGE_LABEL_KEYS[label])) || label;
 
 export interface PdfBrochureTemplateProps {
   project: SanitizedPublicProject;
@@ -224,13 +241,14 @@ export function PdfBrochureTemplate({
   const [inquiryModalOpen, setInquiryModalOpen] = useState<boolean>(false);
 
   const pdfDocRef = useRef<any>(null);
+  const w = useSiteText();
 
   const priceDisplay = useMemo(() => {
     if (project.pricingMode === "per_sqft" && project.pricePerUnitArea) {
       return `₹${project.pricePerUnitArea.toLocaleString("en-IN")} / sq.ft`;
     }
-    return project.price ? formatPrice(project.price) : "Price on Request";
-  }, [project.pricingMode, project.pricePerUnitArea, project.price]);
+    return project.price ? formatPrice(project.price) : w("pw_pdf_price_na");
+  }, [project.pricingMode, project.pricePerUnitArea, project.price, w]);
 
   const areaMeta = useMemo(
     () => getPropertyAreaMeta(project.projectType, project.pricingMode),
@@ -241,10 +259,10 @@ export function PdfBrochureTemplate({
     const clean = (whatsappNumber || officePhone || "").replace(/[^0-9]/g, "");
     if (!clean) return null;
     const msg = encodeURIComponent(
-      `Hi, I viewed the ${project.name} PDF brochure and would like pricing & availability details.`,
+      w("pw_pdf_wa_msg", { name: project.name }),
     );
     return `https://wa.me/${clean}?text=${msg}`;
-  }, [whatsappNumber, officePhone, project.name]);
+  }, [whatsappNumber, officePhone, project.name, w]);
 
   const socialUrls = useMemo(
     () => normalizeSocialMediaUrls(project.media?.socialMediaUrls, project.media?.socialMediaUrl),
@@ -320,7 +338,7 @@ export function PdfBrochureTemplate({
           };
           img.onerror = () => {
             if (cancelled) return;
-            setPdfError("Could not render attached brochure image.");
+            setPdfError(w("pw_pdf_err_image"));
             setLoadingPdf(false);
           };
           img.src = objectUrl;
@@ -432,7 +450,7 @@ export function PdfBrochureTemplate({
       } catch (err: any) {
         if (!cancelled) {
           console.error("PDF brochure load error:", err);
-          setPdfError(err?.message || "Unable to render PDF brochure.");
+          setPdfError(err?.message || w("pw_pdf_err_pdf"));
           setLoadingPdf(false);
         }
       }
@@ -491,7 +509,7 @@ export function PdfBrochureTemplate({
     for (const pageNum of configuredPublicPages) {
       const p = pages.find((pg) => pg.pageNumber === pageNum);
       const note = pageNotesMap.get(pageNum);
-      const rawLabel = p?.label && !/^page\s+\d+$/i.test(p.label) ? p.label : "Project Highlight";
+      const rawLabel = p?.label && !/^page\s+\d+$/i.test(p.label) ? pageLabel(w, p.label) : w("pw_pdf_pl_highlight");
       const displayTitle = note?.title?.trim() || rawLabel;
       const category = displayTitle.slice(0, 24).toUpperCase();
       items.push({
@@ -509,7 +527,7 @@ export function PdfBrochureTemplate({
       : [];
     for (let idx = 0; idx < directFeatures.length && items.length < 5; idx++) {
       const f = directFeatures[idx];
-      const rawTitle = f.title?.trim() || "Project Highlight";
+      const rawTitle = f.title?.trim() || w("pw_pdf_pl_highlight");
       items.push({
         id: `feature-${idx}`,
         title: rawTitle,
@@ -520,7 +538,7 @@ export function PdfBrochureTemplate({
     }
 
     return items.slice(0, 5);
-  }, [configuredPublicPages, pages, pageNotesMap, project.media?.featureImages]);
+  }, [configuredPublicPages, pages, pageNotesMap, project.media?.featureImages, w]);
 
   const galleryCategories = useMemo(() => {
     const cats = Array.from(new Set(galleryItems.map((i) => i.category))).filter(Boolean);
@@ -646,13 +664,13 @@ export function PdfBrochureTemplate({
               className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/20"
             >
               <ArrowLeft className="size-3.5" />
-              All Projects
+              {w("pw_pdf_all_projects")}
             </Link>
 
             {project.reraNumber && (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md">
                 <BadgeCheck className="size-3.5 text-emerald-400" />
-                RERA: {project.reraNumber}
+                {w("pw_pdf_rera", { rera: project.reraNumber })}
               </span>
             )}
           </div>
@@ -664,7 +682,7 @@ export function PdfBrochureTemplate({
               style={{ color: "#fde68a" }}
             >
               <Sparkles className="size-3" />
-              {project.projectType} · BY {project.developerName}
+              {w("pw_pdf_by", { type: project.projectType, developer: project.developerName })}
             </span>
 
             <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl drop-shadow-sm">
@@ -682,7 +700,7 @@ export function PdfBrochureTemplate({
             <div className="mt-6 grid w-full max-w-2xl grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="rounded-2xl border border-white/20 bg-white/10 px-4 py-3 backdrop-blur-md">
                 <span className="block text-[10px] font-semibold uppercase tracking-wider text-white/70">
-                  Starting Investment
+                  {w("pw_pdf_starting_investment")}
                 </span>
                 <span className="mt-0.5 block text-base font-extrabold text-amber-300 sm:text-lg">
                   {priceDisplay}
@@ -691,7 +709,7 @@ export function PdfBrochureTemplate({
 
               <div className="rounded-2xl border border-white/20 bg-white/10 px-4 py-3 backdrop-blur-md">
                 <span className="block text-[10px] font-semibold uppercase tracking-wider text-white/70">
-                  {project.carpetArea ? areaMeta.shortLabel || "Carpet Area" : "Project Type"}
+                  {project.carpetArea ? areaMeta.shortLabel || w("pw_pdf_area") : w("pw_pdf_project_type")}
                 </span>
                 <span className="mt-0.5 block text-base font-extrabold text-white sm:text-lg">
                   {project.carpetArea
@@ -702,13 +720,13 @@ export function PdfBrochureTemplate({
 
               <div className="rounded-2xl border border-white/20 bg-white/10 px-4 py-3 backdrop-blur-md">
                 <span className="block text-[10px] font-semibold uppercase tracking-wider text-white/70">
-                  {possessionStr ? "Possession" : "Inventory Scale"}
+                  {possessionStr ? w("pw_pdf_possession") : w("pw_pdf_inventory")}
                 </span>
                 <span className="mt-0.5 block text-base font-extrabold text-white sm:text-lg">
                   {possessionStr ||
                     (project.totalUnits > 0
-                      ? `${project.totalUnits} Units`
-                      : project.constructionStatus || "Curated")}
+                      ? w("pw_pdf_units", { n: project.totalUnits })
+                      : project.constructionStatus || w("pw_pdf_curated"))}
                 </span>
               </div>
             </div>
@@ -720,7 +738,7 @@ export function PdfBrochureTemplate({
                 className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-xs font-bold text-slate-900 shadow-lg transition hover:bg-slate-100 sm:text-sm"
               >
                 <CalendarCheck className="size-4" />
-                Book a Free Site Visit
+                {w("pw_pdf_book_a_free")}
               </a>
 
               {brochureUrl &&
@@ -735,7 +753,7 @@ export function PdfBrochureTemplate({
                     }}
                   >
                     <Download className="size-4" />
-                    Download Brochure PDF
+                    {w("pw_pdf_download_brochure_pdf")}
                   </a>
                 ) : (
                   <button
@@ -744,7 +762,7 @@ export function PdfBrochureTemplate({
                     className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-6 py-3 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/25 cursor-pointer sm:text-sm"
                   >
                     <Lock className="size-3.5 text-amber-300" />
-                    Download Brochure
+                    {w("pw_pdf_download_brochure")}
                   </button>
                 ))}
             </div>
@@ -775,7 +793,7 @@ export function PdfBrochureTemplate({
                   }}
                 >
                   <Sparkles className="size-3" />
-                  {project.constructionStatus || "Featured Project"}
+                  {project.constructionStatus || w("pw_pdf_featured")}
                 </span>
                 {project.reraNumber && (
                   <span
@@ -783,7 +801,7 @@ export function PdfBrochureTemplate({
                     style={{ borderColor: theme.primaryBorder }}
                   >
                     <BadgeCheck className="size-3.5 text-emerald-600" />
-                    RERA: {project.reraNumber}
+                    {w("pw_pdf_rera", { rera: project.reraNumber })}
                   </span>
                 )}
               </div>
@@ -821,7 +839,7 @@ export function PdfBrochureTemplate({
               >
                 <div>
                   <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                    Starting Price
+                    {w("pw_pdf_starting_price")}
                   </span>
                   <span
                     className="mt-0.5 block text-base font-extrabold"
@@ -834,7 +852,7 @@ export function PdfBrochureTemplate({
                 {project.carpetArea ? (
                   <div>
                     <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                      {areaMeta.shortLabel || "Area"}
+                      {areaMeta.shortLabel || w("pw_pdf_area_short")}
                     </span>
                     <span className="mt-0.5 flex items-center gap-1 text-sm font-bold text-slate-800">
                       <Ruler className="size-3.5 text-slate-400" />
@@ -844,7 +862,7 @@ export function PdfBrochureTemplate({
                 ) : (
                   <div>
                     <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                      Project Type
+                      {w("pw_pdf_project_type")}
                     </span>
                     <span className="mt-0.5 flex items-center gap-1 text-sm font-bold text-slate-800">
                       <Building2 className="size-3.5 text-slate-400" />
@@ -855,11 +873,11 @@ export function PdfBrochureTemplate({
 
                 <div>
                   <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                    {possessionStr ? "Possession" : "Brochure"}
+                    {possessionStr ? w("pw_pdf_possession") : w("pw_pdf_brochure_label")}
                   </span>
                   <span className="mt-0.5 flex items-center gap-1 text-sm font-bold text-slate-800">
                     <Layers className="size-3.5 text-slate-400" />
-                    {possessionStr || (totalPages ? `${totalPages} Pages` : "Interactive PDF")}
+                    {possessionStr || (totalPages ? w("pw_pdf_pages", { n: totalPages }) : w("pw_pdf_interactive"))}
                   </span>
                 </div>
               </div>
@@ -874,7 +892,7 @@ export function PdfBrochureTemplate({
                     className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700"
                   >
                     <FaWhatsapp className="size-4" />
-                    WhatsApp for Price
+                    {w("pw_pdf_whatsapp_for_price")}
                   </a>
                 )}
                 {officePhone && (
@@ -897,7 +915,7 @@ export function PdfBrochureTemplate({
                     }}
                   >
                     <BookOpen className="size-4" />
-                    Explore {totalPages}-Page Brochure
+                    {w("pw_pdf_explore_pages", { n: totalPages })}
                   </a>
                 )}
               </div>
@@ -913,7 +931,7 @@ export function PdfBrochureTemplate({
                   <div className="flex aspect-[16/10] flex-col items-center justify-center gap-2 rounded-xl bg-slate-50 text-slate-500">
                     <Loader2 className="size-7 animate-spin" style={{ color: theme.primary }} />
                     <span className="text-xs font-semibold">
-                      Extracting PDF theme &amp; cover artwork…
+                      {w("pw_pdf_extracting_pdf_theme")}
                     </span>
                   </div>
                 ) : showcasePage?.imageUrl ? (
@@ -940,7 +958,7 @@ export function PdfBrochureTemplate({
                     />
                     <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-slate-900/80 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-xs">
                       <Maximize2 className="size-3.5" />
-                      View Fullscreen
+                      {w("pw_pdf_view_fullscreen")}
                     </span>
                   </button>
                 ) : project.media?.coverImage ? (
@@ -953,10 +971,10 @@ export function PdfBrochureTemplate({
                   <div className="flex aspect-[16/10] flex-col items-center justify-center gap-2 rounded-xl bg-slate-50 px-6 text-center text-slate-500">
                     <FileText className="size-8 text-slate-400" />
                     <p className="text-sm font-semibold text-slate-700">
-                      No PDF Brochure Attached Yet
+                      {w("pw_pdf_no_pdf_brochure")}
                     </p>
                     <p className="text-xs text-slate-500">
-                      Upload a PDF brochure in the project settings to render the full PDF theme and pages here.
+                      {w("pw_pdf_upload_a_pdf")}
                     </p>
                   </div>
                 )}
@@ -984,12 +1002,12 @@ export function PdfBrochureTemplate({
                   className="block text-[11px] font-bold uppercase tracking-[0.18em]"
                   style={{ color: theme.primaryDark }}
                 >
-                  GALLERY
+                  {w("pw_pdf_gallery")}
                 </span>
                 <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-                  Explore {project.name}{" "}
+                  {w("pw_pdf_gallery_title", { name: project.name })}{" "}
                   <span className="font-serif font-normal italic text-slate-500">
-                    Real Spaces. Real Pictures.
+                    {w("pw_pdf_real_spaces_real")}
                   </span>
                 </h2>
               </div>
@@ -1028,7 +1046,7 @@ export function PdfBrochureTemplate({
                               }
                         }
                       >
-                        {cat}
+                        {cat === "ALL" ? w("pw_pdf_all") : cat}
                       </button>
                     );
                   })}
@@ -1111,12 +1129,12 @@ export function PdfBrochureTemplate({
                   </div>
                   <div>
                     <h3 className="text-sm font-extrabold text-slate-900">
-                      Official {totalPages > 0 ? `${totalPages}-Page ` : ""}Project Brochure
+                      {totalPages > 0 ? w("pw_pdf_official_pages", { n: totalPages }) : w("pw_pdf_official")}
                     </h3>
                     <p className="text-xs text-slate-600">
                       {brochureUnlocked
-                        ? "Brochure unlocked! Click to download the complete PDF."
-                        : "Fill out the quick enquiry form to unlock & download the complete PDF brochure."}
+                        ? w("pw_pdf_unlocked")
+                        : w("pw_pdf_locked")}
                     </p>
                   </div>
                 </div>
@@ -1132,7 +1150,7 @@ export function PdfBrochureTemplate({
                     }}
                   >
                     <Download className="size-4" />
-                    Download Full PDF
+                    {w("pw_pdf_download_full_pdf")}
                   </a>
                 ) : (
                   <button
@@ -1145,7 +1163,7 @@ export function PdfBrochureTemplate({
                     }}
                   >
                     <Download className="size-4" />
-                    Unlock &amp; Download Brochure
+                    {w("pw_pdf_unlock_download_brochure")}
                   </button>
                 )}
               </div>
@@ -1160,7 +1178,7 @@ export function PdfBrochureTemplate({
           <div className="grid gap-8 lg:grid-cols-12">
             {project.amenities?.length > 0 && (
               <div className={project.location?.googleMapsEmbedUrl ? "lg:col-span-6" : "lg:col-span-12"}>
-                <h2 className="text-xl font-extrabold text-slate-900">Key Amenities</h2>
+                <h2 className="text-xl font-extrabold text-slate-900">{w("pw_pdf_key_amenities")}</h2>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {project.amenities.map((amenity) => (
                     <span
@@ -1181,7 +1199,7 @@ export function PdfBrochureTemplate({
 
             {project.location?.googleMapsEmbedUrl && (
               <div className={project.amenities?.length > 0 ? "lg:col-span-6" : "lg:col-span-12"}>
-                <h2 className="text-xl font-extrabold text-slate-900">Project Location</h2>
+                <h2 className="text-xl font-extrabold text-slate-900">{w("pw_pdf_project_location")}</h2>
                 <div
                   className="mt-4 overflow-hidden rounded-2xl border shadow-xs"
                   style={{ borderColor: theme.primaryBorder }}
@@ -1205,7 +1223,7 @@ export function PdfBrochureTemplate({
         <section className="mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-8">
           <SocialMediaShowcase
             compactSingle={socialUrls.length === 1}
-            heading={`${project.name} on Social Media`}
+            heading={w("pw_pdf_social", { name: project.name })}
             items={socialUrls.map((url, idx) => ({
               id: `${project.id}-pdf-social-${idx}`,
               title: project.name,
@@ -1241,14 +1259,13 @@ export function PdfBrochureTemplate({
                 }}
               >
                 <ArrowRight className="size-3" />
-                Enquire Now
+                {w("pw_pdf_enquire_now")}
               </span>
               <h2 className="mt-2 text-2xl font-extrabold text-slate-900">
-                Interested in {project.name}?
+                {w("pw_pdf_enq_title", { name: project.name })}
               </h2>
               <p className="mt-1 text-sm text-slate-500">
-                Request floor plans, pricing sheet, or schedule a guided site visit
-                {agencyName ? ` with ${agencyName}` : ""}.
+                {agencyName ? w("pw_pdf_enq_text", { company: agencyName }) : w("pw_pdf_enq_text_plain")}
               </p>
             </div>
 
@@ -1325,7 +1342,7 @@ export function PdfBrochureTemplate({
                 aria-label="Close fullscreen gallery"
               >
                 <X className="size-4" />
-                <span>Close</span>
+                <span>{w("pw_pdf_close")}</span>
               </button>
             </div>
           </div>

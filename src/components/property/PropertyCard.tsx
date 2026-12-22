@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useSiteText } from "@/components/portal/SiteTextProvider";
 import {
   ArrowUpRight,
   Bath,
@@ -38,6 +39,7 @@ export function PropertyCard({
   agencySlug,
   isCustomDomain,
 }: PropertyCardProps) {
+  const w = useSiteText();
   const [isFavourited, setIsFavourited] = useState(false);
   const [onCustomDomain, setOnCustomDomain] = useState(Boolean(isCustomDomain));
 
@@ -80,7 +82,7 @@ export function PropertyCard({
 
   const areaText = property.areaDetails?.carpetArea
     ? `${property.areaDetails.carpetArea} ${property.areaDetails.areaUnit || "Sq. Ft."}`
-    : "On Request";
+    : w("pw_card_area_na");
 
   const hideResidentialSpecs = shouldHideResidentialSpecsSection(
     property.propertyType,
@@ -123,7 +125,7 @@ export function PropertyCard({
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/35 to-transparent" />
 
           <span className="absolute left-3 top-3 z-10 rounded-full bg-white/90 backdrop-blur px-3 py-1 text-[11px] font-semibold text-slate-900">
-            For {property.transactionType || "Sale"}
+            {w("pw_tx_for", { type: property.transactionType || "Sale" })}
           </span>
           <button
             type="button"
@@ -140,9 +142,11 @@ export function PropertyCard({
               strokeWidth={1.8}
             />
           </button>
-          <span className="absolute left-3 bottom-3 z-10 inline-flex items-center gap-1 rounded-full bg-emerald-500/90 px-2.5 py-1 text-[10px] font-semibold text-white">
-            <Check className="size-3" strokeWidth={3} /> Verified
-          </span>
+          {w("pw_card_verified") && (
+            <span className="absolute left-3 bottom-3 z-10 inline-flex items-center gap-1 rounded-full bg-emerald-500/90 px-2.5 py-1 text-[10px] font-semibold text-white">
+              <Check className="size-3" strokeWidth={3} /> {w("pw_card_verified")}
+            </span>
+          )}
           {property.propertyType && (
             <span className="absolute right-3 bottom-3 z-10 rounded-full bg-black/45 backdrop-blur px-2.5 py-1 text-[10px] font-medium capitalize text-white">
               {property.propertyType.replace(/_/g, " ")}
@@ -165,12 +169,12 @@ export function PropertyCard({
           <div className="mt-4 flex flex-wrap gap-2">
             {showBedrooms && (
               <span className={chipCls}>
-                <BedDouble className="size-3.5" /> {property.residentialSpecs!.bedrooms} BHK
+                <BedDouble className="size-3.5" /> {w("pw_bhk", { n: property.residentialSpecs!.bedrooms ?? "" })}
               </span>
             )}
             {showBathrooms && (
               <span className={chipCls}>
-                <Bath className="size-3.5" /> {property.residentialSpecs!.bathrooms} Baths
+                <Bath className="size-3.5" /> {w("pw_baths", { n: property.residentialSpecs!.bathrooms ?? "" })}
               </span>
             )}
             <span className={chipCls} title={property.areaDetails?.areaDescription || undefined}>
@@ -183,7 +187,7 @@ export function PropertyCard({
               <span className="flex min-w-0 items-center gap-1.5 truncate">
                 <Building2 className="size-3.5 shrink-0" strokeWidth={1.6} />
                 <span className="truncate font-medium text-slate-700">
-                  {property.agency?.agencyName || "Verified agency"}
+                  {property.agency?.agencyName || w("pw_card_agency")}
                 </span>
               </span>
               {property.agency?.phone ? (
@@ -228,7 +232,7 @@ export function PropertyCard({
                 }}
                 className="rounded-full border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-slate-900 hover:text-slate-900 transition-colors cursor-pointer"
               >
-                Enquire
+                {w("pw_card_enquire")}
               </button>
               <Link
                 href={propertyUrl}

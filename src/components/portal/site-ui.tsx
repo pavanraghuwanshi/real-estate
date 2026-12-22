@@ -27,6 +27,7 @@ import {
 } from "motion/react";
 import { ArrowUpRight, ChevronRight, Sparkles } from "lucide-react";
 import { FloatingContactDock } from "@/components/portal/FloatingContactDock";
+import { SiteTextProvider } from "@/components/portal/SiteTextProvider";
 import { enhanceWhatsAppClick } from "@/lib/whatsappContext";
 import {
   heroCoverImageStyle,
@@ -101,6 +102,7 @@ export function SiteShell({
   const agencyName: string | undefined = settings?.branding?.companyName?.trim() || undefined;
   return (
     <Site3DContext.Provider value={enable3d}>
+      <SiteTextProvider settings={settings}>
       <div
         className={`site-modern min-h-screen flex flex-col justify-between bg-[#f4f5f2] text-slate-900 ${className}`}
         style={buildThemeVars(settings)}
@@ -114,6 +116,7 @@ export function SiteShell({
           <SiteNavLoader />
         </Suspense>
       </div>
+      </SiteTextProvider>
     </Site3DContext.Provider>
   );
 }

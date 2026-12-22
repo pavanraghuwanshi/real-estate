@@ -13,6 +13,7 @@ import { ProjectInquiryModal } from "@/components/project/ProjectInquiryModal";
 import { SocialMediaShowcase } from "@/components/portal/SocialMediaShowcase";
 import { normalizeSocialMediaUrls } from "@/lib/socialMediaUtils";
 import { appendTenantQuery } from "@/lib/portalUtils";
+import { useSiteText } from "@/components/portal/SiteTextProvider";
 
 interface PublicProjectsClientProps {
   initialProjects: SanitizedPublicProject[];
@@ -58,13 +59,14 @@ export function PublicProjectsClient({
     router.push(`/portal-projects?${q.toString()}`);
   };
 
+  const w = useSiteText();
   const projectTypes = [
-    { label: "All projects", value: "" },
-    { label: "Residential", value: "Residential" },
-    { label: "Commercial", value: "Commercial" },
-    { label: "Mixed-use", value: "Mixed-Use" },
-    { label: "Plotted", value: "Plotted" },
-  ];
+    { label: w("pw_pp_type_all"), value: "" },
+    { label: w("pw_pp_type_res"), value: "Residential" },
+    { label: w("pw_pp_type_com"), value: "Commercial" },
+    { label: w("pw_pp_type_mixed"), value: "Mixed-Use" },
+    { label: w("pw_pp_type_plot"), value: "Plotted" },
+  ].filter((t) => t.label);
 
   const cityCount = new Set(
     initialProjects.map((p) => p.location?.city?.trim().toLowerCase()).filter(Boolean),
@@ -74,35 +76,37 @@ export function PublicProjectsClient({
     <div className="pb-10 space-y-12">
       <PageHero
         crumbs={[
-          { label: "Home", href: appendTenantQuery("/portal-properties", tenant) },
-          { label: "Projects" },
+          { label: w("pw_crumb_home"), href: appendTenantQuery("/portal-properties", tenant) },
+          { label: w("pw_pp_crumb") },
         ]}
-        eyebrow="New launches & developments"
+        eyebrow={w("pw_pp_eyebrow") || undefined}
         title={
           <>
-            Discover <span className="font-light">new</span> projects
+            {w("pw_pp_title")} <span className="font-light">{w("pw_pp_title_light")}</span> {w("pw_pp_title_end")}
           </>
         }
         subtitle={
-          agencyBranding?.agencyName
-            ? `Upcoming and ready-to-move developments curated by ${agencyBranding.agencyName}.`
-            : "Upcoming and ready-to-move developments from trusted builders."
+          (agencyBranding?.agencyName
+            ? w("pw_pp_subtitle", { company: agencyBranding.agencyName })
+            : w("pw_pp_subtitle_plain")) || undefined
         }
         aside={
           initialProjects.length > 0 ? (
             <div className="flex flex-col items-end gap-3">
-              <GlassStat value={initialProjects.length} label="Active projects" />
-              {cityCount > 0 && <GlassStat value={cityCount} label="Cities" />}
+              <GlassStat value={initialProjects.length} label={w("pw_pp_stat_projects")} />
+              {cityCount > 0 && <GlassStat value={cityCount} label={w("pw_pp_stat_cities")} />}
             </div>
           ) : undefined
         }
       >
-        <Link
-          href={appendTenantQuery("/portal-listings", tenant)}
-          className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 hover:bg-brass hover:text-white transition-colors"
-        >
-          Browse resale & rentals <ChevronRight className="size-4" />
-        </Link>
+        {w("pw_pp_browse") && (
+          <Link
+            href={appendTenantQuery("/portal-listings", tenant)}
+            className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 hover:bg-brass hover:text-white transition-colors"
+          >
+            {w("pw_pp_browse")} <ChevronRight className="size-4" />
+          </Link>
+        )}
       </PageHero>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
@@ -153,17 +157,17 @@ export function PublicProjectsClient({
                 <Building className="size-7 text-slate-500" strokeWidth={1.5} />
               </span>
               <h3 className="mt-4 text-lg font-semibold text-slate-900">
-                No projects in this category yet
+                {w("pw_pp_empty_title")}
               </h3>
               <p className="mt-1 text-sm text-slate-500">
-                See all developments or browse individual properties.
+                {w("pw_pp_empty_text")}
               </p>
               <button
                 type="button"
                 onClick={() => handleTypeFilter("")}
                 className="mt-5 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-ink-green cursor-pointer"
               >
-                Show all projects
+                {w("pw_pp_empty_btn")}
               </button>
             </div>
           )}
@@ -172,7 +176,7 @@ export function PublicProjectsClient({
 
       {/* Social Media / Video Walkthrough Showcase */}
       <SocialMediaShowcase
-        heading="Project walkthroughs"
+        heading={w("pw_pp_videos")}
         items={initialProjects.flatMap((p) =>
           normalizeSocialMediaUrls(
             p.media?.socialMediaUrls,

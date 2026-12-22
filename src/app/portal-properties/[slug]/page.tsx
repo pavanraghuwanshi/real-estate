@@ -34,6 +34,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { Reveal, SiteShell } from "@/components/portal/site-ui";
+import { getSiteText } from "@/lib/siteText";
 
 interface PublicPropertyDetailPageProps {
   params: Promise<{
@@ -227,6 +228,12 @@ export default async function PublicPropertyDetailPage({
       ? `₹ ${Math.round(property.pricing.price / property.areaDetails.carpetArea).toLocaleString("en-IN")} / ${property.areaDetails.areaUnit || "Sq. Ft."}`
       : "";
   const pretty = (v?: string) => (v || "").replace(/_/g, " ");
+  const w = getSiteText(agencyBranding?.settings, {
+    company:
+      agencyBranding?.settings?.branding?.companyName?.trim() ||
+      agencyBranding?.agencyName ||
+      "",
+  });
   const sectionTitle = "text-xl sm:text-2xl font-semibold tracking-tight text-slate-900";
   const sectionCard =
     "rounded-[28px] bg-white border border-slate-200/70 p-6 sm:p-8";
@@ -255,17 +262,17 @@ export default async function PublicPropertyDetailPage({
                 className="inline-flex items-center gap-1.5 rounded-full bg-white border border-slate-200 px-4 py-2 font-semibold text-slate-900 hover:bg-slate-900 hover:text-white transition-colors"
               >
                 <ArrowLeft className="size-4" />
-                Back
+                {w("pw_p_back")}
               </Link>
               <span className="hidden sm:inline text-slate-400">/</span>
               <span className="hidden sm:inline truncate text-slate-500 max-w-[50vw]">{property.title}</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="rounded-full bg-white border border-slate-200 px-3 py-1.5 text-[11px] font-semibold text-slate-600">
-                ID: {property.propertyId}
+                {w("pw_p_id", { id: property.propertyId })}
               </span>
               <span className="rounded-full bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white">
-                For {property.transactionType}
+                {w("pw_tx_for", { type: property.transactionType })}
               </span>
             </div>
           </div>
@@ -284,10 +291,12 @@ export default async function PublicPropertyDetailPage({
                   >
                     {pretty(property.propertyCategory)} · {pretty(property.propertyType)}
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">
-                    <ShieldCheck className="size-3.5" strokeWidth={1.8} />
-                    Verified listing
-                  </span>
+                  {w("pw_p_verified") && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">
+                      <ShieldCheck className="size-3.5" strokeWidth={1.8} />
+                      {w("pw_p_verified")}
+                    </span>
+                  )}
                 </div>
                 <h1 className="mt-4 text-[28px] sm:text-5xl lg:text-6xl font-semibold tracking-tight text-slate-900 leading-[1.1] sm:leading-[1.02] break-words">
                   {property.title}
@@ -304,7 +313,7 @@ export default async function PublicPropertyDetailPage({
               </div>
               <div className="lg:text-right">
                 <div className="text-xs font-medium text-slate-500">
-                  {property.transactionType === "Rent" ? "Monthly rent" : "Asking price"}
+                  {property.transactionType === "Rent" ? w("pw_p_rent_label") : w("pw_p_price_label")}
                 </div>
                 <div className="text-3xl sm:text-5xl font-semibold tracking-tight text-slate-900">
                   {displayPrice}
@@ -314,7 +323,7 @@ export default async function PublicPropertyDetailPage({
                     {unitRate && <span>{unitRate}</span>}
                     {property.pricing.isNegotiable && (
                       <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-700">
-                        Negotiable
+                        {w("pw_p_negotiable")}
                       </span>
                     )}
                   </div>
@@ -330,7 +339,7 @@ export default async function PublicPropertyDetailPage({
                 <GalleryImageSlider
                   images={uniqueImages}
                   title={property.title}
-                  badgeText={property.featuredProperty ? "Featured" : `For ${property.transactionType}`}
+                  badgeText={property.featuredProperty ? w("pw_p_featured") : w("pw_tx_for", { type: property.transactionType })}
                 />
               ) : (
                 <div className="grid aspect-[16/10] place-items-center rounded-[32px] bg-gradient-to-br from-slate-200 to-slate-100">
@@ -339,7 +348,7 @@ export default async function PublicPropertyDetailPage({
               )}
 
               <Reveal>
-                <h2 className={`${sectionTitle} mb-4`}>Property overview</h2>
+                <h2 className={`${sectionTitle} mb-4`}>{w("pw_p_overview")}</h2>
                 <PropertyOverviewSpecs
                   carpetArea={property.areaDetails?.carpetArea}
                   areaUnit={property.areaDetails?.areaUnit}
@@ -365,13 +374,14 @@ export default async function PublicPropertyDetailPage({
                   propertyType={property.propertyType}
                   propertyCategory={property.propertyCategory}
                   officeNumber={officeNumber}
+                  text={w}
                 />
               </Reveal>
 
               {property.areaDetails?.areaDescription && (
                 <Reveal>
                   <div className={sectionCard}>
-                    <h2 className={sectionTitle}>About this space</h2>
+                    <h2 className={sectionTitle}>{w("pw_p_about")}</h2>
                     <p className="mt-3 text-[15px] leading-relaxed text-slate-600 whitespace-pre-wrap break-words">
                       {property.areaDetails.areaDescription}
                     </p>
@@ -382,10 +392,10 @@ export default async function PublicPropertyDetailPage({
               {showAmenitiesSection && (
                 <Reveal>
                   <div className={sectionCard}>
-                    <h2 className={sectionTitle}>Amenities</h2>
-                    <p className="mt-1 text-sm text-slate-500">
-                      Facilities available in and around this property.
-                    </p>
+                    <h2 className={sectionTitle}>{w("pw_p_amenities")}</h2>
+                    {w("pw_p_amenities_text") && (
+                      <p className="mt-1 text-sm text-slate-500">{w("pw_p_amenities_text")}</p>
+                    )}
                     <div className="mt-5 flex flex-wrap gap-2">
                       {property.amenities.map((amenity, idx) => (
                         <span
@@ -412,7 +422,7 @@ export default async function PublicPropertyDetailPage({
                 return (
                   <SocialMediaShowcase
                     compactSingle={socialUrls.length === 1}
-                    heading="Video walkthroughs"
+                    heading={w("pw_p_videos")}
                     items={socialUrls.map((url, idx) => ({
                       id: `${property.id}-social-${idx}`,
                       title: property.title,
@@ -443,17 +453,17 @@ export default async function PublicPropertyDetailPage({
                       href={`tel:${officeNumber.replace(/\s+/g, "")}`}
                       className="inline-flex items-center justify-center gap-2 rounded-full bg-white border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-900 hover:border-slate-900 transition-colors"
                     >
-                      <Phone className="size-4" /> Call
+                      <Phone className="size-4" /> {w("pw_p_call")}
                     </a>
                   )}
                   {whatsapp && (
                     <a
-                      href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hi, I'm interested in ${property.title} (${property.propertyId})`)}`}
+                      href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(w("pw_p_whatsapp_msg", { title: property.title, id: property.propertyId }))}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className={`inline-flex items-center justify-center gap-2 rounded-full bg-emerald-600 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-700 transition-colors ${officeNumber ? "" : "col-span-2"}`}
                     >
-                      <MessageCircle className="size-4" /> WhatsApp
+                      <MessageCircle className="size-4" /> {w("pw_p_whatsapp")}
                     </a>
                   )}
                 </div>
@@ -470,10 +480,10 @@ export default async function PublicPropertyDetailPage({
                     className="text-[11px] font-semibold uppercase tracking-[0.16em]"
                     style={{ color: "var(--brass)" }}
                   >
-                    Floor plans
+                    {w("pw_p_plans_label")}
                   </span>
                   <h2 className="mt-2 text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900">
-                    Explore the layout
+                    {w("pw_p_plans_title")}
                   </h2>
                 </div>
                 <div>

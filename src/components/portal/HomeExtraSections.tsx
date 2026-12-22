@@ -36,6 +36,7 @@ import {
 import { Reveal, SectionHeading } from "@/components/portal/site-ui";
 import { PropertyCard } from "@/components/property/PropertyCard";
 import { getSiteText } from "@/lib/siteText";
+import { useSiteText } from "@/components/portal/SiteTextProvider";
 import type { SanitizedPublicProperty } from "@/services/publicPortalService";
 import {
   isListSectionVisible,
@@ -337,6 +338,7 @@ export function LatestPropertiesSection({
 /* ------------------------------------------------------------------ */
 
 function ServicesSection({ section, variant }: { section: HomeListSection; variant: HomeSectionVariant }) {
+  const w = useSiteText();
   return (
     <SectionShell variant={variant} id="services">
       <Heading variant={variant} eyebrow={section.eyebrow} title={section.title} subtitle={section.subtitle} />
@@ -380,7 +382,7 @@ function ServicesSection({ section, variant }: { section: HomeListSection; varia
               )}
               {item.link && (
                 <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-ink-green">
-                  Learn more <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  {w("pw_h_learn_more")} <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </span>
               )}
             </div>
@@ -417,6 +419,7 @@ function BrandCardsSection({
   id: string;
   badgeIcon: LucideIcon;
 }) {
+  const w = useSiteText();
   const cols =
     section.items.length === 1
       ? "grid-cols-1 max-w-2xl mx-auto"
@@ -470,7 +473,7 @@ function BrandCardsSection({
                       : "mt-5 inline-flex w-fit items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brass hover:text-ink-green pt-2 border-t border-line"
                   }
                 >
-                  Visit website <ArrowUpRight className="size-3.5" />
+                  {w("pw_h_visit_site")} <ArrowUpRight className="size-3.5" />
                 </ItemLink>
               )}
             </div>
@@ -486,6 +489,7 @@ function BrandCardsSection({
 /* ------------------------------------------------------------------ */
 
 function PresenceSection({ section, variant }: { section: HomeListSection; variant: HomeSectionVariant }) {
+  const w = useSiteText();
   const cols =
     section.items.length <= 2
       ? "grid-cols-1 md:grid-cols-2"
@@ -538,7 +542,7 @@ function PresenceSection({ section, variant }: { section: HomeListSection; varia
                       href={item.link}
                       className="mt-auto pt-4 inline-flex w-fit items-center gap-1.5 text-xs font-semibold text-white hover:underline"
                     >
-                      View location <ArrowUpRight className="size-3.5" />
+                      {w("pw_h_view_location")} <ArrowUpRight className="size-3.5" />
                     </ItemLink>
                   )}
                 </div>
@@ -628,18 +632,20 @@ export function HomeAboutSection({
   agencyQuerySuffix?: string;
   variant: HomeSectionVariant;
 }) {
+  const w = getSiteText(settings);
   const about = settings?.aboutUs || {};
   const headline: string = about.headline?.trim() || "";
   const story: string = about.story?.trim() || "";
   if (!headline && !story) return null;
 
   const company: string = settings?.branding?.companyName?.trim() || "";
-  const eyebrow: string = about.eyebrowText?.trim() || (company ? `About ${company}` : "About us");
+  const eyebrow: string =
+    about.eyebrowText?.trim() || (company ? w("pw_h_about_eyebrow", { company }) : w("pw_h_about_eyebrow_plain"));
   const stats = [
-    { value: about.yearsExperience?.trim(), label: "Years of experience" },
-    { value: about.propertiesSoldCount?.trim(), label: "Properties delivered" },
-    { value: about.happyClientsCount?.trim(), label: "Happy clients" },
-    { value: about.teamSizeCount?.trim(), label: "Team members" },
+    { value: about.yearsExperience?.trim(), label: w("pw_h_stat_years") },
+    { value: about.propertiesSoldCount?.trim(), label: w("pw_h_stat_sold") },
+    { value: about.happyClientsCount?.trim(), label: w("pw_h_stat_clients") },
+    { value: about.teamSizeCount?.trim(), label: w("pw_h_stat_team") },
   ].filter((st) => st.value);
   const image: string = about.bannerImageUrl?.trim() || "";
   const aboutHref = `/portal-about${agencyQuerySuffix}`;
@@ -698,7 +704,7 @@ export function HomeAboutSection({
                   : "mt-7 inline-flex items-center gap-2 rounded-lg bg-ink-green px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-paper hover:bg-brass transition-colors"
               }
             >
-              Read more about us <ArrowRight className="size-4" />
+              {w("pw_h_about_more")} <ArrowRight className="size-4" />
             </Link>
           </div>
         </Reveal>

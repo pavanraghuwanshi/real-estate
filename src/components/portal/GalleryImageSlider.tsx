@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
 import { useSiteModal } from "@/hooks/useSiteModal";
+import { useSiteText } from "@/components/portal/SiteTextProvider";
 
 interface GalleryImageSliderProps {
   images: string[];
@@ -16,6 +17,7 @@ export function GalleryImageSlider({
   title,
   badgeText = "Site Overview",
 }: GalleryImageSliderProps) {
+  const w = useSiteText();
   const [activeIndex, setActiveIndex] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -98,8 +100,8 @@ export function GalleryImageSlider({
               className="absolute bottom-4 right-4 rounded-full bg-white/20 hover:bg-white/35 backdrop-blur-md px-4 py-2 text-white text-xs font-semibold inline-flex items-center gap-1.5 border border-white/30 transition cursor-pointer"
             >
               <Maximize2 className="size-3.5" />
-              <span className="hidden sm:inline">View all photos</span>
-              <span className="sm:hidden">Photos</span>
+              <span className="hidden sm:inline">{w("pw_p_photos")}</span>
+              <span className="sm:hidden">{w("pw_p_photos_short")}</span>
             </button>
 
             {hasMultiple && (

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Layers, ShieldCheck, Info } from "lucide-react";
+import { useSiteText } from "@/components/portal/SiteTextProvider";
 
 interface PhaseItem {
   phaseName: string;
@@ -27,17 +28,18 @@ export function ProjectMasterPlanViewer({
   reraNumber,
 }: ProjectMasterPlanViewerProps) {
   const [activeTab, setActiveTab] = useState<number>(0);
+  const w = useSiteText();
 
   const tabs = [
     {
-      label: "Master Layout",
+      label: w("pw_mp_master"),
       url: masterPlanUrl,
       title: `${projectName} - Master Site Layout`,
     },
     ...phases.map((p, i) => ({
-      label: p.phaseName || `Phase ${i + 1}`,
+      label: p.phaseName || w("pw_mp_phase", { n: i + 1 }),
       url: p.imageUrl || masterPlanUrl,
-      title: `${projectName} - ${p.phaseName || `Phase ${i + 1}`}`,
+      title: `${projectName} - ${p.phaseName || w("pw_mp_phase", { n: i + 1 })}`,
       phase: p,
     })),
   ].filter((t) => Boolean(t.url));
@@ -56,10 +58,10 @@ export function ProjectMasterPlanViewer({
           </div>
           <div>
             <span className="text-[10px] font-bold uppercase tracking-widest text-brass block">
-              03 &mdash; Development Blueprint
+              {w("pw_mp_label")}
             </span>
             <h3 className="font-serif font-bold text-base sm:text-lg text-paper">
-              Master Plan &amp; Phasing Blueprints
+              {w("pw_mp_title")}
             </h3>
           </div>
         </div>
@@ -93,17 +95,19 @@ export function ProjectMasterPlanViewer({
             alt={activeItem.title}
             className="w-full h-full object-contain p-4"
           />
-          <div className="absolute bottom-2 right-2 px-2 py-0.5 bg-ink-green text-brass text-[9px] font-mono uppercase tracking-widest border border-brass">
-            Sanction Plan Blueprint
-          </div>
+          {w("pw_mp_stamp") && (
+            <div className="absolute bottom-2 right-2 px-2 py-0.5 bg-ink-green text-brass text-[9px] font-mono uppercase tracking-widest border border-brass">
+              {w("pw_mp_stamp")}
+            </div>
+          )}
         </div>
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-ink">
           <span className="flex items-center gap-1.5">
             <ShieldCheck className="size-4 text-brass" strokeWidth={1.5} />
             <span>
-              MahaRERA Registration:{" "}
-              {reraNumber || "Approved Project Blueprint"}
+              {w("pw_mp_rera")}{" "}
+              {reraNumber || w("pw_mp_rera_na")}
             </span>
           </span>
           <span className="font-bold text-ink-green uppercase text-[11px] tracking-wider">

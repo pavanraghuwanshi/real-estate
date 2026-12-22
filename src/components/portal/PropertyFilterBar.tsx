@@ -24,27 +24,29 @@ import {
 } from "lucide-react";
 import { appendTenantQuery, uniqueLocationNames } from "@/lib/portalUtils";
 import { StyledSelect } from "@/components/portal/StyledSelect";
+import { useSiteText } from "@/components/portal/SiteTextProvider";
+import type { SiteText } from "@/lib/siteText";
 
-const CATEGORY_OPTIONS = [
-  { value: "", label: "All types" },
-  { value: "Residential", label: "Residential" },
-  { value: "Commercial", label: "Commercial" },
-  { value: "Plot", label: "Plot / Land" },
+const categoryOptions = (w: SiteText) => [
+  { value: "", label: w("pw_fl_cat_all") },
+  { value: "Residential", label: w("pw_fl_cat_res") },
+  { value: "Commercial", label: w("pw_fl_cat_com") },
+  { value: "Plot", label: w("pw_fl_cat_plot") },
 ];
 
-const BEDROOM_OPTIONS = [
-  { value: "", label: "Any" },
-  { value: "1", label: "1 BHK" },
-  { value: "2", label: "2 BHK" },
-  { value: "3", label: "3 BHK" },
-  { value: "4", label: "4+ BHK" },
+const bedroomOptions = (w: SiteText) => [
+  { value: "", label: w("pw_fl_bed_any") },
+  { value: "1", label: w("pw_fl_bed_n", { n: 1 }) },
+  { value: "2", label: w("pw_fl_bed_n", { n: 2 }) },
+  { value: "3", label: w("pw_fl_bed_n", { n: 3 }) },
+  { value: "4", label: w("pw_fl_bed_4") },
 ];
 
-const SORT_OPTIONS = [
-  { value: "featured", label: "Featured" },
-  { value: "price_asc", label: "Price: low to high" },
-  { value: "price_desc", label: "Price: high to low" },
-  { value: "newest", label: "Newest" },
+const sortOptions = (w: SiteText) => [
+  { value: "featured", label: w("pw_fl_sort_featured") },
+  { value: "price_asc", label: w("pw_fl_sort_low") },
+  { value: "price_desc", label: w("pw_fl_sort_high") },
+  { value: "newest", label: w("pw_fl_sort_new") },
 ];
 
 export interface PropertyFilterValues {
@@ -65,12 +67,13 @@ export const EMPTY_PROPERTY_FILTERS: PropertyFilterValues = {
   sort: "featured",
 };
 
-const TRANSACTION_TABS = [
-  { label: "All Properties", value: "" },
-  { label: "For Sale", value: "Sale" },
-  { label: "For Rent", value: "Rent" },
-  { label: "For Lease", value: "Lease" },
-];
+const transactionTabs = (w: SiteText) =>
+  [
+    { label: w("pw_fl_tab_all"), value: "" },
+    { label: w("pw_fl_tab_sale"), value: "Sale" },
+    { label: w("pw_fl_tab_rent"), value: "Rent" },
+    { label: w("pw_fl_tab_lease"), value: "Lease" },
+  ].filter((tab) => tab.label);
 
 interface PropertyFilterBarProps {
   tenant: { agency?: string; adminId?: string };
@@ -93,6 +96,7 @@ export function PropertyFilterBar({
   className = "",
 }: PropertyFilterBarProps) {
   const router = useRouter();
+  const w = useSiteText();
   const [values, setValues] = useState<PropertyFilterValues>({
     ...EMPTY_PROPERTY_FILTERS,
     ...Object.fromEntries(
@@ -142,7 +146,7 @@ export function PropertyFilterBar({
       <div className="flex items-center justify-between gap-2 sm:gap-3 px-0.5 sm:px-1 pb-2.5 sm:pb-3">
         {/* Phones: one swipeable row of tabs instead of wrapping to 2-3 rows */}
         <div className="-mx-0.5 flex min-w-0 gap-1.5 overflow-x-auto px-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible">
-          {TRANSACTION_TABS.map((tab) => {
+          {transactionTabs(w).map((tab) => {
             const isActive =
               values.transactionType.toLowerCase() === tab.value.toLowerCase();
             return (
@@ -161,14 +165,16 @@ export function PropertyFilterBar({
             );
           })}
         </div>
-        <Link
-          href={appendTenantQuery("/portal-projects", tenant)}
-          aria-label="New projects"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 px-3 sm:px-4 py-2 text-xs font-semibold text-slate-700 hover:border-slate-900 transition-colors"
-        >
-          <Building className="size-3.5" />
-          <span className="hidden min-[400px]:inline">New projects</span>
-        </Link>
+        {w("pw_fl_projects") && (
+          <Link
+            href={appendTenantQuery("/portal-projects", tenant)}
+            aria-label={w("pw_fl_projects")}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 px-3 sm:px-4 py-2 text-xs font-semibold text-slate-700 hover:border-slate-900 transition-colors"
+          >
+            <Building className="size-3.5" />
+            <span className="hidden min-[400px]:inline">{w("pw_fl_projects")}</span>
+          </Link>
+        )}
       </div>
 
       <form
@@ -183,12 +189,12 @@ export function PropertyFilterBar({
             <Search className="size-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[11px] font-medium text-slate-500">Keyword</span>
+            <span className="block text-[11px] font-medium text-slate-500">{w("pw_fl_keyword")}</span>
             <input
               type="text"
               value={values.search}
               onChange={(e) => setValues((v) => ({ ...v, search: e.target.value }))}
-              placeholder="Title, locality, landmark"
+              placeholder={w("pw_fl_keyword_ph")}
               className="w-full bg-transparent text-base sm:text-sm font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-medium focus:outline-none"
             />
           </span>
@@ -199,13 +205,13 @@ export function PropertyFilterBar({
             <MapPin className="size-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[11px] font-medium text-slate-500">City</span>
+            <span className="block text-[11px] font-medium text-slate-500">{w("pw_fl_city")}</span>
             <StyledSelect
               variant="bare"
-              ariaLabel="City"
+              ariaLabel={w("pw_fl_city")}
               value={values.city}
               onChange={(v) => change("city", v)}
-              options={[{ value: "", label: "All cities" }, ...cityOptions.map((c) => ({ value: c, label: c }))]}
+              options={[{ value: "", label: w("pw_fl_city_all") }, ...cityOptions.map((c) => ({ value: c, label: c }))]}
             />
           </span>
         </label>
@@ -215,13 +221,13 @@ export function PropertyFilterBar({
             <Home className="size-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[11px] font-medium text-slate-500">Category</span>
+            <span className="block text-[11px] font-medium text-slate-500">{w("pw_fl_category")}</span>
             <StyledSelect
               variant="bare"
-              ariaLabel="Category"
+              ariaLabel={w("pw_fl_category")}
               value={values.category}
               onChange={(v) => change("category", v)}
-              options={CATEGORY_OPTIONS}
+              options={categoryOptions(w)}
             />
           </span>
         </label>
@@ -231,13 +237,13 @@ export function PropertyFilterBar({
             <BedDouble className="size-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[11px] font-medium text-slate-500">Bedrooms</span>
+            <span className="block text-[11px] font-medium text-slate-500">{w("pw_fl_bedrooms")}</span>
             <StyledSelect
               variant="bare"
-              ariaLabel="Bedrooms"
+              ariaLabel={w("pw_fl_bedrooms")}
               value={values.bedrooms}
               onChange={(v) => change("bedrooms", v)}
-              options={BEDROOM_OPTIONS}
+              options={bedroomOptions(w)}
             />
           </span>
         </label>
@@ -247,13 +253,13 @@ export function PropertyFilterBar({
             <ArrowUpDown className="size-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[11px] font-medium text-slate-500">Sort by</span>
+            <span className="block text-[11px] font-medium text-slate-500">{w("pw_fl_sort")}</span>
             <StyledSelect
               variant="bare"
-              ariaLabel="Sort by"
+              ariaLabel={w("pw_fl_sort")}
               value={values.sort}
               onChange={(v) => change("sort", v)}
-              options={SORT_OPTIONS}
+              options={sortOptions(w)}
             />
           </span>
         </label>
@@ -264,13 +270,13 @@ export function PropertyFilterBar({
             className="flex-1 inline-flex items-center justify-center gap-2 rounded-[16px] sm:rounded-[18px] bg-slate-950 px-6 py-3 sm:py-3.5 text-sm font-semibold text-white hover:bg-ink-green transition-colors cursor-pointer"
           >
             <SlidersHorizontal className="size-4" />
-            Search
+            {w("pw_fl_search")}
           </button>
           <button
             type="button"
             onClick={reset}
-            title="Reset filters"
-            aria-label="Reset filters"
+            title={w("pw_fl_reset")}
+            aria-label={w("pw_fl_reset")}
             className="grid w-12 place-items-center rounded-[18px] bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-400 transition-colors cursor-pointer"
           >
             <RotateCcw className="size-4" />

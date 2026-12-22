@@ -12,6 +12,7 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, BadgeIndianRupee, Home, Sparkles, Timer, Users, X } from "lucide-react";
 import { RegisterPropertyModal } from "@/components/portal/RegisterPropertyCTA";
+import { useSiteText } from "@/components/portal/SiteTextProvider";
 
 const SHOW_AFTER_MS = 5_500; // just after the "Hi there" greeting (4s, desktop only)
 
@@ -42,6 +43,7 @@ export function RegisterPropertyBubble({
 }: RegisterPropertyBubbleProps) {
   const pos = POSITION_STYLES[position] || POSITION_STYLES.bottom;
   const reduceMotion = useReducedMotion();
+  const w = useSiteText();
   const [visible, setVisible] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const enabled = Boolean(adminId || agencySlug);
@@ -107,10 +109,12 @@ export function RegisterPropertyBubble({
                   <Home className="size-4" />
                 </span>
                 <span className="flex flex-col items-start leading-tight">
-                  <span>List your property</span>
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-600">
-                    100% Free
-                  </span>
+                  <span>{w("pw_bb_small")}</span>
+                  {w("pw_bb_free") && (
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-600">
+                      {w("pw_bb_free")}
+                    </span>
+                  )}
                 </span>
               </button>
               <button
@@ -201,10 +205,10 @@ export function RegisterPropertyBubble({
                         animate={reduceMotion ? undefined : { scale: [1, 1.08, 1] }}
                         transition={reduceMotion ? undefined : { duration: 1.3, repeat: Infinity }}
                       >
-                        <Sparkles className="size-3" /> 100% Free
+                        <Sparkles className="size-3" /> {w("pw_bb_free")}
                       </motion.span>
                       <div className="mt-1 text-[15px] font-bold leading-tight">
-                        Want to sell or rent out your property?
+                        {w("pw_bb_title")}
                       </div>
                     </div>
                   </div>
@@ -214,10 +218,10 @@ export function RegisterPropertyBubble({
                 <div className="px-4 pt-3 pb-4">
                   <ul className="space-y-1.5">
                     {[
-                      { icon: BadgeIndianRupee, text: "Zero listing charges" },
-                      { icon: Users, text: "Reach genuine buyers & tenants" },
-                      { icon: Timer, text: "List in just 2 minutes" },
-                    ].map(({ icon: Icon, text }) => (
+                      { icon: BadgeIndianRupee, text: w("pw_bb_point1") },
+                      { icon: Users, text: w("pw_bb_point2") },
+                      { icon: Timer, text: w("pw_bb_point3") },
+                    ].filter((p) => p.text).map(({ icon: Icon, text }) => (
                       <li key={text} className="flex items-center gap-2 text-xs font-medium text-slate-700">
                         <span
                           className="grid size-5 shrink-0 place-items-center rounded-full"
@@ -250,7 +254,7 @@ export function RegisterPropertyBubble({
                         transition={{ duration: 1.2, repeat: Infinity, repeatDelay: 1.6 }}
                       />
                     )}
-                    <span className="relative">Register My Property — Free</span>
+                    <span className="relative">{w("pw_bb_button")}</span>
                     <motion.span
                       className="relative"
                       animate={reduceMotion ? undefined : { x: [0, 4, 0] }}
@@ -259,9 +263,9 @@ export function RegisterPropertyBubble({
                       <ArrowRight className="size-3.5" />
                     </motion.span>
                   </motion.button>
-                  <p className="mt-2 text-center text-[10px] text-slate-400">
-                    Our team verifies & promotes your listing
-                  </p>
+                  {w("pw_bb_note") && (
+                    <p className="mt-2 text-center text-[10px] text-slate-400">{w("pw_bb_note")}</p>
+                  )}
                 </div>
               </div>
             </motion.div>

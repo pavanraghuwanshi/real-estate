@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useSiteText } from "@/components/portal/SiteTextProvider";
 import {
   ArrowUpRight,
   Layers,
@@ -55,12 +56,13 @@ export function ProjectCard({
     tenant,
   );
 
+  const w = useSiteText();
   const priceDisplay =
     project.pricingMode === "per_sqft" && project.pricePerUnitArea
       ? `₹ ${project.pricePerUnitArea.toLocaleString("en-IN")} / sq.ft`
       : project.price
-        ? `From ${formatPrice(project.price)}`
-        : "Price on request";
+        ? w("pw_pc_from", { price: formatPrice(project.price) })
+        : w("pw_pc_price_na");
   const pretty = (v?: string) => (v || "").replace(/_/g, " ");
 
   return (
@@ -91,11 +93,11 @@ export function ProjectCard({
 
           <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
             <span className="rounded-full bg-white/90 backdrop-blur px-3 py-1 text-[11px] font-semibold capitalize text-slate-900">
-              {pretty(project.constructionStatus) || "New launch"}
+              {pretty(project.constructionStatus) || w("pw_pc_status")}
             </span>
-            {project.reraNumber && (
+            {project.reraNumber && w("pw_pc_rera") && (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/90 px-2.5 py-1 text-[10px] font-semibold text-white">
-                <ShieldCheck className="size-3" /> RERA
+                <ShieldCheck className="size-3" /> {w("pw_pc_rera")}
               </span>
             )}
           </div>
@@ -127,7 +129,7 @@ export function ProjectCard({
             )}
             {project.totalUnits ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 font-medium text-slate-600">
-                <Layers className="size-3.5" /> {project.totalUnits} units
+                <Layers className="size-3.5" /> {w("pw_pc_units", { n: project.totalUnits })}
               </span>
             ) : null}
             {project.carpetArea ? (
@@ -135,7 +137,7 @@ export function ProjectCard({
                 className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 font-medium text-slate-600"
                 title={project.areaDescription || undefined}
               >
-                <Maximize2 className="size-3.5" /> {project.carpetArea.toLocaleString("en-IN")} sq.ft
+                <Maximize2 className="size-3.5" /> {w("pw_pc_sqft", { n: project.carpetArea.toLocaleString("en-IN") })}
               </span>
             ) : null}
           </div>
@@ -145,7 +147,7 @@ export function ProjectCard({
               <span className="flex min-w-0 items-center gap-1.5 truncate">
                 <Building2 className="size-3.5 shrink-0" strokeWidth={1.6} />
                 <span className="truncate font-medium text-slate-700">
-                  {project.agency?.agencyName || "Verified agency"}
+                  {project.agency?.agencyName || w("pw_card_agency")}
                 </span>
               </span>
               {project.agency?.phone ? (
@@ -184,7 +186,7 @@ export function ProjectCard({
                 }}
                 className="rounded-full border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-slate-900 hover:text-slate-900 transition-colors cursor-pointer"
               >
-                Enquire
+                {w("pw_card_enquire")}
               </button>
               <Link
                 href={projectUrl}

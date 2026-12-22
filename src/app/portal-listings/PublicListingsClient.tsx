@@ -15,6 +15,7 @@ import { PropertyFilterBar } from "@/components/portal/PropertyFilterBar";
 import { SanitizedPublicProperty } from "@/services/publicPortalService";
 import { PropertyCard } from "@/components/property/PropertyCard";
 import { PropertyInquiryModal } from "@/components/property/PropertyInquiryModal";
+import { getSiteText } from "@/lib/siteText";
 
 interface PublicListingsClientProps {
   initialProperties: SanitizedPublicProperty[];
@@ -106,14 +107,22 @@ export function PublicListingsClient({
     });
 
   const tenantQ = { agency: activeAgencySlug, adminId: activeAdminId };
+  const settings = agencyBranding?.settings;
+  const company =
+    settings?.branding?.companyName?.trim() || agencyBranding?.agencyName || "";
+  const w = getSiteText(settings, { company });
   const heroTitle =
     transactionType === "Sale"
-      ? "Homes for sale"
+      ? w("pw_l_title_sale")
       : transactionType === "Rent"
-        ? "Properties for rent"
+        ? w("pw_l_title_rent")
         : transactionType === "Lease"
-          ? "Spaces for lease"
-          : "Find your perfect property";
+          ? w("pw_l_title_lease")
+          : w("pw_l_title_all");
+  // "{company} listings" without a company name reads oddly: keep the old wording
+  const eyebrow = agencyBranding?.agencyName
+    ? w("pw_l_eyebrow", { company: agencyBranding.agencyName })
+    : "Verified listings";
   const pageNumbers = Array.from(
     { length: initialPagination.totalPages },
     (_, i) => i + 1,
@@ -130,17 +139,17 @@ export function PublicListingsClient({
         compact
         overlapBottom
         crumbs={[
-          { label: "Home", href: appendTenantQuery("/portal-properties", tenantQ) },
-          { label: "Properties" },
+          { label: w("pw_crumb_home"), href: appendTenantQuery("/portal-properties", tenantQ) },
+          { label: w("pw_l_crumb") },
         ]}
-        eyebrow={agencyBranding?.agencyName ? `${agencyBranding.agencyName} listings` : "Verified listings"}
+        eyebrow={eyebrow || undefined}
         title={heroTitle}
-        subtitle="Explore residential homes, commercial spaces and plots — filter by city, type and budget."
+        subtitle={w("pw_l_subtitle") || undefined}
         aside={
           <div className="flex flex-col items-end gap-3">
-            <GlassStat value={initialPagination.total} label="Properties available" />
+            <GlassStat value={initialPagination.total} label={w("pw_l_stat_total")} />
             {cityOptions.length > 0 && (
-              <GlassStat value={cityOptions.length} label="Cities & localities" />
+              <GlassStat value={cityOptions.length} label={w("pw_l_stat_cities")} />
             )}
           </div>
         }
@@ -184,17 +193,17 @@ export function PublicListingsClient({
               <Building className="size-7 text-slate-500" strokeWidth={1.5} />
             </span>
             <h3 className="mt-4 text-lg font-semibold text-slate-900">
-              No properties match your filters
+              {w("pw_l_empty_title")}
             </h3>
             <p className="mt-1 text-sm text-slate-500">
-              Try a different city, type or transaction filter.
+              {w("pw_l_empty_text")}
             </p>
             <button
               type="button"
               onClick={handleReset}
               className="mt-5 inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-ink-green cursor-pointer"
             >
-              <RotateCcw className="size-4" /> Reset all filters
+              <RotateCcw className="size-4" /> {w("pw_l_reset")}
             </button>
           </div>
         )}

@@ -2,6 +2,7 @@
 
 import React from "react";
 import { ExternalLink, Play } from "lucide-react";
+import { useSiteText } from "@/components/portal/SiteTextProvider";
 import {
   extractYouTubeVideoId,
   getInstagramEmbedUrl,
@@ -28,11 +29,14 @@ interface SocialMediaShowcaseProps {
 export function SocialMediaShowcase({
   items,
   channelUrl,
-  eyebrow = "Video & Social Showcase",
-  heading = "Property Walkthroughs & Social Highlights",
+  eyebrow: eyebrowProp,
+  heading: headingProp,
   compactSingle = false,
   columns = 4,
 }: SocialMediaShowcaseProps) {
+  const w = useSiteText();
+  const eyebrow = eyebrowProp ?? w("pw_v_eyebrow");
+  const heading = headingProp || w("pw_v_heading");
   const validItems = items.filter(
     (item) =>
       Boolean(item.socialMediaUrl) &&
@@ -209,7 +213,7 @@ export function SocialMediaShowcase({
                     )}
                   </div>
                   <div className="mt-3 text-xs font-bold text-white/80 group-hover:text-white transition-colors">
-                    View Post &rarr;
+                    {w("pw_v_view_post")}
                   </div>
                 </div>
               </a>
@@ -225,7 +229,7 @@ export function SocialMediaShowcase({
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 hover:bg-brass hover:text-white transition-colors"
             >
-              <span>Visit YouTube Channel</span>
+              <span>{w("pw_v_channel")}</span>
               <ExternalLink className="size-3.5" />
             </a>
           </div>

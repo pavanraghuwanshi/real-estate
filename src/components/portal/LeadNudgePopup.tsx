@@ -34,6 +34,7 @@ import {
 import { appendTenantQuery, formatPropertyListingPrice, resolvePortalTenant } from "@/lib/portalUtils";
 import { isPlatformHost } from "@/lib/domains/normalize";
 import { normalizeLeadPopup, type LeadPopupIcon } from "@/lib/leadPopup";
+import { useSiteText } from "@/components/portal/SiteTextProvider";
 
 /** The card hides itself after this long unless the visitor is hovering over it. */
 const AUTO_HIDE_MS = 10_000;
@@ -88,7 +89,10 @@ interface SuggestedProperty {
   image?: string;
   location: string;
   price: string;
-  tag: string;
+  /** Badge parts, worded at render time (agency's page wording). */
+  bedrooms?: number;
+  typeName: string;
+  transactionType?: string;
   reason: "match" | "similar" | "random";
 }
 
@@ -168,11 +172,11 @@ async function pickSuggestion(pathname: string, adminId?: string): Promise<Sugge
   });
   const bedrooms =
     pick.residentialSpecs?.showBedroomsOnWebsite !== false && pick.residentialSpecs?.bedrooms
-      ? `${pick.residentialSpecs.bedrooms} BHK`
-      : "";
+      ? Number(pick.residentialSpecs.bedrooms)
+      : undefined;
 
   return {
-    title: pick.title || "Featured property",
+    title: pick.title || "",
     href: appendTenantQuery(`/portal-properties/${pick.slug || pick.id}`, tenant),
     image: pick.media?.featuredImage || pick.media?.images?.[0] || undefined,
     location: [pick.location?.landmark, pick.location?.city].filter(Boolean).join(", "),
@@ -181,17 +185,18 @@ async function pickSuggestion(pathname: string, adminId?: string): Promise<Sugge
       pricing: pick.pricing,
       areaUnit: pick.areaDetails?.areaUnit,
     }),
-    tag: [bedrooms, String(pick.propertyType || "").replace(/_/g, " "), pick.transactionType ? `For ${pick.transactionType}` : ""]
-      .filter(Boolean)
-      .join(" · "),
+    bedrooms,
+    typeName: String(pick.propertyType || "").replace(/_/g, " "),
+    transactionType: pick.transactionType || undefined,
     reason,
   };
 }
 
-const REASON_LABEL: Record<SuggestedProperty["reason"], string> = {
-  match: "Top match for your search",
-  similar: "You may also like",
-  random: "Handpicked for you",
+/** Label above the suggested property (Template Text → Suggested property card). */
+const REASON_KEY: Record<SuggestedProperty["reason"], string> = {
+  match: "pw_ng_match",
+  similar: "pw_ng_similar",
+  random: "pw_ng_random",
 };
 
 export function LeadNudgePopup({
@@ -209,6 +214,7 @@ export function LeadNudgePopup({
   const searchParams = useSearchParams();
   const searchKey = searchParams?.toString() || "";
   const reduceMotion = useReducedMotion();
+  const w = useSiteText();
   const [visible, setVisible] = useState(false);
   const [suggestion, setSuggestion] = useState<SuggestedProperty | null>(null);
   const [paused, setPaused] = useState(false);
@@ -480,7 +486,7 @@ export function LeadNudgePopup({
               >
                 <div className="mb-2 flex items-center gap-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
                   <Sparkles className="size-3.5 text-amber-500" />
-                  {REASON_LABEL[suggestion.reason]}
+                  {w(REASON_KEY[suggestion.reason])}
                 </div>
                 <Link
                   href={suggestion.href}
@@ -502,11 +508,20 @@ export function LeadNudgePopup({
                       </div>
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-slate-950/10 to-transparent" />
-                    {suggestion.tag && (
-                      <span className="absolute left-3 top-3 max-w-[calc(100%-1.5rem)] truncate rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-800 backdrop-blur">
-                        {suggestion.tag}
-                      </span>
-                    )}
+                    {(() => {
+                      const tag = [
+                        suggestion.bedrooms ? w("pw_bhk", { n: suggestion.bedrooms }) : "",
+                        suggestion.typeName,
+                        suggestion.transactionType ? w("pw_tx_for", { type: suggestion.transactionType }) : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ");
+                      return tag ? (
+                        <span className="absolute left-3 top-3 max-w-[calc(100%-1.5rem)] truncate rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-800 backdrop-blur">
+                          {tag}
+                        </span>
+                      ) : null;
+                    })()}
                     {suggestion.price && (
                       <span className="absolute bottom-3 left-3 text-lg font-bold text-white drop-shadow">
                         {suggestion.price}
@@ -515,7 +530,7 @@ export function LeadNudgePopup({
                   </div>
                   <div className="flex items-center gap-3 p-3 pl-4">
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-semibold text-slate-900">{suggestion.title}</div>
+                      <div className="truncate text-sm font-semibold text-slate-900">{suggestion.title || w("pw_ng_untitled")}</div>
                       {suggestion.location && (
                         <div className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-500">
                           <MapPin className="size-3 shrink-0" />
@@ -541,7 +556,7 @@ export function LeadNudgePopup({
                           transition={{ duration: 1.1, repeat: Infinity, repeatDelay: 1.8 }}
                         />
                       )}
-                      <span className="relative">View</span>
+                      <span className="relative">{w("pw_ng_view")}</span>
                       <ArrowRight className="relative size-3.5" />
                     </motion.span>
                   </div>

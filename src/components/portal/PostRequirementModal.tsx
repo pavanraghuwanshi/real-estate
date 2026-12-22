@@ -12,6 +12,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { AtSign, IndianRupee, Loader2, MapPin, Phone, Send, User, X } from "lucide-react";
 import { useSiteModal } from "@/hooks/useSiteModal";
 import { FieldShell, siteInputClass, sitePrimaryButtonClass } from "@/components/portal/site-ui";
+import { useSiteText } from "@/components/portal/SiteTextProvider";
 
 const LOOKING_TO = ["Buy", "Rent", "Lease"] as const;
 
@@ -54,6 +55,19 @@ export function PostRequirementModal({
 }) {
   // hides the floating chat buttons + locks page scroll while open
   useSiteModal(open);
+  const w = useSiteText();
+  /** Shown names of the choices (the saved value stays the same for the CRM). */
+  const lookingLabel: Record<string, string> = { Buy: w("pw_rq_buy"), Rent: w("pw_rq_rent"), Lease: w("pw_rq_lease") };
+  const typeLabel: Record<string, string> = {
+    "Flat / Apartment": w("pw_rq_t_flat"),
+    "House / Villa": w("pw_rq_t_house"),
+    "Plot / Land": w("pw_rq_t_plot"),
+    "Farmhouse / Farmland": w("pw_rq_t_farm"),
+    "Office": w("pw_rq_t_office"),
+    "Shop / Showroom": w("pw_rq_t_shop"),
+    "Warehouse / Industrial": w("pw_rq_t_warehouse"),
+    "Other": w("pw_rq_t_other"),
+  };
   const [form, setForm] = useState(EMPTY);
   const [submitting, setSubmitting] = useState(false);
 
@@ -67,17 +81,17 @@ export function PostRequirementModal({
   const set = (key: keyof typeof EMPTY, value: string) => setForm((f) => ({ ...f, [key]: value }));
 
   const warn = (text: string) =>
-    Swal.fire({ icon: "warning", title: "Almost there", text, confirmButtonColor: "#0e3b2e" });
+    Swal.fire({ icon: "warning", title: w("pw_lf_warn_title"), text, confirmButtonColor: "#0e3b2e" });
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.propertyType && !form.location.trim() && form.details.trim().length < 5) {
-      return void warn("Please tell us what you are looking for: property type, location or a few words.");
+      return void warn(w("pw_rq_w_empty"));
     }
-    if (form.name.trim().length < 2) return void warn("Please enter your name.");
-    if (!/^[+\d][\d\s-]{6,18}$/.test(form.phone.trim())) return void warn("Please enter a valid mobile number.");
+    if (form.name.trim().length < 2) return void warn(w("pw_lf_w_name"));
+    if (!/^[+\d][\d\s-]{6,18}$/.test(form.phone.trim())) return void warn(w("pw_lf_w_mobile"));
     if (form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email.trim())) {
-      return void warn("Please enter a valid email or leave it empty.");
+      return void warn(w("pw_lf_w_email"));
     }
 
     setSubmitting(true);
@@ -103,17 +117,17 @@ export function PostRequirementModal({
         }),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json?.success) throw new Error(json?.error || "Please try again in a moment.");
+      if (!res.ok || !json?.success) throw new Error(json?.error || w("pw_rq_err_text"));
       onClose();
       setForm(EMPTY);
       Swal.fire({
         icon: "success",
-        title: "Requirement received!",
-        text: "Thank you. Our team will call you shortly with matching options.",
+        title: w("pw_rq_ok_title"),
+        text: w("pw_rq_ok_text"),
         confirmButtonColor: "#0e3b2e",
       });
     } catch (err: any) {
-      Swal.fire({ icon: "error", title: "Could not send", text: err?.message, confirmButtonColor: "#0e3b2e" });
+      Swal.fire({ icon: "error", title: w("pw_rq_err_title"), text: err?.message, confirmButtonColor: "#0e3b2e" });
     } finally {
       setSubmitting(false);
     }
@@ -155,9 +169,9 @@ export function PostRequirementModal({
                   "radial-gradient(ellipse at 90% 0%, color-mix(in srgb, var(--brass) 55%, transparent), transparent 60%), linear-gradient(135deg, var(--deep-green), var(--ink-green))",
               }}
             >
-              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">Tell us what you need</span>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">{w("pw_rq_label")}</span>
               <h3 className="mt-1 pr-10 text-xl font-semibold tracking-tight">{title}</h3>
-              <p className="mt-1 text-xs text-white/75">We&apos;ll find matching properties and call you back.</p>
+              {w("pw_rq_text") && <p className="mt-1 text-xs text-white/75">{w("pw_rq_text")}</p>}
               <button
                 type="button"
                 onClick={onClose}
@@ -182,56 +196,56 @@ export function PostRequirementModal({
               />
 
               <div>
-                <div className="mb-2 text-[11px] font-semibold text-slate-500">I want to</div>
+                <div className="mb-2 text-[11px] font-semibold text-slate-500">{w("pw_rq_want")}</div>
                 <div className="flex flex-wrap gap-2">
-                  {LOOKING_TO.map((v) => (
+                  {LOOKING_TO.filter((v) => lookingLabel[v]).map((v) => (
                     <button key={v} type="button" onClick={() => set("lookingTo", v)}
                       className={chip(form.lookingTo === v)} style={chipStyle(form.lookingTo === v)}>
-                      {v}
+                      {lookingLabel[v]}
                     </button>
                   ))}
                 </div>
               </div>
 
               <div>
-                <div className="mb-2 text-[11px] font-semibold text-slate-500">Property type</div>
+                <div className="mb-2 text-[11px] font-semibold text-slate-500">{w("pw_rq_type")}</div>
                 <div className="flex flex-wrap gap-2">
-                  {PROPERTY_TYPES.map((v) => (
+                  {PROPERTY_TYPES.filter((v) => typeLabel[v]).map((v) => (
                     <button key={v} type="button" onClick={() => set("propertyType", form.propertyType === v ? "" : v)}
                       className={chip(form.propertyType === v)} style={chipStyle(form.propertyType === v)}>
-                      {v}
+                      {typeLabel[v]}
                     </button>
                   ))}
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <FieldShell label="Preferred location" icon={<MapPin className="size-3.5" />}>
+                <FieldShell label={w("pw_rq_location")} icon={<MapPin className="size-3.5" />}>
                   <input value={form.location} onChange={(e) => set("location", e.target.value)} maxLength={160}
-                    placeholder="e.g. Dharampeth, Nagpur" className={siteInputClass} />
+                    placeholder={w("pw_rq_location_ph")} className={siteInputClass} />
                 </FieldShell>
-                <FieldShell label="Budget" icon={<IndianRupee className="size-3.5" />}>
+                <FieldShell label={w("pw_rq_budget")} icon={<IndianRupee className="size-3.5" />}>
                   <input value={form.budget} onChange={(e) => set("budget", e.target.value)} maxLength={80}
-                    placeholder="e.g. 60 – 80 Lakh / 25k per month" className={siteInputClass} />
+                    placeholder={w("pw_rq_budget_ph")} className={siteInputClass} />
                 </FieldShell>
               </div>
 
-              <FieldShell label="Your requirement">
+              <FieldShell label={w("pw_rq_details")}>
                 <textarea value={form.details} onChange={(e) => set("details", e.target.value)} rows={3} maxLength={1500}
-                  placeholder="e.g. 3 BHK, east facing, near a school, ready to move…" className={`${siteInputClass} resize-none`} />
+                  placeholder={w("pw_rq_details_ph")} className={`${siteInputClass} resize-none`} />
               </FieldShell>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <FieldShell label="Your name" icon={<User className="size-3.5" />} required>
+                <FieldShell label={w("pw_lf_name")} icon={<User className="size-3.5" />} required>
                   <input value={form.name} onChange={(e) => set("name", e.target.value)} maxLength={80}
                     autoComplete="name" className={siteInputClass} />
                 </FieldShell>
-                <FieldShell label="Mobile number" icon={<Phone className="size-3.5" />} required>
+                <FieldShell label={w("pw_rq_mobile")} icon={<Phone className="size-3.5" />} required>
                   <input type="tel" inputMode="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} maxLength={20}
                     autoComplete="tel" className={siteInputClass} />
                 </FieldShell>
               </div>
-              <FieldShell label="Email (optional)" icon={<AtSign className="size-3.5" />}>
+              <FieldShell label={w("pw_rq_email")} icon={<AtSign className="size-3.5" />}>
                 <input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} maxLength={120}
                   autoComplete="email" className={siteInputClass} />
               </FieldShell>
@@ -241,7 +255,7 @@ export function PostRequirementModal({
             <div className="shrink-0 border-t border-slate-100 px-6 sm:px-7 py-4">
               <button type="submit" disabled={submitting} className={`${sitePrimaryButtonClass} w-full`}>
                 {submitting ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-                {submitting ? "Sending…" : "Submit requirement"}
+                {submitting ? w("pw_pf_sending") : w("pw_rq_submit")}
               </button>
             </div>
           </motion.form>

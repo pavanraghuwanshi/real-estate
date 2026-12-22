@@ -20,6 +20,7 @@ import {
 import { appendTenantQuery } from "@/lib/portalUtils";
 import { motion } from "motion/react";
 import { GlassStat, PageHero, Reveal } from "@/components/portal/site-ui";
+import { useSiteText } from "@/components/portal/SiteTextProvider";
 
 export interface TestimonialItem {
   name: string;
@@ -50,11 +51,11 @@ function getInitials(name?: string) {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-function formatRoleLine(designation?: string, company?: string) {
+function formatRoleLine(designation: string | undefined, company: string | undefined, fallback: string) {
   const d = designation?.trim();
   const c = company?.trim();
   if (d && c) return `${d} · ${c}`;
-  return d || c || "Verified Client";
+  return d || c || fallback;
 }
 
 export function PortalTestimonialsClient({
@@ -75,6 +76,7 @@ export function PortalTestimonialsClient({
     settings?.branding?.companyName ||
     agencyBranding?.agencyName ||
     "Real Estate Agency";
+  const w = useSiteText();
 
   const rawTestimonials: TestimonialItem[] = useMemo(() => {
     const list = Array.isArray(settings?.testimonials)
@@ -149,7 +151,7 @@ export function PortalTestimonialsClient({
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-ink-green text-paper shadow-xs">
         <Play className="size-2.5" />
-        Video
+        {w("pw_r_badge_video")}
       </span>
     );
   };
@@ -158,24 +160,24 @@ export function PortalTestimonialsClient({
     <div className="pb-10 min-h-[70vh]">
       <PageHero
         crumbs={[
-          { label: "Home", href: appendTenantQuery("/portal-properties", tenant) },
-          { label: "Client stories" },
+          { label: w("pw_crumb_home"), href: appendTenantQuery("/portal-properties", tenant) },
+          { label: w("pw_r_crumb") },
         ]}
-        eyebrow="Success stories"
+        eyebrow={w("pw_r_eyebrow") || undefined}
         title={
           <>
-            Stories from <span className="font-light">happy homeowners</span>
+            {w("pw_r_title")} <span className="font-light">{w("pw_r_title_light")}</span>
           </>
         }
-        subtitle={`Real experiences from buyers, investors and partners who worked with ${displayName}.`}
+        subtitle={w("pw_r_subtitle", { company: displayName }) || undefined}
         aside={
           rawTestimonials.length > 0 ? (
             <div className="flex flex-col items-end gap-3">
-              <GlassStat value={rawTestimonials.length} label="Client stories" />
+              <GlassStat value={rawTestimonials.length} label={w("pw_r_stat_stories")} />
               {hasVideos && (
                 <GlassStat
                   value={rawTestimonials.filter((t) => t.videoUrl?.trim()).length}
-                  label="Video reviews"
+                  label={w("pw_r_stat_videos")}
                 />
               )}
             </div>
@@ -186,9 +188,9 @@ export function PortalTestimonialsClient({
       {rawTestimonials.length > 0 && hasVideos && hasWritten && (
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-8 flex flex-wrap gap-2">
           {[
-            { id: "all" as const, label: `All stories (${rawTestimonials.length})` },
-            { id: "video" as const, label: "Video stories" },
-            { id: "written" as const, label: "Written reviews" },
+            { id: "all" as const, label: w("pw_r_tab_all", { n: rawTestimonials.length }) },
+            { id: "video" as const, label: w("pw_r_tab_video") },
+            { id: "written" as const, label: w("pw_r_tab_written") },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -214,26 +216,24 @@ export function PortalTestimonialsClient({
               <Quote className="size-5" />
             </div>
             <h2 className="font-serif text-2xl font-bold text-ink-green">
-              Client Stories Coming Soon
+              {w("pw_r_empty_title")}
             </h2>
             <p className="text-sm text-muted-ink mt-2 leading-relaxed">
-              {displayName} is curating verified homeowner walkthroughs and
-              client reviews. Explore our active properties or connect with our
-              advisory team directly.
+              {w("pw_r_empty_text", { company: displayName })}
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Link
                 href={appendTenantQuery("/portal-listings", tenant)}
                 className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold bg-slate-900 text-white hover:bg-ink-green transition"
               >
-                Explore Properties
+                {w("pw_r_empty_btn1")}
                 <ArrowRight className="size-3.5" />
               </Link>
               <Link
                 href={appendTenantQuery("/portal-contact", tenant)}
                 className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold bg-white text-slate-900 border border-slate-300 hover:border-slate-900 transition"
               >
-                Contact Advisory
+                {w("pw_r_empty_btn2")}
               </Link>
             </div>
           </div>
@@ -245,7 +245,7 @@ export function PortalTestimonialsClient({
               const thumbUrl =
                 item.imageUrl?.trim() ||
                 (ytId ? getYouTubeThumbnailUrl(ytId) : "");
-              const roleLine = formatRoleLine(item.designation, item.company);
+              const roleLine = formatRoleLine(item.designation, item.company, w("pw_r_verified"));
               const hasVideoLink = Boolean(item.videoUrl?.trim());
 
               if (style === "video") {
@@ -274,7 +274,7 @@ export function PortalTestimonialsClient({
                       ) : (
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/90 text-ink-green">
                           <CheckCircle2 className="size-3 text-brass" />
-                          Verified Client
+                          {w("pw_r_verified")}
                         </span>
                       )}
                       {item.details && (
@@ -311,7 +311,7 @@ export function PortalTestimonialsClient({
                         </span>
                         <div className="min-w-0">
                           <div className="text-xs font-bold text-slate-900 truncate">
-                            {item.name || "Verified Client"}
+                            {item.name || w("pw_r_verified")}
                           </div>
                           <div className="text-[11px] text-slate-600 truncate">
                             {roleLine}
@@ -364,7 +364,7 @@ export function PortalTestimonialsClient({
                         )}
                         <div className="min-w-0">
                           <div className="text-sm font-bold text-paper truncate">
-                            {item.name || "Verified Client"}
+                            {item.name || w("pw_r_verified")}
                           </div>
                           <div className="text-[11px] text-paper/75 truncate">
                             {roleLine}
@@ -433,7 +433,7 @@ export function PortalTestimonialsClient({
 
                     <div className="pt-2 border-t border-white/20">
                       <div className="text-sm font-bold text-paper">
-                        {item.name || "Verified Client"}
+                        {item.name || w("pw_r_verified")}
                       </div>
                       <div className="text-[11px] text-paper/85">
                         {roleLine}
@@ -470,6 +470,7 @@ export function PortalTestimonialsClient({
                   {formatRoleLine(
                     activeTestimonial.designation,
                     activeTestimonial.company,
+                    w("pw_r_verified"),
                   )}
                 </p>
               </div>
@@ -527,7 +528,7 @@ export function PortalTestimonialsClient({
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-ink-green text-paper text-xs font-bold hover:bg-deep-green transition"
                   >
                     <ExternalLink className="size-4" />
-                    Watch {getSocialPlatformLabel(videoUrl)}
+                    {w("pw_r_watch", { platform: getSocialPlatformLabel(videoUrl) })}
                   </a>
                 );
               })()}
@@ -556,7 +557,7 @@ export function PortalTestimonialsClient({
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-brass hover:underline"
                   >
                     <ExternalLink className="size-3.5" />
-                    Open Original {getSocialPlatformLabel(activeTestimonial.videoUrl)}
+                    {w("pw_r_open", { platform: getSocialPlatformLabel(activeTestimonial.videoUrl) })}
                   </a>
                 </div>
               )}

@@ -287,7 +287,7 @@ export function PortalContactClient({
                     <div className="mt-4 text-xs font-semibold text-slate-500">
                       {badgeText}
                       {badgeText && registrationNumber ? " · " : ""}
-                      {registrationNumber ? `RERA No.: ${registrationNumber}` : ""}
+                      {registrationNumber ? `${w("pw_rera_no").replace(/:?$/, ":")} ${registrationNumber}` : ""}
                     </div>
                   )}
                   {extra.affiliations.length > 0 && (
@@ -517,7 +517,7 @@ export function PortalContactClient({
                       <div className="truncate text-[11px] text-slate-500">
                         {badgeText}
                         {badgeText && registrationNumber ? " · " : ""}
-                        {registrationNumber ? `RERA No. ${registrationNumber}` : ""}
+                        {registrationNumber ? `${w("pw_rera_no")} ${registrationNumber}` : ""}
                       </div>
                     )}
                   </div>

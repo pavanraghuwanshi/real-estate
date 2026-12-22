@@ -46,6 +46,8 @@ import { ProjectDetailInquiryForm } from "@/components/project/ProjectDetailInqu
 import { ProjectInquiryModal } from "@/components/project/ProjectInquiryModal";
 import { SocialMediaShowcase } from "@/components/portal/SocialMediaShowcase";
 import { Reveal } from "@/components/portal/site-ui";
+import { useSiteText } from "@/components/portal/SiteTextProvider";
+import type { SiteText } from "@/lib/siteText";
 import { normalizeSocialMediaUrls } from "@/lib/socialMediaUtils";
 import { formatPrice } from "@/lib/portalUtils";
 import { getPropertyAreaMeta } from "@/lib/propertyFormHelpers";
@@ -81,6 +83,9 @@ function amenityMeta(amenity: string): { Icon: LucideIcon; category: AmenityCate
   if (/(lift|elevator)/.test(l)) return { Icon: ArrowUpDown, category: "Utilities" };
   return { Icon: Sparkles, category: "Lifestyle" };
 }
+
+/** Amenity group name shown on the filter chips (Template Text → Launchpad). */
+const amenityCategoryLabel = (w: SiteText, c: string) => w(`pw_amc_${c.toLowerCase()}`) || c;
 
 function formatMonthYear(iso?: string) {
   if (!iso) return "";
@@ -191,6 +196,7 @@ export function ProjectLandingTemplate(props: ProjectLandingTemplateProps) {
 function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
   const { project, adminId, officePhone, backHref, youtubeChannelUrl } = props;
   const d = useProjectData(props);
+  const w = useSiteText();
   const [enquiryOpen, setEnquiryOpen] = useState(false);
   const [amenityFilter, setAmenityFilter] = useState<"All" | AmenityCategory>("All");
   const [planIndex, setPlanIndex] = useState(0);
@@ -201,25 +207,25 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
     amenityFilter === "All" ? amenities : amenities.filter((a) => amenityMeta(a).category === amenityFilter);
 
   const facts = [
-    { Icon: Building2, label: "Developer", value: project.developerName },
-    { Icon: Layers, label: "Project type", value: project.projectType },
-    { Icon: Hammer, label: "Status", value: project.constructionStatus },
-    { Icon: CalendarCheck, label: "Possession", value: d.possession },
-    { Icon: Ruler, label: d.areaMeta.shortLabel || "Area", value: d.areaText },
+    { Icon: Building2, label: w("pw_lp_f_developer"), value: project.developerName },
+    { Icon: Layers, label: w("pw_lp_f_type"), value: project.projectType },
+    { Icon: Hammer, label: w("pw_lp_f_status"), value: project.constructionStatus },
+    { Icon: CalendarCheck, label: w("pw_lp_f_possession"), value: d.possession },
+    { Icon: Ruler, label: d.areaMeta.shortLabel || w("pw_lp_f_area"), value: d.areaText },
     {
       Icon: BadgeCheck,
-      label: "Units available",
-      value: project.totalUnits > 0 ? `${project.availableUnits} of ${project.totalUnits}` : "",
+      label: w("pw_lp_f_units"),
+      value: project.totalUnits > 0 ? w("pw_lp_f_units_value", { available: project.availableUnits, total: project.totalUnits }) : "",
     },
   ].filter((f) => f.value);
 
   const navItems = [
-    { id: "lp-overview", label: "Overview" },
-    { id: "lp-pricing", label: "Pricing" },
-    amenities.length ? { id: "lp-amenities", label: "Amenities" } : null,
-    d.gallery.length > 1 ? { id: "lp-gallery", label: "Gallery" } : null,
-    d.floorPlans.length ? { id: "lp-plans", label: "Floor plans" } : null,
-    { id: "lp-location", label: "Location" },
+    { id: "lp-overview", label: w("pw_lp_nav_overview") },
+    { id: "lp-pricing", label: w("pw_lp_nav_pricing") },
+    amenities.length ? { id: "lp-amenities", label: w("pw_lp_nav_amenities") } : null,
+    d.gallery.length > 1 ? { id: "lp-gallery", label: w("pw_lp_nav_gallery") } : null,
+    d.floorPlans.length ? { id: "lp-plans", label: w("pw_lp_nav_plans") } : null,
+    { id: "lp-location", label: w("pw_lp_nav_location") },
   ].filter(Boolean) as Array<{ id: string; label: string }>;
 
   const enquiryProject = {
@@ -251,7 +257,7 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
             href={backHref}
             className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold backdrop-blur hover:bg-white/20"
           >
-            <ArrowLeft className="size-3.5" /> All projects
+            <ArrowLeft className="size-3.5" /> {w("pw_lp_all_projects")}
           </Link>
 
           <div className="mt-8 grid gap-10 lg:grid-cols-12 lg:items-center">
@@ -259,7 +265,7 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
               <div className="flex flex-wrap items-center gap-2">
                 {project.reraNumber && (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--brass)]/60 bg-black/30 px-3 py-1 text-[11px] font-semibold text-[color:var(--brass)]">
-                    <ShieldCheck className="size-3.5" /> RERA: {project.reraNumber}
+                    <ShieldCheck className="size-3.5" /> {w("pw_lp_rera", { rera: project.reraNumber })}
                   </span>
                 )}
                 <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/85">
@@ -273,28 +279,28 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
                 <MapPin className="size-4 shrink-0 text-[color:var(--brass)]" />
                 {d.locationLine || project.location?.address}
                 <span className="text-white/40">·</span>
-                <span>By {project.developerName}</span>
+                <span>{w("pw_lp_by", { developer: project.developerName })}</span>
               </p>
 
               <div className="mt-6">
                 {d.priceDisplay ? (
                   <p className="text-sm text-white/70">
-                    {project.pricingMode === "per_sqft" ? "Rate" : "Starting from"}
+                    {project.pricingMode === "per_sqft" ? w("pw_lp_rate") : w("pw_lp_from")}
                     <span className="ml-2 text-3xl font-semibold text-white sm:text-4xl">{d.priceDisplay}</span>
-                    {project.pricingMode !== "per_sqft" && <span className="text-white/60"> onwards*</span>}
+                    {project.pricingMode !== "per_sqft" && <span className="text-white/60"> {w("pw_lp_onwards")}</span>}
                   </p>
                 ) : (
-                  <p className="text-xl font-semibold text-white">Price on request</p>
+                  <p className="text-xl font-semibold text-white">{w("pw_lp_price_on_request")}</p>
                 )}
                 {project.priceNote && <p className="mt-1 text-xs text-white/55">{project.priceNote}</p>}
               </div>
 
               <div className="mt-6 flex flex-wrap gap-2.5">
                 {[
-                  d.areaText && { label: d.areaMeta.shortLabel || "Area", value: d.areaText },
-                  project.totalUnits > 0 && { label: "Total units", value: String(project.totalUnits) },
-                  amenities.length > 0 && { label: "Amenities", value: `${amenities.length}+` },
-                  d.possession && { label: "Possession", value: d.possession },
+                  d.areaText && { label: d.areaMeta.shortLabel || w("pw_lp_f_area"), value: d.areaText },
+                  project.totalUnits > 0 && { label: w("pw_lp_chip_units"), value: String(project.totalUnits) },
+                  amenities.length > 0 && { label: w("pw_lp_chip_amenities"), value: `${amenities.length}+` },
+                  d.possession && { label: w("pw_lp_f_possession"), value: d.possession },
                 ]
                   .filter(Boolean)
                   .map((chip: any) => (
@@ -316,16 +322,16 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
                   style={{ background: "var(--brass)" }}
                 >
                   <CalendarCheck className="relative size-4" />
-                  <span className="relative">Book free site visit</span>
+                  <span className="relative">{w("pw_lp_book_free_site")}</span>
                 </button>
-                {d.wa(`Hi, please share the brochure and price details of ${project.name}.`) && (
+                {d.wa(w("pw_lp_wa_brochure", { name: project.name })) && (
                   <a
-                    href={d.wa(`Hi, please share the brochure and price details of ${project.name}.`)}
+                    href={d.wa(w("pw_lp_wa_brochure", { name: project.name }))}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3.5 text-sm font-semibold backdrop-blur hover:bg-white/20"
                   >
-                    <FaWhatsapp className="size-4 text-[#25D366]" /> Brochure on WhatsApp
+                    <FaWhatsapp className="size-4 text-[#25D366]" /> {w("pw_lp_brochure_on_whatsapp")}
                   </a>
                 )}
               </div>
@@ -363,7 +369,7 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
             className="ml-auto hidden shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold text-slate-950 cursor-pointer sm:inline-flex"
             style={{ background: "var(--brass)" }}
           >
-            Enquire now
+            {w("pw_lp_enquire_now")}
           </button>
         </div>
       </div>
@@ -372,9 +378,9 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
       <section id="lp-overview" className="scroll-mt-32 mx-auto max-w-7xl px-4 py-12 sm:py-16 sm:px-6 lg:px-8 lg:py-20">
         <div className="grid gap-10 lg:grid-cols-12">
           <Reveal className="lg:col-span-6">
-            <Kicker>Overview</Kicker>
+            <Kicker>{w("pw_lp_overview")}</Kicker>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-              Welcome to {project.name}
+              {w("pw_lp_welcome", { name: project.name })}
             </h2>
             {project.description && (
               <p className="mt-5 whitespace-pre-line text-[15px] leading-relaxed text-white/70">
@@ -400,19 +406,19 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
       <section id="lp-pricing" className="scroll-mt-32 bg-white text-slate-900">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:py-16 sm:px-6 lg:px-8 lg:py-20">
           <Reveal className="text-center">
-            <Kicker>Pricing &amp; configurations</Kicker>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Choose your home</h2>
+            <Kicker>{w("pw_lp_pricing_configurations")}</Kicker>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{w("pw_lp_choose_your_home")}</h2>
             <p className="mx-auto mt-3 max-w-xl text-sm text-slate-500">
-              Get the complete price breakup, offers and payment plans for any configuration.
+              {w("pw_lp_get_the_complete")}
             </p>
           </Reveal>
           <Reveal>
             <div className="mt-10 overflow-hidden rounded-[28px] border border-slate-200 shadow-[0_30px_70px_-40px_rgba(15,23,42,0.5)]">
               <div className="hidden grid-cols-12 bg-slate-950 px-6 py-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70 sm:grid">
-                <div className="col-span-4">Configuration</div>
+                <div className="col-span-4">{w("pw_lp_configuration")}</div>
                 <div className="col-span-3">{d.areaMeta.shortLabel || "Area"}</div>
-                <div className="col-span-3">Price</div>
-                <div className="col-span-2 text-right">Action</div>
+                <div className="col-span-3">{w("pw_lp_price")}</div>
+                <div className="col-span-2 text-right">{w("pw_lp_action")}</div>
               </div>
               {d.configs.map((cfg, i) => (
                 <div
@@ -420,9 +426,9 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
                   className="grid grid-cols-2 items-center gap-3 border-t border-slate-100 px-6 py-5 sm:grid-cols-12"
                 >
                   <div className="col-span-2 text-base font-semibold capitalize sm:col-span-4">{cfg}</div>
-                  <div className="text-sm text-slate-600 sm:col-span-3">{d.areaText || "On request"}</div>
+                  <div className="text-sm text-slate-600 sm:col-span-3">{d.areaText || w("pw_lp_on_request")}</div>
                   <div className="text-sm font-semibold sm:col-span-3">
-                    {i === 0 && d.priceDisplay ? `${d.priceDisplay} onwards` : "On request"}
+                    {i === 0 && d.priceDisplay ? w("pw_lp_price_onwards", { price: d.priceDisplay }) : w("pw_lp_on_request")}
                   </div>
                   <div className="col-span-2 sm:col-span-2 sm:text-right">
                     <button
@@ -430,7 +436,7 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
                       onClick={() => setEnquiryOpen(true)}
                       className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-slate-950 px-4 py-2.5 text-xs font-semibold text-white hover:bg-[color:var(--ink-green)] sm:w-auto cursor-pointer"
                     >
-                      Price breakup <ArrowRight className="size-3.5" />
+                      {w("pw_lp_price_breakup")} <ArrowRight className="size-3.5" />
                     </button>
                   </div>
                 </div>
@@ -444,7 +450,7 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
                 onClick={() => setEnquiryOpen(true)}
                 className="inline-flex items-center gap-2 rounded-full border border-slate-300 px-6 py-3 text-sm font-semibold hover:border-slate-900 cursor-pointer"
               >
-                <Download className="size-4" /> Download brochure &amp; costing
+                <Download className="size-4" /> {w("pw_lp_download_brochure_costing")}
               </button>
             </div>
           )}
@@ -456,8 +462,8 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
         <section id="lp-amenities" className="scroll-mt-32 mx-auto max-w-7xl px-4 py-12 sm:py-16 sm:px-6 lg:px-8 lg:py-20">
           <Reveal className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <Kicker>Amenities</Kicker>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">A lifestyle, curated</h2>
+              <Kicker>{w("pw_lp_amenities")}</Kicker>
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{w("pw_lp_a_lifestyle_curated")}</h2>
             </div>
             {categories.length > 1 && (
               <div className="flex flex-wrap gap-1.5">
@@ -470,7 +476,7 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
                       amenityFilter === c ? "bg-white text-slate-950" : "bg-white/10 text-white/75 hover:bg-white/20"
                     }`}
                   >
-                    {c}
+                    {amenityCategoryLabel(w, c)}
                   </button>
                 ))}
               </div>
@@ -488,7 +494,7 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
                     <Icon className="size-5" />
                   </span>
                   <div className="mt-4 text-sm font-semibold">{a}</div>
-                  <div className="mt-0.5 text-[11px] uppercase tracking-wide text-white/45">{category}</div>
+                  <div className="mt-0.5 text-[11px] uppercase tracking-wide text-white/45">{amenityCategoryLabel(w, category)}</div>
                 </div>
               );
             })}
@@ -500,7 +506,7 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
       {d.gallery.length > 1 && (
         <section id="lp-gallery" className="scroll-mt-32 mx-auto max-w-7xl px-4 pb-12 sm:pb-16 sm:px-6 lg:px-8 lg:pb-20">
           <Reveal>
-            <Kicker>Gallery</Kicker>
+            <Kicker>{w("pw_lp_gallery")}</Kicker>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Experience {project.name}</h2>
           </Reveal>
           <div className="mt-8 grid auto-rows-[180px] grid-cols-2 gap-3 sm:auto-rows-[220px] lg:grid-cols-4">
@@ -532,7 +538,7 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
             <div className={d.videos.length ? "mt-8" : ""}>
               <SocialMediaShowcase
                 compactSingle={d.socialUrls.length === 1}
-                heading="Project walkthroughs"
+                heading={w("pw_lp_videos")}
                 items={d.socialUrls.map((url, idx) => ({
                   id: `${project.id}-lp-social-${idx}`,
                   title: project.name,
@@ -552,8 +558,8 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
         <section id="lp-plans" className="scroll-mt-32 bg-white text-slate-900">
           <div className="mx-auto max-w-7xl px-4 py-12 sm:py-16 sm:px-6 lg:px-8 lg:py-20">
             <Reveal className="text-center">
-              <Kicker>Floor plans</Kicker>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Plans that fit your life</h2>
+              <Kicker>{w("pw_lp_floor_plans")}</Kicker>
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{w("pw_lp_plans_that_fit")}</h2>
             </Reveal>
             <div className="mt-8 flex flex-wrap justify-center gap-2">
               {d.floorPlans.map((fp, i) => (
@@ -565,7 +571,7 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
                     planIndex === i ? "bg-slate-950 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                   }`}
                 >
-                  {fp.title || `Plan ${i + 1}`}
+                  {fp.title || w("pw_lp_plan_n", { n: i + 1 })}
                 </button>
               ))}
             </div>
@@ -582,14 +588,14 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
                   {d.floorPlans[Math.min(planIndex, d.floorPlans.length - 1)].title || project.projectType}
                 </h3>
                 <p className="mt-2 text-sm text-slate-500">
-                  Visit the site to see this layout in person, with a personal walkthrough by our team.
+                  {w("pw_lp_visit_the_site")}
                 </p>
                 <button
                   type="button"
                   onClick={() => setEnquiryOpen(true)}
                   className="mt-6 inline-flex items-center gap-2 rounded-full bg-slate-950 px-6 py-3 text-sm font-semibold text-white hover:bg-[color:var(--ink-green)] cursor-pointer"
                 >
-                  <CalendarCheck className="size-4" /> Book a visit for this plan
+                  <CalendarCheck className="size-4" /> {w("pw_lp_book_a_visit")}
                 </button>
               </div>
             </div>
@@ -601,8 +607,8 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
       <section id="lp-location" className="scroll-mt-32 mx-auto max-w-7xl px-4 py-12 sm:py-16 sm:px-6 lg:px-8 lg:py-20">
         <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
           <Reveal className="lg:col-span-5">
-            <Kicker>Location</Kicker>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Everything you need, minutes away</h2>
+            <Kicker>{w("pw_lp_location")}</Kicker>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{w("pw_lp_everything_you_need")}</h2>
             <p className="mt-4 flex items-start gap-2 text-sm text-white/70">
               <MapPin className="mt-0.5 size-4 shrink-0 text-[color:var(--brass)]" />
               {[project.location?.address, project.location?.landmark, project.location?.city, project.location?.pincode]
@@ -616,14 +622,14 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-slate-950"
               >
-                <Navigation className="size-4" /> Get directions
+                <Navigation className="size-4" /> {w("pw_lp_get_directions")}
               </a>
               <button
                 type="button"
                 onClick={() => setEnquiryOpen(true)}
                 className="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-3 text-sm font-semibold hover:bg-white/10 cursor-pointer"
               >
-                <CalendarCheck className="size-4" /> Book site visit
+                <CalendarCheck className="size-4" /> {w("pw_lp_book_site_visit")}
               </button>
             </div>
           </Reveal>
@@ -657,9 +663,9 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
               "radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--brass) 45%, transparent), transparent 60%), linear-gradient(135deg, var(--ink-green), var(--deep-green))",
           }}
         >
-          <h2 className="text-3xl font-semibold tracking-tight sm:text-5xl">Walk the site. Choose your home.</h2>
+          <h2 className="text-3xl font-semibold tracking-tight sm:text-5xl">{w("pw_lp_walk_the_site")}</h2>
           <p className="mx-auto mt-3 max-w-xl text-sm text-white/75">
-            Book a free, no-obligation site visit to {project.name}. Our team will plan it around your time.
+            {w("pw_lp_cta_text", { name: project.name })}
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <button
@@ -668,7 +674,7 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
               className="site-shimmer relative overflow-hidden rounded-full px-7 py-3.5 text-sm font-semibold text-slate-950 cursor-pointer"
               style={{ background: "var(--brass)" }}
             >
-              <span className="relative">Book my site visit</span>
+              <span className="relative">{w("pw_lp_book_my_site")}</span>
             </button>
             {officePhone && (
               <a
@@ -700,12 +706,13 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
 function MetroTemplate(props: ProjectLandingTemplateProps) {
   const { project, adminId, officePhone, backHref, agencyName, youtubeChannelUrl } = props;
   const d = useProjectData(props);
+  const w = useSiteText();
   const [enquiryOpen, setEnquiryOpen] = useState(false);
   const [galleryTab, setGalleryTab] = useState<"photos" | "videos">("photos");
   const [planIndex, setPlanIndex] = useState(0);
   const amenities = project.amenities || [];
   const hasVideos = d.videos.length > 0 || d.socialUrls.length > 0;
-  const priceWa = d.wa(`Hi, please share the floor plans and price of ${project.name}.`);
+  const priceWa = d.wa(w("pw_mt_wa_price", { name: project.name }));
 
   const enquiryProject = {
     id: project.id,
@@ -716,11 +723,11 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
   };
 
   const quickFacts = [
-    { label: "Configuration", value: project.projectType },
-    { label: d.areaMeta.shortLabel || "Area", value: d.areaText },
-    { label: "Status", value: project.constructionStatus },
-    { label: "Possession", value: d.possession },
-    { label: project.pricingMode === "per_sqft" ? "Rate" : "Starting price", value: d.priceDisplay || "On request" },
+    { label: w("pw_mt_f_config"), value: project.projectType },
+    { label: d.areaMeta.shortLabel || w("pw_mt_f_area"), value: d.areaText },
+    { label: w("pw_mt_f_status"), value: project.constructionStatus },
+    { label: w("pw_mt_f_possession"), value: d.possession },
+    { label: project.pricingMode === "per_sqft" ? w("pw_mt_rate") : w("pw_mt_f_price"), value: d.priceDisplay || w("pw_mt_on_request") },
   ].filter((f) => f.value);
 
   return (
@@ -731,7 +738,7 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
           href={backHref}
           className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
         >
-          <ArrowLeft className="size-3.5" /> All projects
+          <ArrowLeft className="size-3.5" /> {w("pw_mt_all_projects")}
         </Link>
         <div className="mt-6 grid gap-8 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-6">
@@ -745,7 +752,7 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
             </p>
             {project.reraNumber && (
               <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                <ShieldCheck className="size-3.5" /> RERA registered · {project.reraNumber}
+                <ShieldCheck className="size-3.5" /> {w("pw_mt_rera", { rera: project.reraNumber })}
               </p>
             )}
             {amenities.length > 0 && (
@@ -770,7 +777,7 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
                   className="site-shimmer relative inline-flex items-center gap-2 overflow-hidden rounded-full px-6 py-3.5 text-sm font-semibold text-white"
                   style={{ background: "var(--ink-green)" }}
                 >
-                  <Phone className="relative size-4" /> <span className="relative">Call now</span>
+                  <Phone className="relative size-4" /> <span className="relative">{w("pw_mt_call_now")}</span>
                 </a>
               )}
               <button
@@ -778,7 +785,7 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
                 onClick={() => setEnquiryOpen(true)}
                 className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-6 py-3.5 text-sm font-semibold hover:border-slate-900 cursor-pointer"
               >
-                <Download className="size-4" /> {project.media?.brochureUrl ? "Download brochure" : "Get details"}
+                <Download className="size-4" /> {project.media?.brochureUrl ? w("pw_mt_brochure") : w("pw_mt_details")}
               </button>
             </div>
           </div>
@@ -794,7 +801,7 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
               {d.priceDisplay && (
                 <div className="absolute bottom-4 left-4 rounded-2xl bg-white/95 px-4 py-3 shadow-lg backdrop-blur">
                   <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                    {project.pricingMode === "per_sqft" ? "Rate" : "Starting from"}
+                    {project.pricingMode === "per_sqft" ? w("pw_mt_rate") : w("pw_mt_from")}
                   </div>
                   <div className="text-xl font-bold">{d.priceDisplay}</div>
                 </div>
@@ -819,12 +826,12 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
                 <FaWhatsapp className="size-8" />
               </span>
               <div>
-                <div className="text-xl font-semibold">Get floor plan &amp; price on WhatsApp</div>
-                <div className="text-sm text-white/85">Instant response, no waiting.</div>
+                <div className="text-xl font-semibold">{w("pw_mt_get_floor_plan")}</div>
+                <div className="text-sm text-white/85">{w("pw_mt_instant_response_no")}</div>
               </div>
             </div>
             <span className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#128C4A]">
-              Chat now <ArrowRight className="size-4" />
+              {w("pw_mt_chat_now")} <ArrowRight className="size-4" />
             </span>
           </a>
         </section>
@@ -846,8 +853,8 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
       {project.description && (
         <section className="mx-auto max-w-4xl px-4 py-10 sm:py-16 text-center sm:px-6 lg:px-8">
           <Reveal>
-            <Kicker>Overview</Kicker>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Your gateway to better living</h2>
+            <Kicker>{w("pw_mt_overview")}</Kicker>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{w("pw_mt_your_gateway_to")}</h2>
             <p className="mt-5 whitespace-pre-line text-[15px] leading-relaxed text-slate-600">{project.description}</p>
           </Reveal>
         </section>
@@ -858,8 +865,8 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
         <section className="mx-auto max-w-7xl px-4 pb-12 sm:pb-16 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <Kicker>Gallery</Kicker>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight">Take a closer look</h2>
+              <Kicker>{w("pw_mt_gallery")}</Kicker>
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight">{w("pw_mt_take_a_closer")}</h2>
             </div>
             {d.gallery.length > 1 && hasVideos && (
               <div className="flex gap-1.5 rounded-full bg-white p-1 shadow-sm">
@@ -901,7 +908,7 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
               {d.socialUrls.length > 0 && (
                 <SocialMediaShowcase
                   compactSingle={d.socialUrls.length === 1}
-                  heading="Project walkthroughs"
+                  heading={w("pw_ds_videos")}
                   items={d.socialUrls.map((url, idx) => ({
                     id: `${project.id}-mt-social-${idx}`,
                     title: project.name,
@@ -916,7 +923,7 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
           )}
           {!hasVideos || galleryTab === "photos" ? null : (
             <p className="mt-4 flex items-center gap-1.5 text-xs text-slate-500">
-              <PlayCircle className="size-4" /> Liked what you saw? Ask us anything on WhatsApp.
+              <PlayCircle className="size-4" /> {w("pw_mt_liked_what_you")}
             </p>
           )}
         </section>
@@ -927,8 +934,8 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
         <section className="bg-white">
           <div className="mx-auto max-w-7xl px-4 py-12 sm:py-16 sm:px-6 lg:px-8">
             <div className="text-center">
-              <Kicker>Floor plans</Kicker>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Smartly designed homes</h2>
+              <Kicker>{w("pw_mt_floor_plans")}</Kicker>
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{w("pw_mt_smartly_designed_homes")}</h2>
             </div>
             <div className="mt-8 flex flex-wrap justify-center gap-2">
               {d.floorPlans.map((fp, i) => (
@@ -941,13 +948,13 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
                   }`}
                   style={planIndex === i ? { background: "var(--ink-green)" } : undefined}
                 >
-                  {fp.title || `Plan ${i + 1}`}
+                  {fp.title || w("pw_lp_plan_n", { n: i + 1 })}
                 </button>
               ))}
             </div>
             {(() => {
               const fp = d.floorPlans[Math.min(planIndex, d.floorPlans.length - 1)];
-              const planWa = d.wa(`Hi, please share the exact price of ${fp.title || "this plan"} at ${project.name}.`);
+              const planWa = d.wa(w("pw_mt_wa_plan", { plan: fp.title || w("pw_mt_this_plan"), name: project.name }));
               return (
                 <div className="mx-auto mt-8 max-w-4xl">
                   <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-slate-50 p-4">
@@ -961,7 +968,7 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-semibold text-white"
                       >
-                        <FaWhatsapp className="size-4" /> Get exact price on WhatsApp
+                        <FaWhatsapp className="size-4" /> {w("pw_mt_get_exact_price")}
                       </a>
                     )}
                     <button
@@ -969,7 +976,7 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
                       onClick={() => setEnquiryOpen(true)}
                       className="inline-flex items-center gap-2 rounded-full border border-slate-300 px-6 py-3 text-sm font-semibold hover:border-slate-900 cursor-pointer"
                     >
-                      <Download className="size-4" /> Request this plan
+                      <Download className="size-4" /> {w("pw_mt_request_this_plan")}
                     </button>
                   </div>
                 </div>
@@ -984,9 +991,9 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
         <section className="mx-auto max-w-7xl px-4 py-12 sm:py-16 sm:px-6 lg:px-8">
           <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
             <Reveal className="lg:col-span-4">
-              <Kicker>Why choose us</Kicker>
+              <Kicker>{w("pw_mt_why_choose_us")}</Kicker>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Why choose {project.name}</h2>
-              <p className="mt-3 text-sm text-slate-500">Everything your family needs, inside one gated address.</p>
+              <p className="mt-3 text-sm text-slate-500">{w("pw_mt_everything_your_family")}</p>
             </Reveal>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:col-span-8 lg:grid-cols-3">
               {amenities.map((a) => (
@@ -1004,8 +1011,8 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
       <section className="mx-auto max-w-7xl px-4 pb-12 sm:pb-16 sm:px-6 lg:px-8">
         <div className="grid overflow-hidden rounded-[32px] bg-white shadow-sm lg:grid-cols-12">
           <div className="p-8 lg:col-span-5 lg:p-10">
-            <Kicker>Prime location</Kicker>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight">Well connected, every day</h2>
+            <Kicker>{w("pw_mt_prime_location")}</Kicker>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight">{w("pw_mt_well_connected_every")}</h2>
             <p className="mt-4 flex items-start gap-2 text-sm text-slate-600">
               <MapPin className="mt-0.5 size-4 shrink-0" style={{ color: "var(--ink-green)" }} />
               {[project.location?.address, project.location?.landmark, project.location?.city, project.location?.pincode]
@@ -1020,14 +1027,14 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
                 className="inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white"
                 style={{ background: "var(--ink-green)" }}
               >
-                <Navigation className="size-4" /> Open in Google Maps
+                <Navigation className="size-4" /> {w("pw_mt_open_in_google")}
               </a>
               <button
                 type="button"
                 onClick={() => scrollToId("mt-callback")}
                 className="inline-flex items-center gap-2 rounded-full border border-slate-300 px-5 py-3 text-sm font-semibold hover:border-slate-900 cursor-pointer"
               >
-                <CalendarCheck className="size-4" /> Schedule site visit
+                <CalendarCheck className="size-4" /> {w("pw_mt_schedule_site_visit")}
               </button>
             </div>
           </div>
@@ -1050,19 +1057,17 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
       <section className="mx-auto max-w-7xl px-4 pb-12 sm:pb-16 sm:px-6 lg:px-8">
         <div className="grid gap-6 rounded-[32px] border border-slate-200 bg-white p-8 lg:grid-cols-12 lg:items-center lg:p-10">
           <div className="lg:col-span-8">
-            <Kicker>The developer</Kicker>
-            <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">About {project.developerName}</h2>
+            <Kicker>{w("pw_mt_the_developer")}</Kicker>
+            <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{w("pw_mt_about_dev", { developer: project.developerName })}</h2>
             <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-600">
               {project.aboutUs ||
-                `${project.name} is developed by ${project.developerName}. Site visits and documentation are handled by ${
-                  agencyName || "our team"
-                }.`}
+                w("pw_mt_dev_text", { name: project.name, developer: project.developerName, company: agencyName || "our team" })}
             </p>
           </div>
           <div className="flex flex-wrap gap-2 lg:col-span-4 lg:justify-end">
             {project.reraNumber && (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700">
-                <ShieldCheck className="size-4" /> RERA {project.reraNumber}
+                <ShieldCheck className="size-4" /> {w("pw_mt_rera_dev", { rera: project.reraNumber })}
               </span>
             )}
             <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-4 py-2 text-xs font-semibold capitalize text-slate-700">
@@ -1081,11 +1086,13 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
               "radial-gradient(ellipse at 85% 0%, color-mix(in srgb, var(--brass) 50%, transparent), transparent 55%), linear-gradient(135deg, var(--ink-green), var(--deep-green))",
           }}
         >
-          <h2 className="text-3xl font-semibold tracking-tight sm:text-5xl">Book your home at {project.name}</h2>
+          <h2 className="text-3xl font-semibold tracking-tight sm:text-5xl">{w("pw_mt_urgency_title", { name: project.name })}</h2>
           {project.totalUnits > 0 && project.availableUnits > 0 && (
             <p className="rounded-full bg-white/15 px-4 py-1.5 text-sm font-semibold">
-              {project.availableUnits <= Math.max(1, Math.round(project.totalUnits * 0.2)) ? "Only " : ""}
-              {project.availableUnits} of {project.totalUnits} units available
+              {w(
+                project.availableUnits <= Math.max(1, Math.round(project.totalUnits * 0.2)) ? "pw_mt_units_few" : "pw_mt_units",
+                { available: project.availableUnits, total: project.totalUnits },
+              )}
             </p>
           )}
           <div className="flex flex-wrap justify-center gap-3">
@@ -1094,7 +1101,7 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
                 href={`tel:${officePhone}`}
                 className="site-shimmer relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-white px-7 py-3.5 text-sm font-semibold text-slate-950"
               >
-                <Phone className="relative size-4" /> <span className="relative">Call now</span>
+                <Phone className="relative size-4" /> <span className="relative">{w("pw_mt_call_now_2")}</span>
               </a>
             )}
             <button
@@ -1102,7 +1109,7 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
               onClick={() => scrollToId("mt-callback")}
               className="inline-flex items-center gap-2 rounded-full border border-white/30 px-7 py-3.5 text-sm font-semibold hover:bg-white/10 cursor-pointer"
             >
-              <CalendarCheck className="size-4" /> Schedule site visit
+              <CalendarCheck className="size-4" /> {w("pw_mt_schedule_site_visit_2")}
             </button>
           </div>
         </div>
@@ -1112,13 +1119,13 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
       <section id="mt-callback" className="scroll-mt-28 mx-auto max-w-7xl px-4 pb-12 sm:pb-20 sm:px-6 lg:px-8">
         <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-5">
-            <Kicker>Get a callback</Kicker>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Talk to our property expert</h2>
+            <Kicker>{w("pw_mt_get_a_callback")}</Kicker>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{w("pw_mt_talk_to_our")}</h2>
             <p className="mt-3 text-sm text-slate-500">
-              Share your details and we&apos;ll call you back with prices, availability and a site-visit slot.
+              {w("pw_mt_share_your_details")}
             </p>
             <ul className="mt-6 space-y-2.5 text-sm text-slate-700">
-              {["Free site visit", "Complete price breakup", "Your details stay private: no spam"].map((t) => (
+              {[w("pw_mt_point1"), w("pw_mt_point2"), w("pw_mt_point3")].filter(Boolean).map((t) => (
                 <li key={t} className="flex items-center gap-2">
                   <CheckCircle2 className="size-4" style={{ color: "var(--ink-green)" }} /> {t}
                 </li>
@@ -1179,6 +1186,7 @@ function FloorPlanTabs({
   onEnquire: () => void;
 }) {
   const [index, setIndex] = useState(0);
+  const w = useSiteText();
   if (!d.floorPlans.length) return null;
   const fp = d.floorPlans[Math.min(index, d.floorPlans.length - 1)];
   return (
@@ -1194,7 +1202,7 @@ function FloorPlanTabs({
             }`}
             style={index === i ? { background: "var(--ink-green)" } : undefined}
           >
-            {plan.title || `Plan ${i + 1}`}
+            {plan.title || w("pw_ds_plan_n", { n: i + 1 })}
           </button>
         ))}
       </div>
@@ -1208,7 +1216,7 @@ function FloorPlanTabs({
           className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white cursor-pointer"
           style={{ background: "var(--ink-green)" }}
         >
-          <CalendarCheck className="size-4" /> Get price for {fp.title || project.projectType}
+          <CalendarCheck className="size-4" /> {w("pw_ds_plan_price", { plan: fp.title || project.projectType })}
         </button>
       </div>
     </div>
@@ -1224,6 +1232,7 @@ function VideosBlock({
   project: SanitizedPublicProject;
   youtubeChannelUrl?: string;
 }) {
+  const w = useSiteText();
   if (!d.videos.length && !d.socialUrls.length) return null;
   return (
     <div className="space-y-8">
@@ -1239,7 +1248,7 @@ function VideosBlock({
       {d.socialUrls.length > 0 && (
         <SocialMediaShowcase
           compactSingle={d.socialUrls.length === 1}
-          heading="Project walkthroughs"
+          heading={w("pw_ds_videos")}
           items={d.socialUrls.map((url, idx) => ({
             id: `${project.id}-x-social-${idx}`,
             title: project.name,
@@ -1261,21 +1270,22 @@ function VideosBlock({
 function SkylineTemplate(props: ProjectLandingTemplateProps) {
   const { project, adminId, officePhone, backHref, agencyName, youtubeChannelUrl } = props;
   const d = useProjectData(props);
+  const w = useSiteText();
   const [enquiryOpen, setEnquiryOpen] = useState(false);
   const [active, setActive] = useState(0);
   const amenities = project.amenities || [];
   const images = d.gallery.length ? d.gallery : [];
   const current = images[Math.min(active, Math.max(0, images.length - 1))];
-  const wa = d.wa(`Hi, I'd like the price list and availability for ${project.name}.`);
+  const wa = d.wa(w("pw_sk_wa_msg", { name: project.name }));
 
   const facts = [
-    { label: "Developer", value: project.developerName },
-    { label: "Project type", value: project.projectType },
-    { label: "Status", value: project.constructionStatus },
-    { label: "Possession", value: d.possession },
-    { label: d.areaMeta.shortLabel || "Area", value: d.areaText },
-    { label: "Units", value: project.totalUnits > 0 ? `${project.availableUnits} available of ${project.totalUnits}` : "" },
-    { label: "RERA", value: project.reraNumber || "" },
+    { label: w("pw_sk_f_developer"), value: project.developerName },
+    { label: w("pw_sk_f_type"), value: project.projectType },
+    { label: w("pw_sk_f_status"), value: project.constructionStatus },
+    { label: w("pw_sk_f_possession"), value: d.possession },
+    { label: d.areaMeta.shortLabel || w("pw_sk_f_area"), value: d.areaText },
+    { label: w("pw_sk_f_units"), value: project.totalUnits > 0 ? w("pw_sk_f_units_value", { available: project.availableUnits, total: project.totalUnits }) : "" },
+    { label: w("pw_sk_f_rera"), value: project.reraNumber || "" },
   ].filter((f) => f.value);
 
   return (
@@ -1285,7 +1295,7 @@ function SkylineTemplate(props: ProjectLandingTemplateProps) {
           href={backHref}
           className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
         >
-          <ArrowLeft className="size-3.5" /> All projects
+          <ArrowLeft className="size-3.5" /> {w("pw_sk_all_projects")}
         </Link>
 
         <div className="mt-6 grid gap-8 lg:grid-cols-12 lg:gap-12">
@@ -1347,9 +1357,9 @@ function SkylineTemplate(props: ProjectLandingTemplateProps) {
               }}
             >
               <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">
-                {d.priceDisplay ? (project.pricingMode === "per_sqft" ? "Rate" : "Starting from") : "Pricing"}
+                {d.priceDisplay ? (project.pricingMode === "per_sqft" ? w("pw_sk_rate") : w("pw_sk_from")) : w("pw_sk_pricing")}
               </div>
-              <div className="mt-1 text-3xl font-semibold">{d.priceDisplay || "Price on request"}</div>
+              <div className="mt-1 text-3xl font-semibold">{d.priceDisplay || w("pw_sk_price_na")}</div>
               {project.priceNote && <p className="mt-1 text-xs text-white/65">{project.priceNote}</p>}
               <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <button
@@ -1358,7 +1368,7 @@ function SkylineTemplate(props: ProjectLandingTemplateProps) {
                   className="site-shimmer relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full px-5 py-3 text-sm font-semibold text-slate-950 cursor-pointer"
                   style={{ background: "var(--brass)" }}
                 >
-                  <span className="relative">Get price breakup</span>
+                  <span className="relative">{w("pw_sk_get_price_breakup")}</span>
                 </button>
                 {wa ? (
                   <a
@@ -1367,14 +1377,14 @@ function SkylineTemplate(props: ProjectLandingTemplateProps) {
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center gap-2 rounded-full bg-white/15 px-5 py-3 text-sm font-semibold hover:bg-white/25"
                   >
-                    <FaWhatsapp className="size-4" /> WhatsApp
+                    <FaWhatsapp className="size-4" /> {w("pw_sk_whatsapp")}
                   </a>
                 ) : officePhone ? (
                   <a
                     href={`tel:${officePhone}`}
                     className="inline-flex items-center justify-center gap-2 rounded-full bg-white/15 px-5 py-3 text-sm font-semibold hover:bg-white/25"
                   >
-                    <Phone className="size-4" /> Call
+                    <Phone className="size-4" /> {w("pw_sk_call")}
                   </a>
                 ) : null}
               </div>
@@ -1391,7 +1401,7 @@ function SkylineTemplate(props: ProjectLandingTemplateProps) {
 
             {amenities.length > 0 && (
               <div className="mt-6">
-                <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">Amenities</h2>
+                <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">{w("pw_sk_amenities")}</h2>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {amenities.map((a) => {
                     const { Icon } = amenityMeta(a);
@@ -1410,7 +1420,7 @@ function SkylineTemplate(props: ProjectLandingTemplateProps) {
 
             {project.description && (
               <div className="mt-8">
-                <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">About the project</h2>
+                <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">{w("pw_sk_about_the_project")}</h2>
                 <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-slate-600">{project.description}</p>
               </div>
             )}
@@ -1418,7 +1428,7 @@ function SkylineTemplate(props: ProjectLandingTemplateProps) {
             {project.aboutUs && (
               <div className="mt-8">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">
-                  About {project.developerName}
+                  {w("pw_sk_about_dev", { developer: project.developerName })}
                 </h2>
                 <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-600">{project.aboutUs}</p>
               </div>
@@ -1436,8 +1446,8 @@ function SkylineTemplate(props: ProjectLandingTemplateProps) {
       {d.floorPlans.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 pt-12 sm:pt-16 sm:px-6 lg:px-8">
           <div className="mb-8 text-center">
-            <Kicker>Floor plans</Kicker>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight">Find the layout that fits</h2>
+            <Kicker>{w("pw_sk_floor_plans")}</Kicker>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight">{w("pw_sk_find_the_layout")}</h2>
           </div>
           <FloorPlanTabs d={d} project={project} onEnquire={() => setEnquiryOpen(true)} />
         </section>
@@ -1448,7 +1458,7 @@ function SkylineTemplate(props: ProjectLandingTemplateProps) {
         <div className="grid gap-6 lg:grid-cols-2 lg:items-stretch">
           <div className="flex flex-col overflow-hidden rounded-[32px] bg-white">
             <div className="p-7">
-              <Kicker>Location</Kicker>
+              <Kicker>{w("pw_sk_location")}</Kicker>
               <h2 className="mt-2 text-2xl font-semibold tracking-tight">Visit {project.name}</h2>
               <p className="mt-2 text-sm text-slate-500">{fullAddress(project)}</p>
               <a
@@ -1458,7 +1468,7 @@ function SkylineTemplate(props: ProjectLandingTemplateProps) {
                 className="mt-4 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white"
                 style={{ background: "var(--ink-green)" }}
               >
-                <Navigation className="size-4" /> Get directions
+                <Navigation className="size-4" /> {w("pw_sk_get_directions")}
               </a>
             </div>
             <div className="min-h-[260px] flex-1 bg-slate-100">
@@ -1483,7 +1493,7 @@ function SkylineTemplate(props: ProjectLandingTemplateProps) {
               brochureUrl={project.media?.brochureUrl}
             />
             <p className="mt-3 text-center text-xs text-slate-500">
-              Site visits and paperwork handled by {agencyName || "our team"}.
+              {w("pw_sk_form_note", { company: agencyName || "our team" })}
             </p>
           </div>
         </div>
@@ -1506,15 +1516,16 @@ function SkylineTemplate(props: ProjectLandingTemplateProps) {
 function PrestigeTemplate(props: ProjectLandingTemplateProps) {
   const { project, adminId, officePhone, backHref, youtubeChannelUrl } = props;
   const d = useProjectData(props);
+  const w = useSiteText();
   const [enquiryOpen, setEnquiryOpen] = useState(false);
   const amenities = project.amenities || [];
 
   const stats = [
-    { label: d.priceDisplay ? (project.pricingMode === "per_sqft" ? "Rate" : "Starting") : "Price", value: d.priceDisplay || "On request" },
-    { label: d.areaMeta.shortLabel || "Area", value: d.areaText },
-    { label: "Possession", value: d.possession },
-    { label: "Status", value: project.constructionStatus },
-    { label: "Units", value: project.totalUnits > 0 ? String(project.totalUnits) : "" },
+    { label: d.priceDisplay ? (project.pricingMode === "per_sqft" ? w("pw_pr_rate") : w("pw_pr_from")) : w("pw_pr_price"), value: d.priceDisplay || w("pw_pr_price_na") },
+    { label: d.areaMeta.shortLabel || w("pw_pr_area"), value: d.areaText },
+    { label: w("pw_pr_possession"), value: d.possession },
+    { label: w("pw_pr_status"), value: project.constructionStatus },
+    { label: w("pw_pr_units"), value: project.totalUnits > 0 ? String(project.totalUnits) : "" },
   ]
     .filter((s) => s.value)
     .slice(0, 4);
@@ -1522,7 +1533,7 @@ function PrestigeTemplate(props: ProjectLandingTemplateProps) {
   // alternating story rows: feature images first, then remaining gallery images
   const rows = (d.featureImages.length
     ? d.featureImages.map((f) => ({ title: f.title, imageUrl: f.imageUrl }))
-    : d.gallery.slice(1, 3).map((src, i) => ({ title: i === 0 ? "Designed around you" : "Spaces that breathe", imageUrl: src }))
+    : d.gallery.slice(1, 3).map((src, i) => ({ title: i === 0 ? w("pw_pr_row1") : w("pw_pr_row2"), imageUrl: src }))
   ).slice(0, 4);
 
   return (
@@ -1538,12 +1549,12 @@ function PrestigeTemplate(props: ProjectLandingTemplateProps) {
                 href={backHref}
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur hover:bg-white/20"
               >
-                <ArrowLeft className="size-3.5" /> All projects
+                <ArrowLeft className="size-3.5" /> {w("pw_pr_all_projects")}
               </Link>
             </div>
             <div className="absolute inset-x-0 bottom-0 px-6 pb-28 text-white sm:px-12 sm:pb-32">
               <div className="text-[11px] font-semibold uppercase tracking-[0.3em] text-white/75">
-                {project.developerName} presents
+                {w("pw_pr_presents", { developer: project.developerName })}
               </div>
               <h1 className="mt-3 max-w-4xl text-[38px] font-semibold leading-[1.02] tracking-tight break-words sm:text-7xl sm:leading-[0.98]">
                 {project.name}
@@ -1576,7 +1587,7 @@ function PrestigeTemplate(props: ProjectLandingTemplateProps) {
               className="site-shimmer relative shrink-0 overflow-hidden rounded-full px-7 py-3.5 text-sm font-semibold text-white cursor-pointer"
               style={{ background: "var(--ink-green)" }}
             >
-              <span className="relative">Enquire now</span>
+              <span className="relative">{w("pw_pr_enquire_now")}</span>
             </button>
           </div>
         </div>
@@ -1586,7 +1597,7 @@ function PrestigeTemplate(props: ProjectLandingTemplateProps) {
       {project.description && (
         <section className="mx-auto max-w-4xl px-4 py-12 sm:py-20 text-center sm:px-6">
           <Reveal>
-            <Kicker>The residence</Kicker>
+            <Kicker>{w("pw_pr_the_residence")}</Kicker>
             <p className="mt-5 whitespace-pre-line text-xl leading-relaxed text-slate-700 sm:text-2xl">
               {project.description}
             </p>
@@ -1608,8 +1619,8 @@ function PrestigeTemplate(props: ProjectLandingTemplateProps) {
                   <h2 className="mt-2 text-3xl font-semibold tracking-tight">{row.title || project.name}</h2>
                   <p className="mt-3 text-sm leading-relaxed text-slate-500">
                     {i === 0
-                      ? `A closer look at ${project.name}: thoughtfully planned spaces by ${project.developerName}.`
-                      : "Visit the site to experience the finishes, light and views in person."}
+                      ? w("pw_pr_row1_text", { name: project.name, developer: project.developerName })
+                      : w("pw_pr_row2_text")}
                   </p>
                   <button
                     type="button"
@@ -1617,7 +1628,7 @@ function PrestigeTemplate(props: ProjectLandingTemplateProps) {
                     className="mt-6 inline-flex items-center gap-2 text-sm font-semibold cursor-pointer"
                     style={{ color: "var(--ink-green)" }}
                   >
-                    Book a private visit <ArrowRight className="size-4" />
+                    {w("pw_pr_book_a_private")} <ArrowRight className="size-4" />
                   </button>
                 </div>
               </div>
@@ -1632,8 +1643,8 @@ function PrestigeTemplate(props: ProjectLandingTemplateProps) {
           <div className="mx-auto max-w-[1400px] rounded-[36px] bg-slate-950 px-6 py-10 sm:py-16 text-white sm:px-12">
             <div className="grid gap-10 lg:grid-cols-12">
               <div className="lg:col-span-4">
-                <Kicker>Amenities</Kicker>
-                <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Crafted for everyday luxury</h2>
+                <Kicker>{w("pw_pr_amenities")}</Kicker>
+                <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{w("pw_pr_crafted_for_everyday")}</h2>
                 <p className="mt-3 text-sm text-white/60">{amenities.length} amenities designed for every age.</p>
               </div>
               <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:col-span-8">
@@ -1661,8 +1672,8 @@ function PrestigeTemplate(props: ProjectLandingTemplateProps) {
       {d.floorPlans.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 pt-12 sm:pt-20 sm:px-6 lg:px-8">
           <div className="mb-8 text-center">
-            <Kicker>Floor plans</Kicker>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Considered layouts</h2>
+            <Kicker>{w("pw_pr_floor_plans")}</Kicker>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{w("pw_pr_considered_layouts")}</h2>
           </div>
           <FloorPlanTabs d={d} project={project} onEnquire={() => setEnquiryOpen(true)} />
         </section>
@@ -1672,8 +1683,8 @@ function PrestigeTemplate(props: ProjectLandingTemplateProps) {
       <section className="mx-auto max-w-7xl px-4 py-12 sm:py-20 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-5">
-            <Kicker>Private viewing</Kicker>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Arrange your visit</h2>
+            <Kicker>{w("pw_pr_private_viewing")}</Kicker>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{w("pw_pr_arrange_your_visit")}</h2>
             <p className="mt-3 text-sm leading-relaxed text-slate-500">
               {fullAddress(project) || d.locationLine}
             </p>
@@ -1684,7 +1695,7 @@ function PrestigeTemplate(props: ProjectLandingTemplateProps) {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-full border border-slate-300 px-5 py-3 text-sm font-semibold hover:border-slate-900"
               >
-                <Navigation className="size-4" /> Directions
+                <Navigation className="size-4" /> {w("pw_pr_directions")}
               </a>
               {officePhone && (
                 <a
