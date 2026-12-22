@@ -39,6 +39,7 @@ export async function generateMetadata({
       title: extra.seoTitle || (company ? `About ${company}` : "About Us | Verified Property Exchange"),
       description:
         extra.seoDescription ||
+        extra.storyText.slice(0, 160) ||
         settings?.aboutUs?.story?.trim()?.slice(0, 160) ||
         "Learn about our real estate advisory, RERA compliance standards, mission, and track record.",
     },

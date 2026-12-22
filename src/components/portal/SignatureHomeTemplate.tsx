@@ -314,18 +314,36 @@ export function SignatureHomeTemplate({
     ? settings.testimonials.filter((t: any) => t?.description?.trim()).slice(0, 3)
     : [];
 
+  // Home About section: its own content (Signature Showcase → Home → About section)
+  // once a heading or text is written there; until then the About Us tab, as before.
+  const homeAbout = siteContent.home.about;
+  const homeAboutOwn = Boolean(homeAbout.title || homeAbout.text);
   const aboutImage: string =
-    about.bannerImageUrl?.trim() ||
+    (homeAboutOwn ? homeAbout.imageUrl : homeAbout.imageUrl || about.bannerImageUrl?.trim()) ||
     properties[1]?.media?.featuredImage ||
     properties[1]?.media?.images?.[0] ||
     heroImage;
-  const aboutHighlights: Array<{ title?: string; description?: string }> =
-    Array.isArray(about.highlights)
+  const aboutHighlights: Array<{ title?: string; description?: string }> = homeAboutOwn
+    ? homeAbout.points
+        .map((p) => ({ title: p.title, description: p.text }))
+        .filter((h) => h.title || h.description)
+    : Array.isArray(about.highlights)
       ? about.highlights.filter((h: any) => h?.title?.trim()).slice(0, 3)
       : [];
-  const hasAbout = Boolean(about.headline?.trim() || about.story?.trim());
-  const aboutEyebrow: string = about.eyebrowText?.trim() || t("sig_about_eyebrow");
-  const aboutHeadline: string = about.headline?.trim() || t("sig_about_headline");
+  const aboutStory: string = homeAboutOwn ? homeAbout.text : about.story?.trim() || "";
+  const aboutYears: string = homeAboutOwn ? homeAbout.yearsValue : about.yearsExperience?.trim() || "";
+  const aboutYearsLabel: string = homeAbout.yearsLabel || t("sig_about_years_label");
+  const hasAbout =
+    homeAbout.enabled && (homeAboutOwn || Boolean(about.headline?.trim() || about.story?.trim()));
+  const aboutEyebrow: string =
+    homeAbout.eyebrow || (homeAboutOwn ? "" : about.eyebrowText?.trim()) || t("sig_about_eyebrow");
+  const aboutHeadline: string = homeAboutOwn
+    ? homeAbout.title
+    : about.headline?.trim() || t("sig_about_headline");
+  const aboutButtonLabel: string = homeAbout.button.label || t("sig_about_button");
+  const aboutButtonHref: string = homeAbout.button.href
+    ? toSiteHref(homeAbout.button.href)
+    : `/portal-about${agencyQuerySuffix}`;
 
   // Journey cards (default wording from Template Text; a card with all lines hidden is left out)
   const journeyCards = [
@@ -355,9 +373,12 @@ export function SignatureHomeTemplate({
     },
   ].filter((card) => card.title || card.desc || card.cta);
 
-  const ctaTitle = t("sig_cta_title");
-  const ctaTitleLight = t("sig_cta_title_light");
-  const ctaText = t("sig_cta_text");
+  // closing band: Signature Showcase → Home → Closing call to action overrides Template Text
+  const homeCta = siteContent.home.cta;
+  const ctaTitle = homeCta.title || t("sig_cta_title");
+  const ctaTitleLight = homeCta.title ? "" : t("sig_cta_title_light");
+  const ctaText = homeCta.text || t("sig_cta_text");
+  const ctaButtons = homeCta.buttons.filter((b) => b.label && b.href);
   const ctaContact = t("sig_cta_contact");
 
   const phone: string = contact.phone?.trim() || "";
@@ -896,13 +917,13 @@ export function SignatureHomeTemplate({
                   )}
                 </div>
               </div>
-              {about.yearsExperience?.trim() && (
+              {aboutYears && (
                 <div className="absolute -bottom-6 right-4 sm:-right-6 rounded-[24px] bg-white px-6 py-5 shadow-[0_25px_60px_-15px_rgba(15,23,42,0.3)] border border-slate-100">
                   <div className="text-4xl font-semibold tracking-tight" style={{ color: "var(--brass)" }}>
-                    {about.yearsExperience}
+                    {aboutYears}
                   </div>
-                  {t("sig_about_years_label") && (
-                    <div className="text-xs text-slate-500">{t("sig_about_years_label")}</div>
+                  {aboutYearsLabel && (
+                    <div className="text-xs text-slate-500">{aboutYearsLabel}</div>
                   )}
                 </div>
               )}
@@ -919,19 +940,30 @@ export function SignatureHomeTemplate({
                   {aboutHeadline}
                 </h2>
               )}
-              {about.story?.trim() && (
-                <p className="mt-4 text-slate-600 leading-relaxed line-clamp-5">{about.story}</p>
-              )}
+              {aboutStory &&
+                (homeAboutOwn ? (
+                  <div className="mt-4 space-y-3 text-slate-600 leading-relaxed">
+                    {aboutStory
+                      .split(/\n\s*\n/)
+                      .map((para) => para.trim())
+                      .filter(Boolean)
+                      .map((para, idx) => (
+                        <p key={idx} className="whitespace-pre-line">{para}</p>
+                      ))}
+                  </div>
+                ) : (
+                  <p className="mt-4 text-slate-600 leading-relaxed line-clamp-5">{aboutStory}</p>
+                ))}
               <BadgeRow badges={siteContent.home.aboutBadges} className="mt-5" />
               {aboutHighlights.length > 0 && (
                 <ul className="mt-6 space-y-3">
-                  {aboutHighlights.map((h) => (
-                    <li key={h.title} className="flex gap-3">
+                  {aboutHighlights.map((h, idx) => (
+                    <li key={`${h.title}-${idx}`} className="flex gap-3">
                       <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-slate-900 text-white">
                         <ShieldCheck className="size-3.5" />
                       </span>
                       <div>
-                        <div className="text-sm font-semibold text-slate-900">{h.title}</div>
+                        {h.title && <div className="text-sm font-semibold text-slate-900">{h.title}</div>}
                         {h.description && <div className="text-sm text-slate-500">{h.description}</div>}
                       </div>
                     </li>
@@ -939,11 +971,11 @@ export function SignatureHomeTemplate({
                 </ul>
               )}
               {/* always offer the full About page (custom text from Template Text, if written) */}
-              <div className="mt-8">
-                <PillLink href={`/portal-about${agencyQuerySuffix}`}>
-                  {t("sig_about_button")}
-                </PillLink>
-              </div>
+              {aboutButtonLabel && (
+                <div className="mt-8">
+                  <PillLink href={aboutButtonHref}>{aboutButtonLabel}</PillLink>
+                </div>
+              )}
             </FadeUp>
           </div>
         </section>
@@ -1168,6 +1200,14 @@ export function SignatureHomeTemplate({
                   </h2>
                 )}
                 {ctaText && <p className="max-w-lg text-white/80">{ctaText}</p>}
+                {ctaButtons.length > 0 ? (
+                  <SiteButtons
+                    links={ctaButtons}
+                    toHref={toSiteHref}
+                    tones={["light", "ghost-light"]}
+                    className="mt-8"
+                  />
+                ) : (
                 <div className="mt-8 flex flex-wrap gap-3">
                   {ctaContact && (
                     <Link
@@ -1196,6 +1236,7 @@ export function SignatureHomeTemplate({
                     </a>
                   )}
                 </div>
+                )}
               </div>
               <div className="hidden lg:flex lg:col-span-5 justify-center">
                 {is3d ? (

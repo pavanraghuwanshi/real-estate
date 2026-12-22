@@ -426,6 +426,7 @@ export function SignatureContentEditor({
 
   const set = (key: string, patch: Record<string, any>) => onChange({ ...v, [key]: { ...(v[key] || {}), ...patch } });
   const setPages = (next: any[]) => onChange({ ...v, pages: next });
+  const setHomeAbout = (patch: Record<string, any>) => set("home", { about: { ...(home.about || {}), ...patch } });
 
   const listId = "sig-link-presets";
   const presets = sitePresetLinks(
@@ -509,8 +510,56 @@ export function SignatureContentEditor({
             <LinksEditor links={home.heroButtons} onChange={(heroButtons) => set("home", { heroButtons })} max={SITE_LIMITS.heroButtons} listId={listId} />
           </SectionCard>
 
-          <SectionCard title="About section badges" help="Small badges under the About text on the home page, e.g. 25+ Years of Experience · Established 2005 · RERA Registered. One per line.">
-            <Lines value={home.aboutBadges} onChange={(aboutBadges) => set("home", { aboutBadges })} placeholder={"25+ Years of Experience\nEstablished 2005\nRERA Registered"} />
+          <SectionCard
+            title="About section (home page only)"
+            help="A short About for the home page, separate from the About page. Once a heading or text is written here, the home section uses only these fields; leave both empty to keep showing the About Us tab text. The switch hides the section."
+            action={<Toggle on={home.about?.enabled !== false} onClick={() => setHomeAbout({ enabled: home.about?.enabled === false })} />}
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="Small label above the heading">
+                <Text value={home.about?.eyebrow} onChange={(eyebrow) => setHomeAbout({ eyebrow })} placeholder="About us" />
+              </Field>
+              <Field label="Heading">
+                <Text value={home.about?.title} onChange={(title) => setHomeAbout({ title })} placeholder="About 9PILLARS" />
+              </Field>
+            </div>
+            <Field label="Text" hint="Leave a blank line between paragraphs.">
+              <Text
+                rows={5}
+                value={home.about?.text}
+                onChange={(text) => setHomeAbout({ text })}
+                placeholder="9PILLARS is a real estate advisory company, established in 2005 and led by Founder Ashwin Makan, who brings 25+ years of experience in the real estate sector. We help buyers, sellers, investors, corporates, developers and property owners with residential, commercial, industrial and land transactions."
+              />
+            </Field>
+            <Field label="Badges under the text" hint="One per line.">
+              <Lines rows={3} value={home.aboutBadges} onChange={(aboutBadges) => set("home", { aboutBadges })} placeholder={"25+ Years of Experience\nEstablished 2005\nRERA Registered"} />
+            </Field>
+            <Field label="Picture" hint="Empty uses a photo of one of your properties.">
+              <ImageInput value={home.about?.imageUrl} onChange={(imageUrl) => setHomeAbout({ imageUrl })} />
+            </Field>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="Number on the picture (optional)">
+                <Text value={home.about?.yearsValue} onChange={(yearsValue) => setHomeAbout({ yearsValue })} placeholder="25+" />
+              </Field>
+              <Field label="Words under the number">
+                <Text value={home.about?.yearsLabel} onChange={(yearsLabel) => setHomeAbout({ yearsLabel })} placeholder="Years of experience" />
+              </Field>
+            </div>
+            <div>
+              <label className={labelCls}>Ticked points (optional)</label>
+              <ItemsEditor
+                items={home.about?.points}
+                onChange={(points) => setHomeAbout({ points })}
+                fields={["title", "text"]}
+                labels={{ title: "Bold words", text: "Text (optional)" }}
+                max={SITE_LIMITS.homeAboutPoints}
+                listId={listId}
+                addLabel="Add point"
+              />
+            </div>
+            <Field label="Button" hint="Empty text keeps the standard “Know more” button to the About page; an empty link opens the About page.">
+              <LinkInputs value={home.about?.button} onChange={(patch) => setHomeAbout({ button: { ...(home.about?.button || {}), ...patch } })} listId={listId} labelPlaceholder="Read our story" />
+            </Field>
           </SectionCard>
 
           <SectionCard
@@ -551,9 +600,26 @@ export function SignatureContentEditor({
               <Text value={home.register?.button} onChange={(button) => set("home", { register: { ...(home.register || {}), button } })} placeholder="Register Your Property, Free" />
             </Field>
           </SectionCard>
+
+          <SectionCard
+            title="Closing call to action"
+            help="The coloured band near the end of the home page. Filled values replace Template Text → Contact banner. When you add buttons here they replace the standard Contact / phone / WhatsApp buttons."
+          >
+            <Field label="Heading">
+              <Text value={home.cta?.title} onChange={(title) => set("home", { cta: { ...(home.cta || {}), title } })} placeholder="Let’s find your next address." />
+            </Field>
+            <Field label="Text">
+              <Text rows={2} value={home.cta?.text} onChange={(text) => set("home", { cta: { ...(home.cta || {}), text } })} placeholder="Call or WhatsApp us on +91 9021015555." />
+            </Field>
+            <div>
+              <label className={labelCls}>Buttons (optional)</label>
+              <p className="mb-2 text-[10px] text-slate-400">e.g. Schedule a Call → tel:+919021015555 · Chat on WhatsApp → https://wa.me/919021015555</p>
+              <LinksEditor links={home.cta?.buttons} onChange={(buttons) => set("home", { cta: { ...(home.cta || {}), buttons } })} max={SITE_LIMITS.ctaButtons} listId={listId} />
+            </div>
+          </SectionCard>
           <p className="text-[11px] text-slate-500">
             Other home content: Group cards → <b>Business Verticals</b>, Mumbai collaboration → <b>Collaborations</b>,
-            closing call to action → <b>Template Text</b> (Contact banner), page title &amp; meta → <b>SEO &amp; Metadata</b>.
+            page title &amp; meta → <b>SEO &amp; Metadata</b>.
           </p>
         </>
       )}
@@ -568,11 +634,42 @@ export function SignatureContentEditor({
               <Text rows={2} value={about.seoDescription} onChange={(seoDescription) => set("about", { seoDescription })} />
             </Field>
           </SectionCard>
-          <SectionCard title="Story heading" help="Heading of the story card (the story text itself is in the About Us tab).">
-            <Text value={about.storyTitle} onChange={(storyTitle) => set("about", { storyTitle })} placeholder="About Us" />
+          <SectionCard title="Top of the page" help="Big heading at the top of the About page. Empty uses the About Us tab headline. Not used on the home page.">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="Small label">
+                <Text value={about.heroEyebrow} onChange={(heroEyebrow) => set("about", { heroEyebrow })} placeholder="Real estate consultants · India · Dubai" />
+              </Field>
+              <Field label="Heading">
+                <Text value={about.heroTitle} onChange={(heroTitle) => set("about", { heroTitle })} placeholder="About 9PILLARS" />
+              </Field>
+            </div>
           </SectionCard>
-          <SectionCard title="Badges under the story" help="One per line.">
-            <Lines value={about.badges} onChange={(badges) => set("about", { badges })} placeholder={"25+ Years of Experience\nEstablished 2005\nRERA Registered"} />
+          <SectionCard title="About Us (story)" help="The main story card of the About page. Empty text uses the About Us tab story. Not used on the home page.">
+            <Field label="Heading">
+              <Text value={about.storyTitle} onChange={(storyTitle) => set("about", { storyTitle })} placeholder="About Us" />
+            </Field>
+            <Field label="Text" hint="Leave a blank line between paragraphs.">
+              <Text
+                rows={10}
+                value={about.storyText}
+                onChange={(storyText) => set("about", { storyText })}
+                placeholder={"Established in 2005, 9PILLARS is a trusted real estate consulting and property advisory firm…\n\nWe specialise in property buying and selling, corporate leasing, pre-leased investments…\n\nWith our presence across Nagpur, Durg–Bhilai, Raipur, Bhopal, Mumbai, Dubai and Ras Al Khaimah (UAE)…"}
+              />
+            </Field>
+            <Field label="Badges under the story" hint="One per line.">
+              <Lines rows={3} value={about.badges} onChange={(badges) => set("about", { badges })} placeholder={"25+ Years of Experience\nEstablished 2005\nRERA Registered"} />
+            </Field>
+          </SectionCard>
+          <SectionCard title="Vision, philosophy & more" help="Cards under the story, e.g. Our Vision and Our Philosophy. When you add cards here they replace the Mission & Vision of the About Us tab.">
+            <ItemsEditor
+              items={about.statements}
+              onChange={(statements) => set("about", { statements })}
+              fields={["title", "text"]}
+              labels={{ title: "Heading, e.g. Our Vision", text: "Text" }}
+              max={SITE_LIMITS.statements}
+              listId={listId}
+              addLabel="Add card"
+            />
           </SectionCard>
           <SectionCard title="What we stand for">
             <Field label="Heading">

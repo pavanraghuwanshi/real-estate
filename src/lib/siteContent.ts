@@ -4,8 +4,9 @@
  * Showcase. Stored in WebsiteSetting.siteContent.
  *
  *  - header:  top bar, custom menu, button labels
- *  - home:    hero buttons, About badges, "Why clients choose us", free-listing banner
- *  - about:   values, founder, group text, affiliations, SEO
+ *  - home:    hero buttons, home About section (separate from the About page),
+ *             "Why clients choose us", free-listing banner, closing call to action
+ *  - about:   hero, story, vision/philosophy, values, founder, verticals, SEO
  *  - contact: contact person card, extra emails, affiliations, "I'm looking to" options
  *  - footer:  link columns, localities, closing line, bottom links
  *  - pages:   custom pages (Services, a vertical, Layouts, …) built from blocks,
@@ -128,6 +129,23 @@ export interface SiteContent {
     aboutBadges: string[];
     why: { enabled: boolean; eyebrow: string; title: string; subtitle: string; items: SiteItem[] };
     register: { title: string; text: string; button: string };
+    /**
+     * The home page About section, kept apart from the About page: when a
+     * heading or text is filled here, the home section shows only this.
+     */
+    about: {
+      enabled: boolean;
+      eyebrow: string;
+      title: string;
+      text: string;
+      imageUrl: string;
+      yearsValue: string;
+      yearsLabel: string;
+      points: SiteItem[];
+      button: SiteLink;
+    };
+    /** Closing call-to-action band; filled values replace Template Text → Contact banner. */
+    cta: { title: string; text: string; buttons: SiteLink[] };
   };
   about: {
     seoTitle: string;
@@ -138,8 +156,15 @@ export interface SiteContent {
     group: { title: string; text: string };
     affiliationsTitle: string;
     affiliations: string[];
+    /** Top of the About page; empty = About Us tab headline / eyebrow. */
+    heroEyebrow: string;
+    heroTitle: string;
     /** Heading of the story card ("About Us"); empty = page wording default. */
     storyTitle: string;
+    /** Story paragraphs (blank line between); empty = About Us tab story. */
+    storyText: string;
+    /** Cards such as Our Vision / Our Philosophy; when filled they replace Mission & Vision. */
+    statements: SiteItem[];
     verticals: { eyebrow: string; title: string; intro: string; items: AboutVertical[] };
     presence: { eyebrow: string; title: string; label: string; places: string[] };
     approach: { eyebrow: string; title: string; steps: string[] };
@@ -191,6 +216,9 @@ export const SITE_LIMITS = {
   verticalList: 20,
   places: 20,
   steps: 10,
+  homeAboutPoints: 6,
+  ctaButtons: 3,
+  statements: 6,
 } as const;
 
 /* ------------------------------------------------------------------ */
@@ -401,6 +429,22 @@ function buildSiteContent(raw: any): SiteContent {
         text: str(home.register?.text, 600),
         button: str(home.register?.button, 80),
       },
+      about: {
+        enabled: bool(home.about?.enabled, true),
+        eyebrow: str(home.about?.eyebrow, 80),
+        title: str(home.about?.title, 160),
+        text: str(home.about?.text, 3000),
+        imageUrl: str(home.about?.imageUrl, 1000),
+        yearsValue: str(home.about?.yearsValue, 40),
+        yearsLabel: str(home.about?.yearsLabel, 80),
+        points: items(home.about?.points, SITE_LIMITS.homeAboutPoints),
+        button: { label: str(home.about?.button?.label, 80), href: safeHref(home.about?.button?.href) },
+      },
+      cta: {
+        title: str(home.cta?.title, 160),
+        text: str(home.cta?.text, 600),
+        buttons: links(home.cta?.buttons, SITE_LIMITS.ctaButtons),
+      },
     },
     about: {
       seoTitle: str(about.seoTitle, 160),
@@ -421,7 +465,11 @@ function buildSiteContent(raw: any): SiteContent {
       group: { title: str(about.group?.title, 120), text: str(about.group?.text, 3000) },
       affiliationsTitle: str(about.affiliationsTitle, 120),
       affiliations: strList(about.affiliations, SITE_LIMITS.affiliations, 160),
+      heroEyebrow: str(about.heroEyebrow, 80),
+      heroTitle: str(about.heroTitle, 160),
       storyTitle: str(about.storyTitle, 160),
+      storyText: str(about.storyText, 8000),
+      statements: items(about.statements, SITE_LIMITS.statements),
       verticals: {
         eyebrow: str(about.verticals?.eyebrow, 80),
         title: str(about.verticals?.title, 160),

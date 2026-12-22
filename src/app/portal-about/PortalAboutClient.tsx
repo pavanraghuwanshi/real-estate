@@ -67,9 +67,11 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
   const badgeText = settings?.regulatory?.badgeText?.trim() || "";
   const registrationNumber = settings?.regulatory?.registrationNumber?.trim() || "";
 
-  const eyebrow = about.eyebrowText?.trim() || "";
-  const headline = about.headline?.trim() || "";
-  const story = about.story?.trim() || "";
+  // Signature Showcase → About page fields win over the shared About Us tab
+  const extra = getSiteContent(settings).about;
+  const eyebrow = extra.heroEyebrow || about.eyebrowText?.trim() || "";
+  const headline = extra.heroTitle || about.headline?.trim() || "";
+  const story = extra.storyText || about.story?.trim() || "";
 
   const missionTitle = about.missionTitle?.trim() || "";
   const missionDesc = about.missionDescription?.trim() || "";
@@ -90,7 +92,10 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
     : [];
 
   // Signature Showcase extras (values, founder, group, affiliations, badges)
-  const extra = getSiteContent(settings).about;
+  // Vision / Philosophy cards written there replace Mission & Vision
+  const statements = extra.statements
+    .map((s) => ({ title: s.title, desc: s.text }))
+    .filter((s) => s.title || s.desc);
   const founder = extra.founder;
   const hasFounder = Boolean(founder.name || founder.bio);
   const hasValues = Boolean(extra.values.title || extra.values.chips.length || extra.values.text);
@@ -174,9 +179,11 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
                 <h2 className="mt-3 text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900">
                   {extra.storyTitle || w("pw_about_story_title")}
                 </h2>
-                <p className="mt-5 text-[15px] sm:text-base leading-relaxed text-slate-600 whitespace-pre-line">
-                  {story}
-                </p>
+                <div className="mt-5 space-y-4 text-[15px] sm:text-base leading-relaxed text-slate-600">
+                  {paragraphs(story).map((para, idx) => (
+                    <p key={idx} className="whitespace-pre-line">{para}</p>
+                  ))}
+                </div>
                 <BadgeRow badges={extra.badges} className="mt-6" />
               </div>
             </Reveal>
@@ -255,21 +262,24 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
         </section>
 
         {/* Mission & vision */}
-        {(missionTitle || missionDesc || visionTitle || visionDesc) && (
-          <section className="mt-16 grid grid-cols-1 md:grid-cols-2 gap-5">
-            {[
-              { show: missionTitle || missionDesc, Icon: Target, title: missionTitle || w("pw_about_mission"), desc: missionDesc },
-              { show: visionTitle || visionDesc, Icon: Compass, title: visionTitle || w("pw_about_vision"), desc: visionDesc },
-            ]
+        {(statements.length > 0 || missionTitle || missionDesc || visionTitle || visionDesc) && (
+          <section className={`mt-16 grid grid-cols-1 md:grid-cols-2 gap-5 ${statements.length > 2 ? "lg:grid-cols-3" : ""}`}>
+            {(statements.length > 0
+              ? statements.map((st, i) => ({ show: true, Icon: i % 2 ? Target : Compass, title: st.title, desc: st.desc }))
+              : [
+                  { show: missionTitle || missionDesc, Icon: Target, title: missionTitle || w("pw_about_mission"), desc: missionDesc },
+                  { show: visionTitle || visionDesc, Icon: Compass, title: visionTitle || w("pw_about_vision"), desc: visionDesc },
+                ]
+            )
               .filter((c) => c.show)
               .map(({ Icon, title, desc }, idx) => (
-                <Reveal key={title} delay={idx * 0.08}>
+                <Reveal key={`${title}-${idx}`} delay={idx * 0.08}>
                   <Tilt3D className="h-full rounded-[28px]">
                     <div className="h-full rounded-[28px] bg-white border border-slate-200/70 p-7 sm:p-8">
                       <span className="grid size-12 place-items-center rounded-full bg-slate-900 text-white">
                         <Icon className="size-5" strokeWidth={1.8} />
                       </span>
-                      <h3 className="mt-5 text-2xl font-semibold tracking-tight text-slate-900">{title}</h3>
+                      {title && <h3 className="mt-5 text-2xl font-semibold tracking-tight text-slate-900">{title}</h3>}
                       {desc && <p className="mt-2 text-[15px] leading-relaxed text-slate-600">{desc}</p>}
                     </div>
                   </Tilt3D>
