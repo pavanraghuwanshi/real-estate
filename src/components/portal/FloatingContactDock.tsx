@@ -64,7 +64,11 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
     ? String(settings.adminId)
     : undefined;
   const whatsappDigits = String(
-    settings?.contact?.whatsappNumber || settings?.contact?.phone || "",
+    // Same fallbacks as the header's "Call us now" (phone, then alternate phone).
+    settings?.contact?.whatsappNumber?.trim() ||
+      settings?.contact?.phone?.trim() ||
+      settings?.contact?.alternatePhone?.trim() ||
+      "",
   ).replace(/[^\d]/g, "");
 
   const pageLabel =

@@ -851,6 +851,14 @@ export interface ResolvedAdminTenant {
 export async function resolveAdminByHostOrSlug(
   hostOrSlug: string,
 ): Promise<ResolvedAdminTenant | null> {
+  // An admin previewing their unpublished pages / menu sees the draft (siteDraftService).
+  const { applyDraftPreview } = await import("@/services/siteDraftService");
+  return applyDraftPreview(await resolveAdminByHostOrSlugLive(hostOrSlug));
+}
+
+async function resolveAdminByHostOrSlugLive(
+  hostOrSlug: string,
+): Promise<ResolvedAdminTenant | null> {
   if (!hostOrSlug) return null;
 
   // 0. Check AgencyDomain records first for custom domains

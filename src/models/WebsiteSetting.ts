@@ -162,6 +162,13 @@ export interface IWebsiteSettingDocument extends Document {
   homeSections?: Record<string, any>;
   /** Signature Showcase template content: top bar, menu, extra home/about/contact/footer content and custom pages (see lib/siteContent). */
   siteContent?: Record<string, any>;
+  /** Unpublished customizer changes ({ fields, updatedAt }); visitors never see it, only an admin preview. Go live copies fields in. */
+  settingsDraft?: Record<string, any> | null;
+  /** Earlier live versions (newest first, max 5): { id, label, fields, liveFrom, liveUntil }. */
+  settingsHistory?: Array<Record<string, any>>;
+  /** When the current live version went live, and its optional name (used when it moves to history). */
+  liveSince?: Date | string | null;
+  liveName?: string;
   /** Full-screen loader on the public website (see lib/pageLoader). */
   pageLoader?: {
     useThemeColors?: boolean;
@@ -355,6 +362,10 @@ const WebsiteSettingSchema = new Schema<IWebsiteSettingDocument>(
     templateContent: { type: Schema.Types.Mixed, default: {} },
     homeSections: { type: Schema.Types.Mixed, default: {} },
     siteContent: { type: Schema.Types.Mixed, default: {} },
+    settingsDraft: { type: Schema.Types.Mixed, default: null },
+    settingsHistory: { type: [Schema.Types.Mixed], default: [] },
+    liveSince: { type: Date, default: null },
+    liveName: { type: String, default: "" },
     pageLoader: {
       useThemeColors: { type: Boolean, default: true },
       primaryColor: { type: String, trim: true },

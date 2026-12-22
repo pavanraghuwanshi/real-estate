@@ -594,6 +594,8 @@ export function sitePresetLinks(pages: Array<{ name: string; slug: string }> = [
     { label: "Rent", href: "/portal-listings?transactionType=Rent" },
     { label: "Lease", href: "/portal-listings?transactionType=Lease" },
     { label: "Commercial spaces", href: "/portal-listings?category=Commercial" },
+    { label: "Commercial for sale", href: "/portal-listings?category=Commercial&transactionType=Sale" },
+    { label: "Commercial for lease", href: "/portal-listings?category=Commercial&transactionType=Lease" },
     { label: "Projects", href: "/portal-projects" },
     { label: "About", href: "/portal-about" },
     { label: "Client stories", href: "/portal-testimonials" },

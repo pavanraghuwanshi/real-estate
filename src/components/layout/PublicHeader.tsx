@@ -83,6 +83,27 @@ export function PublicHeader({
   // custom menu (Signature Showcase → Header & Menu): which dropdown is open
   const [customOpen, setCustomOpen] = useState<string | null>(null);
 
+  // Customizer draft preview (in a frame): the server shows the draft only for
+  // whole-page frame loads, so links inside the preview load the full page
+  // instead of a client-side navigation.
+  const isDraftPreview = settings?.draftPreview === true;
+  useEffect(() => {
+    if (!isDraftPreview) return;
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+      const url = new URL(a.href, window.location.href);
+      if (url.origin !== window.location.origin) return;
+      if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return;
+      e.preventDefault();
+      e.stopPropagation();
+      window.location.assign(url.href);
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [isDraftPreview]);
+
   // Mobile menu: close on Escape (links close it on click), and stop the page
   // behind it from scrolling while it is open.
   useEffect(() => {
@@ -317,6 +338,11 @@ export function PublicHeader({
 
   return (
     <>
+    {settings?.draftPreview === true && (
+      <div className="relative z-50 bg-amber-400 px-3 py-2 text-center text-[12px] sm:text-[13px] font-semibold text-amber-950 shadow">
+        Draft preview: only you see this, inside the customizer. Visitors see the live website.
+      </div>
+    )}
     {topBarText && (
       <div className="px-3 sm:px-5 pt-2">
         <div

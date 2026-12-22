@@ -13,6 +13,7 @@
  */
 
 import type { TemplateTextGroup } from "@/lib/templateContent";
+import type { SiteMenuItem } from "@/lib/siteContent";
 
 type Def = [key: string, label: string, defaultText: string, hint?: string, multiline?: boolean];
 
@@ -261,4 +262,45 @@ export function getSiteText(settings: any, baseVars: Record<string, string | num
     const text = raw || SITE_TEXT_DEFAULTS[key] || "";
     return fill(text, { company, year: new Date().getFullYear(), ...baseVars, ...vars });
   };
+}
+
+/**
+ * The standard header menu (what the Signature Showcase header shows when no
+ * custom menu is saved), as editable menu rows: same order, current names and
+ * Navbar Control switches. Used by the customizer's "Start from the standard
+ * menu" button so the admin edits the default instead of starting empty.
+ */
+export function standardSiteMenu(settings: any): SiteMenuItem[] {
+  const w = getSiteText(settings);
+  const vis = settings?.navbarVisibility || {};
+  const on = (k: string) => vis[k] !== false;
+  const menu: SiteMenuItem[] = [];
+  if (on("home")) menu.push({ label: w("pw_nav_home"), href: "/portal-properties", children: [] });
+  if (on("buy"))
+    menu.push({
+      label: w("pw_nav_buy"),
+      href: "",
+      children: [
+        { label: w("pw_nav_buy_homes"), href: "/portal-listings?transactionType=Sale" },
+        { label: w("pw_nav_buy_projects"), href: "/portal-projects" },
+        { label: w("pw_nav_buy_commercial"), href: "/portal-listings?category=Commercial&transactionType=Sale" },
+      ],
+    });
+  if (on("rent"))
+    menu.push({
+      label: w("pw_nav_rent"),
+      href: "",
+      children: [
+        { label: w("pw_nav_rent_homes"), href: "/portal-listings?transactionType=Rent" },
+        { label: w("pw_nav_rent_commercial"), href: "/portal-listings?category=Commercial&transactionType=Lease" },
+      ],
+    });
+  if (on("properties")) menu.push({ label: w("pw_nav_properties"), href: "/portal-listings", children: [] });
+  if (on("projects")) menu.push({ label: w("pw_nav_projects"), href: "/portal-projects", children: [] });
+  if (on("about")) menu.push({ label: w("pw_nav_about"), href: "/portal-about", children: [] });
+  if (on("testimonials")) menu.push({ label: w("pw_nav_reviews"), href: "/portal-testimonials", children: [] });
+  return menu.map((m) => ({
+    ...m,
+    children: m.children.filter((c) => c.label),
+  })).filter((m) => m.label);
 }

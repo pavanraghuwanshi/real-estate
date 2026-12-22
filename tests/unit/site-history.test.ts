@@ -1,0 +1,70 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// In-memory WebsiteSetting (no database).
+let doc: any;
+vi.mock("@/lib/mongodb/db", () => ({ connectToDatabase: vi.fn(async () => undefined) }));
+vi.mock("@/models/WebsiteSetting", () => ({
+  WebsiteSetting: {
+    findOne: vi.fn(() => ({
+      lean: async () => (doc ? structuredClone(doc) : null),
+      select: () => ({ lean: async () => (doc ? structuredClone(doc) : null) }),
+    })),
+    updateOne: vi.fn(async (_f: any, update: any) => {
+      if (update.$set) Object.assign(doc, structuredClone(update.$set));
+      if (update.$pull) doc.settingsHistory = doc.settingsHistory.filter((h: any) => h.id !== update.$pull.settingsHistory.id);
+    }),
+  },
+}));
+
+import {
+  HistoryFullError,
+  publishSettingsDraft,
+  restoreSettingsVersion,
+  SETTINGS_HISTORY_MAX,
+} from "@/services/siteDraftService";
+
+const ADMIN = "64b7f0c2a1b2c3d4e5f60718";
+const entry = (id: string) => ({ id, label: id, template: "template2", fields: { homeTemplate: "template2" } });
+
+beforeEach(() => {
+  doc = {
+    homeTemplate: "template1",
+    branding: { companyName: "Old" },
+    liveName: "Old site",
+    settingsHistory: [],
+    settingsDraft: { fields: { homeTemplate: "template2", branding: { companyName: "New" } } },
+  };
+});
+
+describe("website history", () => {
+  it("going live moves the old live website to history unchanged", async () => {
+    await publishSettingsDraft(ADMIN, { name: "New look" });
+    expect(doc.branding.companyName).toBe("New");
+    expect(doc.homeTemplate).toBe("template2");
+    expect(doc.settingsDraft).toBeNull();
+    expect(doc.liveName).toBe("New look");
+    expect(doc.settingsHistory).toHaveLength(1);
+    expect(doc.settingsHistory[0].label).toBe("Old site");
+    expect(doc.settingsHistory[0].fields.branding.companyName).toBe("Old");
+    expect(doc.settingsHistory[0].fields.homeTemplate).toBe("template1");
+  });
+
+  it("refuses to go live when history is full, unless versions are removed", async () => {
+    doc.settingsHistory = Array.from({ length: SETTINGS_HISTORY_MAX }, (_, i) => entry(`v${i}`));
+    await expect(publishSettingsDraft(ADMIN)).rejects.toBeInstanceOf(HistoryFullError);
+    expect(doc.branding.companyName).toBe("Old");
+    await publishSettingsDraft(ADMIN, { removeIds: ["v3"] });
+    expect(doc.branding.companyName).toBe("New");
+    expect(doc.settingsHistory).toHaveLength(SETTINGS_HISTORY_MAX);
+    expect(doc.settingsHistory.map((h: any) => h.id)).not.toContain("v3");
+  });
+
+  it("making a version live swaps it with the live website", async () => {
+    doc.settingsHistory = [{ id: "a", label: "Classic", template: "default", fields: { homeTemplate: "default", branding: { companyName: "Classic" } } }];
+    await restoreSettingsVersion(ADMIN, "a");
+    expect(doc.homeTemplate).toBe("default");
+    expect(doc.branding.companyName).toBe("Classic");
+    expect(doc.settingsHistory).toHaveLength(1);
+    expect(doc.settingsHistory[0].fields.branding.companyName).toBe("Old");
+  });
+});

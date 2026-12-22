@@ -23,6 +23,7 @@ import {
   Upload,
 } from "lucide-react";
 import { toast } from "sonner";
+import Swal from "sweetalert2";
 import {
   SITE_BLOCK_LABELS,
   SITE_BLOCK_TYPES,
@@ -37,6 +38,7 @@ import {
   slugify,
   type SiteBlockType,
 } from "@/lib/siteContent";
+import { standardSiteMenu } from "@/lib/siteText";
 
 export type SignatureEditorSection = "header" | "home" | "about" | "contact" | "footer" | "pages";
 
@@ -46,6 +48,33 @@ const labelCls = "block text-[11px] font-semibold text-slate-700 mb-1";
 const cardCls = "rounded-xl border border-slate-200 bg-white p-4 space-y-3";
 const smallBtn =
   "grid size-7 place-items-center rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-30 cursor-pointer";
+
+/** In-app confirmation popup (instead of the browser's confirm box). */
+export async function confirmPopup({
+  title,
+  text,
+  confirmText = "Yes, continue",
+  danger = false,
+}: {
+  title: string;
+  text: string;
+  confirmText?: string;
+  danger?: boolean;
+}): Promise<boolean> {
+  const res = await Swal.fire({
+    icon: danger ? "warning" : "question",
+    title,
+    text,
+    showCancelButton: true,
+    confirmButtonText: confirmText,
+    cancelButtonText: "Cancel",
+    confirmButtonColor: danger ? "#dc2626" : "#2563eb",
+    cancelButtonColor: "#64748b",
+    reverseButtons: true,
+    focusCancel: true,
+  });
+  return res.isConfirmed;
+}
 
 /* ------------------------------------------------------------------ */
 /* Small building blocks                                               */
@@ -270,6 +299,191 @@ function LinkInputs({
   );
 }
 
+/**
+ * Page picker for menu links: a list of the website's pages (and custom
+ * pages), plus "Other link…" for a phone, email or web address.
+ */
+function PagePicker({
+  value,
+  onChange,
+  presets,
+  noneLabel = "Choose a page…",
+}: {
+  value: any;
+  onChange: (href: string) => void;
+  presets: Array<{ label: string; href: string }>;
+  noneLabel?: string;
+}) {
+  const href = typeof value === "string" ? value : "";
+  const known = presets.some((p) => p.href === href);
+  const [custom, setCustom] = useState(Boolean(href) && !known);
+  const showText = custom || (Boolean(href) && !known);
+  return (
+    <div className="space-y-1.5">
+      <select
+        value={showText ? "__custom" : href}
+        onChange={(e) => {
+          const next = e.target.value;
+          if (next === "__custom") {
+            setCustom(true);
+            if (known) onChange("");
+          } else {
+            setCustom(false);
+            onChange(next);
+          }
+        }}
+        className={`${inputCls} cursor-pointer`}
+      >
+        <option value="">{noneLabel}</option>
+        {presets.map((p) => (
+          <option key={p.href} value={p.href}>{p.label}</option>
+        ))}
+        <option value="__custom">Other link (phone, email, web address)…</option>
+      </select>
+      {showText && (
+        <input
+          type="text"
+          value={href}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="tel:+91…, mailto:…, https://… or /portal-…"
+          className={inputCls}
+        />
+      )}
+      <LinkWarning href={href} />
+    </div>
+  );
+}
+
+function MenuEditor({
+  menu,
+  onChange,
+  presets,
+  standardNames,
+}: {
+  menu: any[];
+  onChange: (next: any[]) => void;
+  presets: Array<{ label: string; href: string }>;
+  standardNames: string;
+}) {
+  // Picking a page for a row with no name yet fills in the page's name.
+  const nameFor = (href: string) =>
+    (presets.find((p) => p.href === href)?.label || "").replace(/^Page: /, "");
+  return (
+    <ListEditor<any>
+      items={menu}
+      onChange={onChange}
+      max={SITE_LIMITS.menu}
+      newItem={() => ({ label: "", href: "", children: [] })}
+      addLabel="Add menu item"
+      empty={`Standard menu in use${standardNames ? `: ${standardNames}` : ""}.`}
+      render={(m: any, update) => {
+        const children: any[] = Array.isArray(m.children) ? m.children : [];
+        const isDropdown = children.length > 0;
+        return (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label className="mb-0.5 block text-[10px] font-semibold text-slate-500">
+                  Name in the menu {isDropdown && <span className="text-blue-600">(dropdown)</span>}
+                </label>
+                <Text value={m.label} onChange={(label) => update({ label })} placeholder="e.g. Buy, Services, Lease & Rent" />
+              </div>
+              <div>
+                <label className="mb-0.5 block text-[10px] font-semibold text-slate-500">
+                  {isDropdown ? "Also opens a page (optional)" : "Opens page"}
+                </label>
+                <PagePicker
+                  value={m.href}
+                  onChange={(href) => update(m.label ? { href } : { href, label: nameFor(href) })}
+                  presets={presets}
+                  noneLabel={isDropdown ? "No page, only opens the dropdown" : "Choose a page…"}
+                />
+              </div>
+            </div>
+            <div className="rounded-lg bg-slate-50 p-2.5">
+              <div className="mb-1.5 text-[10px] font-semibold text-slate-500">
+                Dropdown pages {isDropdown ? "" : "(add one to turn this item into a dropdown)"}
+              </div>
+              <ListEditor<any>
+                items={children}
+                onChange={(next) => update({ children: next })}
+                max={SITE_LIMITS.menuChildren}
+                newItem={() => ({ label: "", href: "" })}
+                addLabel="Add page to dropdown"
+                render={(c: any, updateChild) => (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <Text value={c.label} onChange={(label) => updateChild({ label })} placeholder="Name, e.g. Homes for sale" />
+                    <PagePicker
+                      value={c.href}
+                      onChange={(href) => updateChild(c.label ? { href } : { href, label: nameFor(href) })}
+                      presets={presets}
+                    />
+                  </div>
+                )}
+              />
+            </div>
+          </>
+        );
+      }}
+    />
+  );
+}
+
+/**
+ * Navbar Control → "My own menu": the header menu builder (Signature Showcase).
+ * `settings` is the whole website-settings form; `onChange` gets the new menu.
+ */
+export function NavbarMenuBuilder({
+  settings,
+  onChange,
+}: {
+  settings: any;
+  onChange: (menu: any[]) => void;
+}) {
+  const menu: any[] = Array.isArray(settings?.siteContent?.header?.menu) ? settings.siteContent.header.menu : [];
+  const pages: any[] = Array.isArray(settings?.siteContent?.pages) ? settings.siteContent.pages : [];
+  const presets = sitePresetLinks(
+    pages.filter((p) => p?.name).map((p) => ({ name: p.name, slug: slugify(p.slug) || slugify(p.name) })),
+  );
+  const standardMenu = standardSiteMenu({ ...settings, siteContent: undefined });
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <p className="text-[11px] text-slate-500 max-w-xl">
+          Add as many items as you want, give each a name and choose the page it opens. Add pages under an
+          item to turn it into a dropdown. Arrows change the order. Pages you make in the Custom Pages tab appear
+          in the page list too.
+        </p>
+        <button
+          type="button"
+          onClick={async () => {
+            if (
+              menu.length > 0 &&
+              !(await confirmPopup({
+                title: "Reset to standard items?",
+                text: "Your menu will be replaced with the standard items. Your current items will be removed.",
+                confirmText: "Yes, reset",
+                danger: true,
+              }))
+            )
+              return;
+            onChange(standardMenu);
+          }}
+          className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+        >
+          Reset to standard items
+        </button>
+      </div>
+      <MenuEditor
+        menu={menu}
+        onChange={onChange}
+        presets={presets}
+        standardNames={standardMenu.map((m) => (m.children.length ? `${m.label} ▾` : m.label)).join(" · ")}
+      />
+    </div>
+  );
+}
+
 function LinksEditor({
   links,
   onChange,
@@ -411,10 +625,13 @@ export function SignatureContentEditor({
   value,
   onChange,
   section,
+  onPreview,
 }: {
   value: any;
   onChange: (next: any) => void;
   section: SignatureEditorSection;
+  /** Shows a website page in the customizer's draft preview (Custom Pages → Show this page). */
+  onPreview?: (path: string) => void;
 }) {
   const v = value && typeof value === "object" ? value : {};
   const header = v.header || {};
@@ -468,34 +685,9 @@ export function SignatureContentEditor({
             </div>
           </SectionCard>
 
-          <SectionCard
-            title="Menu"
-            help="When you add items here they replace the standard menu (desktop and phone). Add sub-items to make a dropdown. Leave empty to keep the standard menu."
-          >
-            <ListEditor<any>
-              items={Array.isArray(header.menu) ? header.menu : []}
-              onChange={(menu) => set("header", { menu })}
-              max={SITE_LIMITS.menu}
-              newItem={() => ({ label: "", href: "", children: [] })}
-              addLabel="Add menu item"
-              empty="Standard menu in use."
-              render={(m: any, update) => (
-                <>
-                  <LinkInputs value={m} onChange={update} listId={listId} labelPlaceholder="Menu label, e.g. Lease & Rent" />
-                  <div className="rounded-lg bg-slate-50 p-2.5">
-                    <div className="mb-1.5 text-[10px] font-semibold text-slate-500">Dropdown items (optional)</div>
-                    <LinksEditor
-                      links={m.children}
-                      onChange={(children) => update({ children })}
-                      max={SITE_LIMITS.menuChildren}
-                      listId={listId}
-                      addLabel="Add dropdown item"
-                    />
-                  </div>
-                </>
-              )}
-            />
-          </SectionCard>
+          <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-[11px] text-blue-800">
+            <b>Menu:</b> build your own header menu (names, pages, dropdowns) in the <b>Navbar Control</b> tab.
+          </div>
 
           <p className="text-[11px] text-slate-500">
             Names of the standard menu links and of the List Property / Contact buttons: Navbar
@@ -918,7 +1110,7 @@ export function SignatureContentEditor({
         </>
       )}
 
-      {section === "pages" && <PagesEditor pages={pages} onChange={setPages} listId={listId} />}
+      {section === "pages" && <PagesEditor pages={pages} onChange={setPages} listId={listId} onPreview={onPreview} />}
     </div>
   );
 }
@@ -950,7 +1142,17 @@ const BLOCK_ITEM_FIELDS: Partial<Record<SiteBlockType, { fields: ItemField[]; la
   faq: { fields: ["title", "text"], labels: { title: "Question", text: "Answer" }, add: "Add question" },
 };
 
-function PagesEditor({ pages, onChange, listId }: { pages: any[]; onChange: (next: any[]) => void; listId: string }) {
+function PagesEditor({
+  pages,
+  onChange,
+  listId,
+  onPreview,
+}: {
+  pages: any[];
+  onChange: (next: any[]) => void;
+  listId: string;
+  onPreview?: (path: string) => void;
+}) {
   const [openIdx, setOpenIdx] = useState(0);
   const current = pages[openIdx];
   const updatePage = (patch: Record<string, any>) => {
@@ -965,7 +1167,7 @@ function PagesEditor({ pages, onChange, listId }: { pages: any[]; onChange: (nex
     <div className="space-y-4">
       <SectionCard
         title="Custom pages"
-        help="Make extra pages such as Services, a business vertical (e.g. Corporate Ventures) or Layouts. Add them to the menu in Header & Menu (pick “Page: …”)."
+        help="Make extra pages such as Services, a business vertical (e.g. Corporate Ventures) or Layouts. Changes are saved as a draft and shown in the preview on the right; connect pages to the menu in Navbar Control → My own menu (pick “Page: …”), and press Go live when everything is right."
       >
         <div className="flex flex-wrap gap-2">
           {pages.map((p, idx) => (
@@ -1001,8 +1203,16 @@ function PagesEditor({ pages, onChange, listId }: { pages: any[]; onChange: (nex
                 <Toggle on={current.enabled !== false} onClick={() => updatePage({ enabled: current.enabled === false })} />
                 <button
                   type="button"
-                  onClick={() => {
-                    if (!window.confirm(`Delete the page “${current.name || "Untitled"}”?`)) return;
+                  onClick={async () => {
+                    if (
+                      !(await confirmPopup({
+                        title: "Delete this page?",
+                        text: `The page “${current.name || "Untitled"}” will be deleted.`,
+                        confirmText: "Yes, delete",
+                        danger: true,
+                      }))
+                    )
+                      return;
                     onChange(pages.filter((_, i) => i !== openIdx));
                     setOpenIdx(Math.max(0, openIdx - 1));
                   }}
@@ -1051,14 +1261,18 @@ function PagesEditor({ pages, onChange, listId }: { pages: any[]; onChange: (nex
                 <Text value={current.seoDescription} onChange={(seoDescription) => updatePage({ seoDescription })} />
               </Field>
             </div>
-            <a
-              href={sitePagePath(slugify(current.slug) || slugify(current.name))}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 hover:underline"
-            >
-              Open page after saving <ExternalLink className="size-3" />
-            </a>
+            {onPreview && (
+              <button
+                type="button"
+                onClick={() => onPreview(sitePagePath(slugify(current.slug) || slugify(current.name)))}
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 hover:underline cursor-pointer"
+              >
+                Show this page in the preview <ExternalLink className="size-3" />
+              </button>
+            )}
+            {current.enabled === false && (
+              <p className="text-[10px] text-amber-700">This page is hidden, so it won&apos;t open on the website or in the preview. Switch it to Shown first.</p>
+            )}
           </SectionCard>
 
           <SectionCard title="Page sections" help="Add the sections of this page in order. Each section type has its own fields.">

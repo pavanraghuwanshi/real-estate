@@ -14,13 +14,19 @@ import { normalizeOfficeBranches } from "@/lib/officeBranches";
 import { normalizeHomeSections } from "@/lib/homeSections";
 import { normalizeSiteContent } from "@/lib/siteContent";
 
-export async function getWebsiteSettingsByAdminId(adminId: string) {
+/**
+ * `withDraft`: also return the unpublished draft (settingsDraft). Only the
+ * website editor asks for it; public pages never get it (an admin preview
+ * applies it via siteDraftService.applyDraftPreview).
+ */
+export async function getWebsiteSettingsByAdminId(adminId: string, opts: { withDraft?: boolean } = {}) {
   await connectToDatabase();
-  const setting = await WebsiteSetting.findOne({
+  const setting: any = await WebsiteSetting.findOne({
     adminId: new mongoose.Types.ObjectId(adminId),
   }).lean();
 
   if (setting) {
+    if (!opts.withDraft) delete setting.settingsDraft;
     // Deep clone to a clean plain JSON object with no MongoDB ObjectIds or buffers
     return JSON.parse(
       JSON.stringify(setting, (key, value) => {
@@ -142,6 +148,18 @@ export async function upsertWebsiteSettings(
   payload: Partial<IWebsiteSettingDocument>,
 ) {
   await connectToDatabase();
+  return WebsiteSetting.findOneAndUpdate(
+    { adminId: new mongoose.Types.ObjectId(adminId) },
+    { $set: buildWebsiteSettingsFields(payload) },
+    { new: true, upsert: true, setDefaultsOnInsert: true, strict: false },
+  ).lean();
+}
+
+/**
+ * The cleaned settings fields a customizer save writes (live save, or the
+ * draft that "Go live" publishes later). SEO is cleaned separately (lib/websiteSeo).
+ */
+export function buildWebsiteSettingsFields(payload: Partial<IWebsiteSettingDocument>): Record<string, any> {
   const existingHero = (payload.hero || {}) as Partial<IWebsiteSettingDocument["hero"]>;
   const clampChars = (val: unknown, max = 30) => {
     const str = String(val ?? "");
@@ -283,45 +301,37 @@ export async function upsertWebsiteSettings(
     ? payload.projectTemplate
     : "classic";
 
-  const updated = await WebsiteSetting.findOneAndUpdate(
-    { adminId: new mongoose.Types.ObjectId(adminId) },
-    {
-      $set: {
-        branding: payload.branding,
-        hero: normalizedHero,
-        contact: payload.contact
-          ? { ...payload.contact, branches: normalizeOfficeBranches(payload.contact.branches) }
-          : payload.contact,
-        socialLinks: payload.socialLinks,
-        theme: payload.theme,
-        regulatory: normalizeRegulatory(payload.regulatory),
-        footer: payload.footer,
-        aboutUs: normalizedAboutUs,
-        newsItems: normalizedNewsItems,
-        testimonials: normalizedTestimonials,
-        navbarVisibility: normalizedNavbarVisibility,
-        homeTemplate: normalizedHomeTemplate,
-        enable3dEffects: normalizedEnable3dEffects,
-        enableGuestPropertyListing: normalizedGuestListing,
-        enableGuestListingBubble: normalizedGuestListingBubble,
-        guestListingBubblePosition: normalizedGuestBubblePosition,
-        leadPopup: normalizedLeadPopup,
-        // left untouched when a save does not include it
-        ...(payload.greetingBubble !== undefined ? { greetingBubble: normalizedGreetingBubble } : {}),
-        projectTemplate: normalizedProjectTemplate,
-        templateContent: normalizeTemplateContent(payload.templateContent),
-        // left untouched when a save does not include it
-        ...(payload.homeSections !== undefined
-          ? { homeSections: normalizeHomeSections(payload.homeSections) }
-          : {}),
-        ...(payload.siteContent !== undefined
-          ? { siteContent: normalizeSiteContent(payload.siteContent, { forSaving: true }) }
-          : {}),
-        pageLoader: normalizePageLoader(payload.pageLoader),
-      },
-    },
-    { new: true, upsert: true, setDefaultsOnInsert: true, strict: false },
-  ).lean();
-
-  return updated;
+  return {
+    branding: payload.branding,
+    hero: normalizedHero,
+    contact: payload.contact
+      ? { ...payload.contact, branches: normalizeOfficeBranches(payload.contact.branches) }
+      : payload.contact,
+    socialLinks: payload.socialLinks,
+    theme: payload.theme,
+    regulatory: normalizeRegulatory(payload.regulatory),
+    footer: payload.footer,
+    aboutUs: normalizedAboutUs,
+    newsItems: normalizedNewsItems,
+    testimonials: normalizedTestimonials,
+    navbarVisibility: normalizedNavbarVisibility,
+    homeTemplate: normalizedHomeTemplate,
+    enable3dEffects: normalizedEnable3dEffects,
+    enableGuestPropertyListing: normalizedGuestListing,
+    enableGuestListingBubble: normalizedGuestListingBubble,
+    guestListingBubblePosition: normalizedGuestBubblePosition,
+    leadPopup: normalizedLeadPopup,
+    // left untouched when a save does not include it
+    ...(payload.greetingBubble !== undefined ? { greetingBubble: normalizedGreetingBubble } : {}),
+    projectTemplate: normalizedProjectTemplate,
+    templateContent: normalizeTemplateContent(payload.templateContent),
+    // left untouched when a save does not include it
+    ...(payload.homeSections !== undefined
+      ? { homeSections: normalizeHomeSections(payload.homeSections) }
+      : {}),
+    ...(payload.siteContent !== undefined
+      ? { siteContent: normalizeSiteContent(payload.siteContent, { forSaving: true }) }
+      : {}),
+    pageLoader: normalizePageLoader(payload.pageLoader),
+  };
 }

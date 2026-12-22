@@ -19,6 +19,8 @@ const PUBLIC_PATHS = [
   "/api/forms/submit",
   "/api/public",
   "/api/files",
+  // Handler checks the session itself; "exit preview" must work after the session ends.
+  "/api/website-management/preview",
 ];
 
 // Protected CRM dashboard route prefixes (src/app/(dashboard)/* and /uploads)

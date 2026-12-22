@@ -1,7 +1,7 @@
 "use client";
 
 import { RERA_VERIFICATION_SITE } from "@/lib/regulatory";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   X,
   Save,
@@ -39,15 +39,28 @@ import {
   UserRound,
   Contact,
   Files,
+  ChevronsLeft,
+  ChevronsRight,
+  History,
 } from "lucide-react";
 import { toast } from "sonner";
 import { HERO_COVER_RATIO_OPTIONS } from "@/lib/websiteHero";
 import { PROJECT_TEMPLATES, type ProjectTemplateId } from "@/lib/projectTemplates";
-import { SITE_TEXT_DEFAULTS } from "@/lib/siteText";
+import { SITE_TEXT_DEFAULTS, standardSiteMenu } from "@/lib/siteText";
+import { sitePagePath, slugify } from "@/lib/siteContent";
+import { LiveSitePreview } from "@/components/website-management/LiveSitePreview";
+import {
+  HistoryFullChooser,
+  SiteHistoryPanel,
+  type SiteHistoryInfo,
+} from "@/components/website-management/SiteHistoryPanel";
+import Swal from "sweetalert2";
 import { HeroBannerAdjuster } from "@/components/website-management/HeroBannerAdjuster";
 import { HomeSectionsEditor, type EditorKey } from "@/components/website-management/HomeSectionsEditor";
 import {
+  NavbarMenuBuilder,
   SignatureContentEditor,
+  confirmPopup,
   type SignatureEditorSection,
 } from "@/components/website-management/SignatureContentEditor";
 import {
@@ -108,13 +121,38 @@ function clampToMaxChars(text: string, maxChars: number): string {
   return text.length > maxChars ? text.slice(0, maxChars) : text;
 }
 
-/** Settings as saved; nothing is pre-filled (no sample text or testimonials). */
+/**
+ * Settings as saved; nothing is pre-filled (no sample text or testimonials).
+ * Opens from the saved draft when there is one (see services/siteDraftService).
+ */
 function initialFormSettings(settings: any) {
-  return settings || {};
+  const { settingsDraft, ...live } = settings || {};
+  return settingsDraft?.fields ? { ...live, ...settingsDraft.fields } : live;
+}
+
+/** The live settings (without the draft). */
+function liveFormSettings(settings: any) {
+  const { settingsDraft: _draft, ...live } = settings || {};
+  void _draft;
+  return live;
 }
 
 
 /** Navbar Control: each menu section with the names it uses (first = main name). */
+/** Navbar Control items that stay when the admin builds their own menu (header buttons, call names). */
+const NAVBAR_BUTTON_KEYS = ["contact", "listProperty", "postRequirement"];
+
+/** Names of the admin's own menu for the preview strip, or null when the standard menu is used. */
+function ownMenuPreview(formData: any): string[] | null {
+  if ((formData?.homeTemplate || "template2") !== "template2") return null;
+  const menu: any[] = Array.isArray(formData?.siteContent?.header?.menu) ? formData.siteContent.header.menu : [];
+  if (menu.length === 0) return null;
+  return menu.map((m) => {
+    const label = (m?.label || "").trim() || "(no name)";
+    return Array.isArray(m?.children) && m.children.length > 0 ? `${label} ▾` : label;
+  });
+}
+
 const NAVBAR_ITEMS: Array<{
   key: string;
   label: string;
@@ -247,6 +285,32 @@ export function WebmasterModal({
     | "texts"
     | "loader"
   >("templates");
+  // Navbar Control: "My own menu" picked but every item removed (stays open until Standard is picked).
+  const [ownMenuMode, setOwnMenuMode] = useState(false);
+  // Draft workflow: saves go to a draft; "Go live" publishes it after the admin confirms.
+  const [hasDraft, setHasDraft] = useState(() => Boolean(initialSettings?.settingsDraft));
+  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(() => initialSettings?.settingsDraft?.updatedAt || null);
+  const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify(initialFormSettings(initialSettings)));
+  const [liveBase, setLiveBase] = useState<any>(() => liveFormSettings(initialSettings));
+  const [draftBusy, setDraftBusy] = useState<"" | "save" | "publish" | "discard">("");
+  const [autoPreview, setAutoPreview] = useState(true);
+  // Side-by-side preview: width of the editor (%), and which side is folded away.
+  const [previewReload, setPreviewReload] = useState(0);
+  const [previewGoTo, setPreviewGoTo] = useState<{ path: string; n: number } | null>(null);
+  const [splitPct, setSplitPct] = useState(50);
+  const [collapsed, setCollapsed] = useState<"none" | "editor" | "preview">(() =>
+    typeof window !== "undefined" && window.innerWidth < 1024 ? "preview" : "none",
+  );
+  const [dragging, setDragging] = useState(false);
+  const splitRef = useRef<HTMLDivElement>(null);
+  // History of earlier live versions (max 5) and the "history is full" chooser before Go live.
+  const [historyInfo, setHistoryInfo] = useState<SiteHistoryInfo | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyBusyId, setHistoryBusyId] = useState("");
+  const [fullChooser, setFullChooser] = useState<{ name: string } | null>(null);
+  // A new template was picked: after the next draft save the preview opens the home page.
+  const showHomeAfterSave = useRef(false);
+  const lastTemplate = useRef<string | undefined>(undefined);
   const [textTemplate, setTextTemplate] = useState<HomeTemplateId | null>(null);
   const [textFilter, setTextFilter] = useState("");
 
@@ -276,8 +340,6 @@ export function WebmasterModal({
       toast.error("Could not open the preview.");
     }
   };
-  const [saving, setSaving] = useState(false);
-  const [saveSuccess, setSaveSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
@@ -345,8 +407,306 @@ export function WebmasterModal({
 
   // Sync formData whenever initialSettings changes or modal opens
   useEffect(() => {
-    setFormData(initialFormSettings(initialSettings));
+    const initial = initialFormSettings(initialSettings);
+    setFormData(initial);
+    setSavedSnapshot(JSON.stringify(initial));
+    setLiveBase(liveFormSettings(initialSettings));
+    setHasDraft(Boolean(initialSettings?.settingsDraft));
+    setDraftSavedAt(initialSettings?.settingsDraft?.updatedAt || null);
   }, [initialSettings]);
+
+  /* ---------- Draft → preview → go live ---------- */
+  const draftApi = `/api/website-management/draft?adminId=${encodeURIComponent(adminId)}`;
+  const formJson = JSON.stringify(formData);
+  const unsaved = formJson !== savedSnapshot;
+
+  const callDraftApi = async (method: string, body?: string) => {
+    const res = await fetch(draftApi, {
+      method,
+      credentials: "include",
+      headers: body ? { "Content-Type": "application/json" } : undefined,
+      body,
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) throw new Error(json.error || "Request failed");
+    return json;
+  };
+
+  /** Saves the whole form as the draft (not live) and refreshes the preview. */
+  const saveDraft = async (quiet = false): Promise<boolean> => {
+    const body = formJson;
+    setDraftBusy("save");
+    setErrorMsg("");
+    try {
+      const json = await callDraftApi("PUT", body);
+      setSavedSnapshot(body);
+      setHasDraft(true);
+      setDraftSavedAt(json.data?.updatedAt || new Date().toISOString());
+      if (showHomeAfterSave.current) {
+        showHomeAfterSave.current = false;
+        setPreviewGoTo({ path: "/portal-properties", n: Date.now() });
+      } else {
+        setPreviewReload((n) => n + 1);
+      }
+      if (!quiet) toast.success(json.message || "Draft saved");
+      return true;
+    } catch (err: any) {
+      const msg = err?.message || "Could not save the draft";
+      setErrorMsg(msg);
+      toast.error(msg);
+      return false;
+    } finally {
+      setDraftBusy("");
+    }
+  };
+
+  const loadHistory = async () => {
+    try {
+      const json = await callDraftApi("GET");
+      setHistoryInfo({ history: json.data.history, live: json.data.live, max: json.data.max });
+    } catch (err: any) {
+      toast.error(err?.message || "Could not load history");
+    }
+  };
+
+  /** After the live website changed: reload the live settings (and the form when there is no draft). */
+  const refreshLive = async (draftLeft: boolean) => {
+    try {
+      const res = await fetch(`/api/website-management/settings?adminId=${encodeURIComponent(adminId)}`, {
+        cache: "no-store",
+        credentials: "include",
+      });
+      const json = await res.json();
+      if (!json?.success || !json.data) return;
+      const live = liveFormSettings(json.data);
+      setLiveBase(live);
+      if (!draftLeft) {
+        setFormData(live);
+        setSavedSnapshot(JSON.stringify(live));
+      }
+    } catch {
+      /* the website is live; the form refreshes next time */
+    }
+  };
+
+  const applyDraftResponse = (json: any) => {
+    setHasDraft(Boolean(json.data.hasDraft));
+    setDraftSavedAt(json.data.updatedAt || null);
+    setHistoryInfo({ history: json.data.history, live: json.data.live, max: json.data.max });
+  };
+
+  /** POST publish; a full history opens the chooser instead. */
+  const publish = async (name: string, removeIds: string[] = []) => {
+    setDraftBusy("publish");
+    try {
+      const res = await fetch(draftApi, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "publish", name, removeIds }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 409 && json.code === "HISTORY_FULL") {
+        setHistoryInfo(json.data);
+        setFullChooser({ name });
+        return;
+      }
+      if (!res.ok || !json.success) throw new Error(json.error || "Could not go live");
+      setFullChooser(null);
+      applyDraftResponse(json);
+      setLiveBase(JSON.parse(formJson));
+      setPreviewReload((n) => n + 1);
+      toast.success(json.message || "Your changes are live");
+      if (onSaved) onSaved();
+    } catch (err: any) {
+      toast.error(err?.message || "Could not go live");
+    } finally {
+      setDraftBusy("");
+    }
+  };
+
+  const goLive = async () => {
+    const res = await Swal.fire({
+      icon: "question",
+      title: "Make your changes live?",
+      html: `<p style="font-size:13px;margin:0 0 10px">Visitors will see the draft website right away.${
+        unsaved ? " Your latest changes will be saved first." : ""
+      } The website that is live now is saved in <b>History</b>, so you can bring it back any time. Did you check the preview?</p>`,
+      input: "text",
+      inputLabel: "Name this version (optional)",
+      inputPlaceholder: "e.g. Diwali offer design",
+      inputAttributes: { maxlength: "60" },
+      showCancelButton: true,
+      confirmButtonText: "Yes, go live",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#059669",
+      cancelButtonColor: "#64748b",
+      reverseButtons: true,
+      focusCancel: true,
+    });
+    if (!res.isConfirmed) return;
+    if (unsaved && !(await saveDraft(true))) return;
+    await publish(typeof res.value === "string" ? res.value : "");
+  };
+
+  const restoreVersion = async (id: string) => {
+    const label = historyInfo?.history.find((h) => h.id === id)?.label || "this version";
+    const ok = await confirmPopup({
+      title: `Make “${label}” live?`,
+      text: "Visitors will see this version right away. The website that is live now moves to History. Your draft is not changed.",
+      confirmText: "Yes, make it live",
+    });
+    if (!ok) return;
+    setHistoryBusyId(id);
+    try {
+      const json = await callDraftApi("POST", JSON.stringify({ action: "restore", id }));
+      applyDraftResponse(json);
+      await refreshLive(Boolean(json.data.hasDraft) || unsaved);
+      setPreviewReload((n) => n + 1);
+      toast.success(json.message || "Version is live");
+      if (onSaved) onSaved();
+    } catch (err: any) {
+      toast.error(err?.message || "Could not make it live");
+    } finally {
+      setHistoryBusyId("");
+    }
+  };
+
+  const openVersionAsDraft = async (id: string) => {
+    if (hasDraft || unsaved) {
+      const ok = await confirmPopup({
+        title: "Replace your current draft?",
+        text: "The version from History will replace the draft you are working on. The live website is not changed.",
+        confirmText: "Yes, open it",
+        danger: true,
+      });
+      if (!ok) return;
+    }
+    setHistoryBusyId(id);
+    try {
+      const json = await callDraftApi("POST", JSON.stringify({ action: "openDraft", id }));
+      applyDraftResponse(json);
+      const next = { ...liveBase, ...(json.data.draftFields || {}) };
+      setFormData(next);
+      setSavedSnapshot(JSON.stringify(next));
+      setOwnMenuMode(false);
+      setHistoryOpen(false);
+      setCollapsed((c) => (c === "preview" ? "none" : c));
+      setPreviewGoTo({ path: "/portal-properties", n: Date.now() });
+      toast.success(json.message || "Opened as draft");
+    } catch (err: any) {
+      toast.error(err?.message || "Could not open the version");
+    } finally {
+      setHistoryBusyId("");
+    }
+  };
+
+  const deleteVersion = async (id: string) => {
+    const label = historyInfo?.history.find((h) => h.id === id)?.label || "this version";
+    const ok = await confirmPopup({
+      title: "Remove from History?",
+      text: `“${label}” will be deleted for good. The live website is not changed.`,
+      confirmText: "Yes, remove",
+      danger: true,
+    });
+    if (!ok) return;
+    setHistoryBusyId(id);
+    try {
+      const json = await callDraftApi("POST", JSON.stringify({ action: "deleteHistory", id }));
+      applyDraftResponse(json);
+      toast.success(json.message || "Removed");
+    } catch (err: any) {
+      toast.error(err?.message || "Could not remove it");
+    } finally {
+      setHistoryBusyId("");
+    }
+  };
+
+  const discardDraft = async () => {
+    const ok = await confirmPopup({
+      title: "Discard the draft?",
+      text: "All changes that are not live yet will be removed and the customizer goes back to the live website.",
+      confirmText: "Yes, discard",
+      danger: true,
+    });
+    if (!ok) return;
+    setDraftBusy("discard");
+    try {
+      const json = await callDraftApi("DELETE");
+      setFormData(liveBase);
+      setSavedSnapshot(JSON.stringify(liveBase));
+      setHasDraft(false);
+      setOwnMenuMode(false);
+      setPreviewReload((n) => n + 1);
+      toast.success(json.message || "Draft discarded");
+    } catch (err: any) {
+      toast.error(err?.message || "Could not discard the draft");
+    } finally {
+      setDraftBusy("");
+    }
+  };
+
+  /** Shows a website page in the preview (saving pending changes first). */
+  const showInPreview = async (path: string) => {
+    if (unsaved && !(await saveDraft(true))) return;
+    setCollapsed((c) => (c === "preview" ? "none" : c));
+    setPreviewGoTo({ path, n: Date.now() });
+  };
+
+  const closeCustomizer = async () => {
+    if (unsaved && !(await saveDraft(true))) return;
+    onClose();
+  };
+
+  // Picking another template: show the home page in the preview after it is saved.
+  useEffect(() => {
+    const t = formData?.homeTemplate;
+    if (lastTemplate.current !== undefined && t !== lastTemplate.current) showHomeAfterSave.current = true;
+    lastTemplate.current = t;
+  }, [formData?.homeTemplate]);
+
+  // History count for the footer button.
+  useEffect(() => {
+    if (!isOpen || !adminId) return;
+    let alive = true;
+    fetch(`/api/website-management/draft?adminId=${encodeURIComponent(adminId)}`, { credentials: "include", cache: "no-store" })
+      .then((r) => r.json())
+      .then((json) => {
+        if (alive && json?.success) setHistoryInfo({ history: json.data.history, live: json.data.live, max: json.data.max });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [isOpen, adminId]);
+
+  // Auto preview: a moment after the last change, save the draft (the preview reloads).
+  const saveDraftRef = useRef(saveDraft);
+  useEffect(() => {
+    saveDraftRef.current = saveDraft;
+  });
+  useEffect(() => {
+    if (!isOpen || !autoPreview || !unsaved || draftBusy) return;
+    const t = setTimeout(() => void saveDraftRef.current(true), 1500);
+    return () => clearTimeout(t);
+  }, [formJson, autoPreview, isOpen, unsaved, draftBusy]);
+
+  // Dragging the divider between the editor and the preview.
+  useEffect(() => {
+    if (!dragging) return;
+    const move = (e: PointerEvent) => {
+      const box = splitRef.current?.getBoundingClientRect();
+      if (!box || box.width === 0) return;
+      setSplitPct(Math.min(80, Math.max(20, ((e.clientX - box.left) / box.width) * 100)));
+    };
+    const up = () => setDragging(false);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+  }, [dragging]);
 
   if (!isOpen) return null;
 
@@ -530,40 +890,7 @@ export function WebmasterModal({
     }
   };
 
-  const handleSave = async () => {
-    setSaving(true);
-    setErrorMsg("");
-    setSaveSuccess(false);
-
-    try {
-      const res = await fetch(`/api/website-management/settings?adminId=${adminId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(formData),
-      });
-
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.error || "Failed to update website settings");
-      }
-
-      setSaveSuccess(true);
-      toast.success("Website customization saved!");
-      if (onSaved) onSaved();
-
-      // Automatically close the modal after brief confirmation
-      setTimeout(() => {
-        onClose();
-      }, 700);
-    } catch (err: any) {
-      const msg = err.message || "An unexpected error occurred";
-      setErrorMsg(msg);
-      toast.error(msg);
-    } finally {
-      setSaving(false);
-    }
-  };
+  const handleSave = () => saveDraft(false);
 
   const themePresets = [
     {
@@ -597,8 +924,8 @@ export function WebmasterModal({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
-      <div className="bg-white w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
+    <div className="fixed inset-0 z-50 flex bg-black/60 backdrop-blur-xs p-2 sm:p-3">
+      <div className="bg-white w-full h-full rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 shrink-0">
           <div>
@@ -628,14 +955,21 @@ export function WebmasterModal({
               <ExternalLink className="size-3" />
             </a>
             <button
-              onClick={onClose}
+              onClick={() => void closeCustomizer()}
               className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-200 transition"
+              title="Close (unsaved changes are saved as a draft)"
             >
               <X className="size-5" />
             </button>
           </div>
         </div>
 
+        {/* Editor (left) | divider | draft preview of the website (right) */}
+        <div ref={splitRef} className="relative flex min-h-0 flex-1">
+        <div
+          className={`${collapsed === "editor" ? "hidden" : "flex"} min-h-0 min-w-0 flex-col`}
+          style={{ width: collapsed === "none" ? `${splitPct}%` : "100%" }}
+        >
         {/* Tab Row (wraps cleanly without horizontal scrollbar clipping) */}
         <div className="flex flex-wrap items-center gap-1.5 px-6 py-2.5 border-b border-slate-200 bg-white shrink-0 text-xs font-medium">
           {[
@@ -704,16 +1038,75 @@ export function WebmasterModal({
             </div>
           )}
 
-          {saveSuccess && (
-            <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg text-xs flex items-center gap-2">
-              <CheckCircle2 className="size-4 shrink-0" />
-              <span>Settings saved successfully! Refreshing live portal...</span>
-            </div>
-          )}
 
           {/* Navbar Control Tab */}
           {activeTab === "navbar" && (
             <div className="space-y-4">
+              {(() => {
+                // Signature Showcase only: build your own menu instead of the standard one.
+                if ((formData.homeTemplate || "template2") !== "template2") return null;
+                const ownMenu: any[] = Array.isArray(formData.siteContent?.header?.menu) ? formData.siteContent.header.menu : [];
+                const setMenu = (menu: any[]) =>
+                  setFormData((prev: any) => ({
+                    ...prev,
+                    siteContent: {
+                      ...(prev.siteContent || {}),
+                      header: { ...(prev.siteContent?.header || {}), menu },
+                    },
+                  }));
+                const own = ownMenu.length > 0 || ownMenuMode;
+                const modeBtn = (active: boolean) =>
+                  `flex-1 min-w-[200px] text-left rounded-xl border p-3 transition cursor-pointer ${
+                    active ? "border-blue-400 bg-blue-50 ring-2 ring-blue-100" : "border-slate-200 bg-white hover:bg-slate-50"
+                  }`;
+                return (
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-4">
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900">Menu type</h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Keep the standard menu, or build your own: choose the items, their names, which ones are
+                        dropdowns and which pages go in each dropdown.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-3">
+                      <button
+                        type="button"
+                        className={modeBtn(!own)}
+                        onClick={async () => {
+                          if (
+                            ownMenu.length > 0 &&
+                            !(await confirmPopup({
+                              title: "Use the standard menu?",
+                              text: "Your own menu will be removed from the draft and the standard menu used again. The live website changes only when you press Go live.",
+                              confirmText: "Yes, use standard",
+                              danger: true,
+                            }))
+                          )
+                            return;
+                          setMenu([]);
+                          setOwnMenuMode(false);
+                        }}
+                      >
+                        <div className="text-xs font-bold text-slate-900">Standard menu</div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">Home, Buy ▾, Rent ▾, Properties… switch items on/off and rename them below.</div>
+                      </button>
+                      <button
+                        type="button"
+                        className={modeBtn(own)}
+                        onClick={() => {
+                          if (!own) setMenu(standardSiteMenu({ ...formData, siteContent: undefined }));
+                          setOwnMenuMode(true);
+                        }}
+                      >
+                        <div className="text-xs font-bold text-slate-900">My own menu</div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">Starts from the standard items; add, remove, rename, reorder and make dropdowns.</div>
+                      </button>
+                    </div>
+                    {own && <NavbarMenuBuilder settings={formData} onChange={setMenu} />}
+                  </div>
+                );
+              })()}
+
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">
@@ -812,23 +1205,18 @@ export function WebmasterModal({
                 );
                 const customMenuOn =
                   (formData.homeTemplate || "template2") === "template2" &&
-                  Array.isArray(formData.siteContent?.header?.menu) &&
-                  formData.siteContent.header.menu.length > 0;
+                  ((Array.isArray(formData.siteContent?.header?.menu) &&
+                    formData.siteContent.header.menu.length > 0) ||
+                    ownMenuMode);
                 return (
                   <>
                     <p className="text-[11px] text-slate-500">
-                      Change any name in the boxes (the current names are the default). Reset
-                      brings the default back{customMenuOn ? "" : "."}
-                      {customMenuOn && (
-                        <span className="text-amber-700">
-                          . Note: a custom menu is set in Header &amp; Menu, so the computer menu
-                          uses that; the List Property / Contact buttons and the phone menu
-                          names below still apply.
-                        </span>
-                      )}
+                      {customMenuOn
+                        ? "Header buttons: your own menu above replaces the menu links (computer and phone). These buttons still show next to it."
+                        : "Change any name in the boxes (the current names are the default). Reset brings the default back."}
                     </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 items-start gap-3">
-                {NAVBAR_ITEMS.map((item) => {
+                {NAVBAR_ITEMS.filter((item) => !customMenuOn || NAVBAR_BUTTON_KEYS.includes(item.key)).map((item) => {
                   const navState = formData.navbarVisibility || {};
                   const checked = navState[item.key] !== false;
                   const [main, ...more] = item.texts;
@@ -909,7 +1297,12 @@ export function WebmasterModal({
                   Live Navbar Preview
                 </div>
                 <div className="bg-white border border-slate-200 rounded-lg px-4 py-2.5 flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-800">
-                  {NAVBAR_ITEMS.map((item) => {
+                  {ownMenuPreview(formData)?.map((label, i) => (
+                    <span key={`own-${i}`} className="px-2 py-0.5 rounded bg-slate-100 text-slate-800">
+                      {label}
+                    </span>
+                  ))}
+                  {NAVBAR_ITEMS.filter((item) => !ownMenuPreview(formData) || NAVBAR_BUTTON_KEYS.includes(item.key)).map((item) => {
                     const key = item.texts[0].key;
                     const name = (formData.templateContent || {})[key]?.trim() || SITE_TEXT_DEFAULTS[key] || item.label;
                     return { key: item.key, label: item.key === "buy" || item.key === "rent" ? `${name} ▾` : name };
@@ -2972,12 +3365,15 @@ export function WebmasterModal({
 
           {activeTab.startsWith("sig_") && (
             (formData.homeTemplate || "template2") === "template2" ? (
-              <SignatureContentEditor
-                key={activeTab}
-                section={activeTab.slice(4) as SignatureEditorSection}
-                value={formData.siteContent}
-                onChange={(next) => setFormData((prev: any) => ({ ...prev, siteContent: next }))}
-              />
+              <div className="space-y-4">
+                <SignatureContentEditor
+                  key={activeTab}
+                  section={activeTab.slice(4) as SignatureEditorSection}
+                  value={formData.siteContent}
+                  onChange={(next) => setFormData((prev: any) => ({ ...prev, siteContent: next }))}
+                  onPreview={(path) => void showInPreview(path)}
+                />
+              </div>
             ) : (
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800">
                 These options belong to the Signature Showcase (3D Ready) template. Select it in Template Design to edit them.
@@ -4211,42 +4607,176 @@ export function WebmasterModal({
             </div>
           )}
         </div>
+        </div>
 
-        {/* Footer Actions */}
-        <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
-          <div className="text-xs text-slate-500">
-            Changes apply in real-time to your agency URL.
-          </div>
-
-          <div className="flex items-center gap-2">
+        {/* Divider: drag to resize; « » fold one side away */}
+        <div
+          className={`relative z-10 flex w-3 shrink-0 cursor-col-resize items-center justify-center bg-slate-100 hover:bg-slate-200 ${dragging ? "bg-blue-100" : ""}`}
+          onPointerDown={(e) => {
+            if (collapsed !== "none" || (e.target as HTMLElement).closest("button")) return;
+            e.preventDefault();
+            setDragging(true);
+          }}
+          title={collapsed === "none" ? "Drag to resize" : undefined}
+        >
+          <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col gap-2">
             <button
               type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 bg-white border border-slate-200 rounded-lg shadow-2xs hover:bg-slate-100 transition"
+              disabled={collapsed === "editor"}
+              onClick={() => setCollapsed((c) => (c === "preview" ? "none" : "editor"))}
+              className="grid size-7 place-items-center rounded-full border border-slate-300 bg-white text-slate-600 shadow-sm hover:bg-slate-50 disabled:opacity-30 cursor-pointer"
+              title={collapsed === "preview" ? "Show the preview" : "Bigger preview (hide the editor)"}
             >
-              Cancel
+              <ChevronsLeft className="size-4" />
             </button>
             <button
               type="button"
-              onClick={handleSave}
-              disabled={saving}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-xs transition disabled:opacity-50 cursor-pointer"
+              disabled={collapsed === "preview"}
+              onClick={() => setCollapsed((c) => (c === "editor" ? "none" : "preview"))}
+              className="grid size-7 place-items-center rounded-full border border-slate-300 bg-white text-slate-600 shadow-sm hover:bg-slate-50 disabled:opacity-30 cursor-pointer"
+              title={collapsed === "editor" ? "Show the editor" : "Bigger editor (hide the preview)"}
             >
-              {saving ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" />
-                  <span>Saving Customization...</span>
-                </>
+              <ChevronsRight className="size-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className={`${collapsed === "preview" ? "hidden" : "flex"} min-h-0 min-w-0 flex-1 flex-col`}>
+          <LiveSitePreview
+            adminId={adminId}
+            agencySlug={agencySlug}
+            reloadToken={previewReload}
+            goTo={previewGoTo}
+            saving={draftBusy === "save"}
+            customPages={(Array.isArray(formData.siteContent?.pages) ? formData.siteContent.pages : [])
+              .filter((p: any) => p?.name && p?.enabled !== false)
+              .map((p: any) => ({ name: p.name, path: sitePagePath(slugify(p.slug) || slugify(p.name)) }))}
+          />
+        </div>
+        {/* Keeps the pointer away from the preview frame while dragging */}
+        {dragging && <div className="absolute inset-0 z-20 cursor-col-resize" />}
+        </div>
+
+        {/* Footer Actions */}
+        <div className="px-6 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+              <span
+                className={`size-2 rounded-full ${
+                  draftBusy === "save" ? "bg-blue-500 animate-pulse" : unsaved ? "bg-amber-500" : hasDraft ? "bg-blue-500" : "bg-emerald-500"
+                }`}
+              />
+              {draftBusy === "save"
+                ? "Saving draft…"
+                : unsaved
+                  ? autoPreview
+                    ? "Unsaved changes (saving as draft…)"
+                    : "Unsaved changes"
+                  : hasDraft
+                    ? "Draft saved, not live yet"
+                    : "Everything is live"}
+            </span>
+            <label className="inline-flex items-center gap-1.5 text-slate-500 cursor-pointer" title="Save the draft and refresh the preview automatically after each change">
+              <input
+                type="checkbox"
+                checked={autoPreview}
+                onChange={(e) => setAutoPreview(e.target.checked)}
+                className="size-3.5 rounded border-slate-300 text-blue-600"
+              />
+              Auto preview
+            </label>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setHistoryOpen(true);
+                void loadHistory();
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 transition cursor-pointer"
+              title="Earlier live versions of your website"
+            >
+              <History className="size-4" />
+              History{historyInfo ? ` (${historyInfo.history.length}/${historyInfo.max})` : ""}
+            </button>
+            {(hasDraft || unsaved) && (
+              <button
+                type="button"
+                onClick={() => void discardDraft()}
+                disabled={!!draftBusy}
+                className="px-3 py-2 text-xs font-semibold text-rose-600 bg-white border border-rose-200 rounded-lg hover:bg-rose-50 transition disabled:opacity-50 cursor-pointer"
+              >
+                {draftBusy === "discard" ? "Discarding…" : "Discard draft"}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void closeCustomizer()}
+              className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 bg-white border border-slate-200 rounded-lg shadow-2xs hover:bg-slate-100 transition cursor-pointer"
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleSave()}
+              disabled={!!draftBusy}
+              title={unsaved ? "Save your changes as a draft (not live)" : "Your changes are already saved in the draft"}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-lg border transition disabled:opacity-50 cursor-pointer ${
+                unsaved
+                  ? "text-white bg-blue-600 border-blue-600 hover:bg-blue-700"
+                  : "text-blue-700 bg-blue-50 border-blue-200 hover:bg-blue-100"
+              }`}
+            >
+              {draftBusy === "save" ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : unsaved ? (
+                <Save className="size-4" />
               ) : (
-                <>
-                  <Save className="size-4" />
-                  <span>Save Customization</span>
-                </>
+                <CheckCircle2 className="size-4" />
               )}
+              <span>{draftBusy === "save" ? "Saving…" : unsaved || !hasDraft ? "Save draft" : "Draft saved"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void goLive()}
+              disabled={!!draftBusy || (!hasDraft && !unsaved)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-xs transition disabled:opacity-50 cursor-pointer"
+            >
+              {draftBusy === "publish" ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
+              <span>Go live</span>
             </button>
           </div>
         </div>
       </div>
+
+      {historyOpen && (
+        <SiteHistoryPanel
+          info={historyInfo}
+          busyId={historyBusyId}
+          onClose={() => setHistoryOpen(false)}
+          onRestore={(id) => void restoreVersion(id)}
+          onOpenDraft={(id) => void openVersionAsDraft(id)}
+          onDelete={(id) => void deleteVersion(id)}
+          draft={{ exists: hasDraft, savedAt: draftSavedAt, unsaved }}
+          onGoLive={() => {
+            setHistoryOpen(false);
+            void goLive();
+          }}
+          onDiscard={() => {
+            setHistoryOpen(false);
+            void discardDraft();
+          }}
+        />
+      )}
+      {fullChooser && historyInfo && (
+        <HistoryFullChooser
+          info={historyInfo}
+          busy={draftBusy === "publish"}
+          onCancel={() => setFullChooser(null)}
+          onConfirm={(removeIds) => void publish(fullChooser.name, removeIds)}
+        />
+      )}
 
       {projectPreview && (
       <ProjectDesignPreviewModal

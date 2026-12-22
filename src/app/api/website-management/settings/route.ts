@@ -4,10 +4,8 @@ import mongoose from "mongoose";
 import { getAuthenticatedContext } from "@/lib/auth/session";
 import { getAgencyAdminId, hasPermission, isAgencyAdminRole } from "@/policies/permissionPolicy";
 import { connectToDatabase } from "@/lib/mongodb/db";
-import {
-  IWebsiteSeoSettings,
-  WebsiteSetting,
-} from "@/models/WebsiteSetting";
+import { WebsiteSetting } from "@/models/WebsiteSetting";
+import { DEFAULT_SEO, normalizeSeo } from "@/lib/websiteSeo";
 import {
   getWebsiteSettingsByAdminId,
   upsertWebsiteSettings,
@@ -26,72 +24,7 @@ function refreshPublicSiteCaches() {
 
 export const dynamic = "force-dynamic";
 
-const DEFAULT_SEO: IWebsiteSeoSettings = {
-  metaTitle: "",
-  metaDescription: "",
-  keywords: "",
-  ogImageUrl: "",
-  faviconUrl: "",
-  googleSiteVerification: "",
-  robotsIndex: true,
-  pages: {
-    homeTitle: "",
-    homeDescription: "",
-    propertiesTitle: "",
-    propertiesDescription: "",
-    projectsTitle: "",
-    projectsDescription: "",
-    contactTitle: "",
-    contactDescription: "",
-  },
-};
-
-function normalizeSeo(raw?: Partial<IWebsiteSeoSettings> | null): IWebsiteSeoSettings {
-  return {
-    metaTitle: typeof raw?.metaTitle === "string" ? raw.metaTitle.trim() : "",
-    metaDescription:
-      typeof raw?.metaDescription === "string" ? raw.metaDescription.trim() : "",
-    keywords: typeof raw?.keywords === "string" ? raw.keywords.trim() : "",
-    ogImageUrl: typeof raw?.ogImageUrl === "string" ? raw.ogImageUrl.trim() : "",
-    faviconUrl: typeof raw?.faviconUrl === "string" ? raw.faviconUrl.trim() : "",
-    googleSiteVerification:
-      typeof raw?.googleSiteVerification === "string"
-        ? raw.googleSiteVerification.trim()
-        : "",
-    robotsIndex: raw?.robotsIndex !== undefined ? Boolean(raw.robotsIndex) : true,
-    pages: {
-      homeTitle: typeof raw?.pages?.homeTitle === "string" ? raw.pages.homeTitle.trim() : "",
-      homeDescription:
-        typeof raw?.pages?.homeDescription === "string" ? raw.pages.homeDescription.trim() : "",
-      propertiesTitle:
-        typeof raw?.pages?.propertiesTitle === "string"
-          ? raw.pages.propertiesTitle.trim()
-          : "",
-      propertiesDescription:
-        typeof raw?.pages?.propertiesDescription === "string"
-          ? raw.pages.propertiesDescription.trim()
-          : "",
-      projectsTitle:
-        typeof raw?.pages?.projectsTitle === "string"
-          ? raw.pages.projectsTitle.trim()
-          : "",
-      projectsDescription:
-        typeof raw?.pages?.projectsDescription === "string"
-          ? raw.pages.projectsDescription.trim()
-          : "",
-      contactTitle:
-        typeof raw?.pages?.contactTitle === "string"
-          ? raw.pages.contactTitle.trim()
-          : "",
-      contactDescription:
-        typeof raw?.pages?.contactDescription === "string"
-          ? raw.pages.contactDescription.trim()
-          : "",
-    },
-  };
-}
-
-function withSeoDefaults<T extends Record<string, any>>(settings: T): T & { seo: IWebsiteSeoSettings } {
+function withSeoDefaults<T extends Record<string, any>>(settings: T): T & { seo: ReturnType<typeof normalizeSeo> } {
   return {
     ...settings,
     seo: normalizeSeo(settings?.seo ?? DEFAULT_SEO),
@@ -129,7 +62,7 @@ export async function GET(request: NextRequest) {
       targetAdminId = requestedAdminId;
     }
 
-    const settings = await getWebsiteSettingsByAdminId(targetAdminId);
+    const settings = await getWebsiteSettingsByAdminId(targetAdminId, { withDraft: true });
     return NextResponse.json({ success: true, data: withSeoDefaults(settings) });
   } catch (error: any) {
     console.error("GET /api/website-management/settings Error:", error);
