@@ -130,6 +130,15 @@ function initialFormSettings(settings: any) {
   return settingsDraft?.fields ? { ...live, ...settingsDraft.fields } : live;
 }
 
+/** History data from the draft API, with safe defaults. */
+function toHistoryInfo(data: any): SiteHistoryInfo {
+  return {
+    history: Array.isArray(data?.history) ? data.history : [],
+    live: data?.live || { label: "Website", template: "", since: null },
+    max: typeof data?.max === "number" ? data.max : 5,
+  };
+}
+
 /** The live settings (without the draft). */
 function liveFormSettings(settings: any) {
   const { settingsDraft: _draft, ...live } = settings || {};
@@ -293,7 +302,6 @@ export function WebmasterModal({
   const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify(initialFormSettings(initialSettings)));
   const [liveBase, setLiveBase] = useState<any>(() => liveFormSettings(initialSettings));
   const [draftBusy, setDraftBusy] = useState<"" | "save" | "publish" | "discard">("");
-  const [autoPreview, setAutoPreview] = useState(true);
   // Side-by-side preview: width of the editor (%), and which side is folded away.
   const [previewReload, setPreviewReload] = useState(0);
   const [previewGoTo, setPreviewGoTo] = useState<{ path: string; n: number } | null>(null);
@@ -463,7 +471,7 @@ export function WebmasterModal({
   const loadHistory = async () => {
     try {
       const json = await callDraftApi("GET");
-      setHistoryInfo({ history: json.data.history, live: json.data.live, max: json.data.max });
+      setHistoryInfo(toHistoryInfo(json.data));
     } catch (err: any) {
       toast.error(err?.message || "Could not load history");
     }
@@ -492,7 +500,7 @@ export function WebmasterModal({
   const applyDraftResponse = (json: any) => {
     setHasDraft(Boolean(json.data.hasDraft));
     setDraftSavedAt(json.data.updatedAt || null);
-    setHistoryInfo({ history: json.data.history, live: json.data.live, max: json.data.max });
+    setHistoryInfo(toHistoryInfo(json.data));
   };
 
   /** POST publish; a full history opens the chooser instead. */
@@ -507,7 +515,7 @@ export function WebmasterModal({
       });
       const json = await res.json().catch(() => ({}));
       if (res.status === 409 && json.code === "HISTORY_FULL") {
-        setHistoryInfo(json.data);
+        setHistoryInfo(toHistoryInfo(json.data));
         setFullChooser({ name });
         return;
       }
@@ -550,7 +558,7 @@ export function WebmasterModal({
   };
 
   const restoreVersion = async (id: string) => {
-    const label = historyInfo?.history.find((h) => h.id === id)?.label || "this version";
+    const label = historyInfo?.history?.find((h) => h.id === id)?.label || "this version";
     const ok = await confirmPopup({
       title: `Make “${label}” live?`,
       text: "Visitors will see this version right away. The website that is live now moves to History. Your draft is not changed.",
@@ -602,7 +610,7 @@ export function WebmasterModal({
   };
 
   const deleteVersion = async (id: string) => {
-    const label = historyInfo?.history.find((h) => h.id === id)?.label || "this version";
+    const label = historyInfo?.history?.find((h) => h.id === id)?.label || "this version";
     const ok = await confirmPopup({
       title: "Remove from History?",
       text: `“${label}” will be deleted for good. The live website is not changed.`,
@@ -672,7 +680,7 @@ export function WebmasterModal({
     fetch(`/api/website-management/draft?adminId=${encodeURIComponent(adminId)}`, { credentials: "include", cache: "no-store" })
       .then((r) => r.json())
       .then((json) => {
-        if (alive && json?.success) setHistoryInfo({ history: json.data.history, live: json.data.live, max: json.data.max });
+        if (alive && json?.success) setHistoryInfo(toHistoryInfo(json.data));
       })
       .catch(() => {});
     return () => {
@@ -680,16 +688,7 @@ export function WebmasterModal({
     };
   }, [isOpen, adminId]);
 
-  // Auto preview: a moment after the last change, save the draft (the preview reloads).
-  const saveDraftRef = useRef(saveDraft);
-  useEffect(() => {
-    saveDraftRef.current = saveDraft;
-  });
-  useEffect(() => {
-    if (!isOpen || !autoPreview || !unsaved || draftBusy) return;
-    const t = setTimeout(() => void saveDraftRef.current(true), 1500);
-    return () => clearTimeout(t);
-  }, [formJson, autoPreview, isOpen, unsaved, draftBusy]);
+  // The preview changes only when the admin applies (saves) the draft: no reload on every keystroke.
 
   // Dragging the divider between the editor and the preview.
   useEffect(() => {
@@ -4669,22 +4668,11 @@ export function WebmasterModal({
               {draftBusy === "save"
                 ? "Saving draft…"
                 : unsaved
-                  ? autoPreview
-                    ? "Unsaved changes (saving as draft…)"
-                    : "Unsaved changes"
+                  ? "Unsaved changes: press Apply to preview"
                   : hasDraft
                     ? "Draft saved, not live yet"
                     : "Everything is live"}
             </span>
-            <label className="inline-flex items-center gap-1.5 text-slate-500 cursor-pointer" title="Save the draft and refresh the preview automatically after each change">
-              <input
-                type="checkbox"
-                checked={autoPreview}
-                onChange={(e) => setAutoPreview(e.target.checked)}
-                className="size-3.5 rounded border-slate-300 text-blue-600"
-              />
-              Auto preview
-            </label>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -4698,7 +4686,7 @@ export function WebmasterModal({
               title="Earlier live versions of your website"
             >
               <History className="size-4" />
-              History{historyInfo ? ` (${historyInfo.history.length}/${historyInfo.max})` : ""}
+              History{historyInfo ? ` (${historyInfo.history?.length ?? 0}/${historyInfo.max ?? 5})` : ""}
             </button>
             {(hasDraft || unsaved) && (
               <button
@@ -4721,7 +4709,7 @@ export function WebmasterModal({
               type="button"
               onClick={() => void handleSave()}
               disabled={!!draftBusy}
-              title={unsaved ? "Save your changes as a draft (not live)" : "Your changes are already saved in the draft"}
+              title={unsaved ? "Save your changes as a draft (not live) and show them in the preview" : "Your changes are already saved in the draft"}
               className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-lg border transition disabled:opacity-50 cursor-pointer ${
                 unsaved
                   ? "text-white bg-blue-600 border-blue-600 hover:bg-blue-700"
@@ -4735,7 +4723,7 @@ export function WebmasterModal({
               ) : (
                 <CheckCircle2 className="size-4" />
               )}
-              <span>{draftBusy === "save" ? "Saving…" : unsaved || !hasDraft ? "Save draft" : "Draft saved"}</span>
+              <span>{draftBusy === "save" ? "Saving…" : unsaved || !hasDraft ? "Apply to preview" : "Draft saved"}</span>
             </button>
             <button
               type="button"

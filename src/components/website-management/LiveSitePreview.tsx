@@ -41,11 +41,10 @@ export function LiveSitePreview({
   const [loading, setLoading] = useState(true);
   const [currentPath, setCurrentPath] = useState("/portal-properties");
 
-  // The first load goes through the preview route, which lets this browser see the draft.
-  const [src] = useState(
-    () =>
-      `/api/website-management/preview?adminId=${encodeURIComponent(adminId)}&path=${encodeURIComponent("/portal-properties")}`,
-  );
+  // Loads go through the preview route, which lets this browser see the draft.
+  const previewUrl = (path: string) =>
+    `/api/website-management/preview?adminId=${encodeURIComponent(adminId)}&path=${encodeURIComponent(path)}&t=${Date.now()}`;
+  const [src, setSrc] = useState(() => previewUrl("/portal-properties"));
 
   const frameWindow = () => {
     try {
@@ -55,25 +54,32 @@ export function LiveSitePreview({
     }
   };
 
+  // Every access to the frame is guarded: if the frame ever shows another
+  // address the browser blocks it, and that must never crash the customizer.
   const open = (path: string) => {
-    const w = frameWindow();
-    if (!w) return;
     scrollRef.current = 0;
     setLoading(true);
     const q = agencySlug ? `?agency=${encodeURIComponent(agencySlug)}` : `?adminId=${encodeURIComponent(adminId)}`;
-    w.location.href = `${path}${q}`;
+    try {
+      const w = frameWindow();
+      if (!w) throw new Error("no frame");
+      w.location.href = `${path}${q}`;
+    } catch {
+      setSrc(previewUrl(path));
+    }
   };
 
   const reload = () => {
-    const w = frameWindow();
-    if (!w) return;
+    setLoading(true);
     try {
+      const w = frameWindow();
+      if (!w) throw new Error("no frame");
       scrollRef.current = w.scrollY || 0;
+      w.location.reload();
     } catch {
       scrollRef.current = 0;
+      setSrc(previewUrl(currentPath));
     }
-    setLoading(true);
-    w.location.reload();
   };
 
   const reloadRef = useRef(reload);

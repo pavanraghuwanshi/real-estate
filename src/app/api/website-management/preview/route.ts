@@ -13,6 +13,16 @@ import {
 
 export const dynamic = "force-dynamic";
 
+/**
+ * Redirect with a relative Location (path + query only). Behind the hosting
+ * proxy request.url carries the server's internal address (e.g.
+ * localhost:3000), so an absolute redirect would send the browser there.
+ */
+function redirectTo(path: string, query: Record<string, string>) {
+  const qs = new URLSearchParams(query).toString();
+  return new NextResponse(null, { status: 307, headers: { Location: qs ? `${path}?${qs}` : path } });
+}
+
 /** Only website pages may be opened (no open redirect). */
 function safeSitePath(raw: string | null) {
   const path = (raw || "").trim();
@@ -31,15 +41,13 @@ export async function GET(request: NextRequest) {
   const agency = (url.searchParams.get("agency") || "").replace(/[^a-z0-9-_]/gi, "");
 
   if (url.searchParams.get("exit") === "1") {
-    const target = new URL(path, request.url);
-    if (agency) target.searchParams.set("agency", agency);
-    const res = NextResponse.redirect(target);
+    const res = redirectTo(path, agency ? { agency } : {});
     res.cookies.delete(DRAFT_PREVIEW_COOKIE);
     return res;
   }
 
   const ctx = await getAuthenticatedContext(request);
-  if (!ctx) return NextResponse.redirect(new URL("/login", request.url));
+  if (!ctx) return redirectTo("/login", {});
   if (!hasPermission(ctx.role, "website_cms", "view")) {
     return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
   }
@@ -49,13 +57,13 @@ export async function GET(request: NextRequest) {
   const admin = await User.findById(adminId).select("_id name username email agencyName agencySlug").lean();
   const slug = admin ? resolveUserPublicSlug(admin) : "";
 
-  const target = new URL(path, request.url);
-  target.searchParams.set(slug ? "agency" : "adminId", slug || adminId);
-  const res = NextResponse.redirect(target);
+  const res = redirectTo(path, slug ? { agency: slug } : { adminId });
+  // Behind the proxy the server sees http; the browser's scheme comes from x-forwarded-proto.
+  const proto = (request.headers.get("x-forwarded-proto") || url.protocol.replace(":", "")).split(",")[0].trim();
   res.cookies.set(DRAFT_PREVIEW_COOKIE, createDraftPreviewToken(adminId), {
     httpOnly: true,
     sameSite: "lax",
-    secure: url.protocol === "https:",
+    secure: proto === "https",
     path: "/",
     maxAge: DRAFT_PREVIEW_MAX_AGE,
   });

@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { SsrWebsiteManagementPortalItem } from "@/services/websiteManagementService";
+import { CustomizerErrorBoundary } from "@/components/website-management/CustomizerErrorBoundary";
 import { WebmasterModal } from "@/components/website-management/WebmasterModal";
 import { Sliders } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -613,22 +614,30 @@ export function WebsiteManagementClient({
       )}
       {/* Webmaster Customizer Modal */}
       {isWebmasterModalOpen && webmasterAdmin && (
-        <WebmasterModal
-          isOpen={isWebmasterModalOpen}
+        <CustomizerErrorBoundary
           onClose={() => {
             setIsWebmasterModalOpen(false);
             setWebmasterAdmin(null);
             setWebmasterSettings(null);
           }}
-          adminId={webmasterAdmin.adminId}
-          agencySlug={webmasterAdmin.agencySlug || ""}
-          initialSettings={webmasterSettings}
-          onSaved={() => {
-            startTransition(() => {
-              router.refresh();
-            });
-          }}
-        />
+        >
+          <WebmasterModal
+            isOpen={isWebmasterModalOpen}
+            onClose={() => {
+              setIsWebmasterModalOpen(false);
+              setWebmasterAdmin(null);
+              setWebmasterSettings(null);
+            }}
+            adminId={webmasterAdmin.adminId}
+            agencySlug={webmasterAdmin.agencySlug || ""}
+            initialSettings={webmasterSettings}
+            onSaved={() => {
+              startTransition(() => {
+                router.refresh();
+              });
+            }}
+          />
+        </CustomizerErrorBoundary>
       )}
     </div>
   );
