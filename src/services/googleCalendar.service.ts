@@ -4,6 +4,7 @@ import { google } from "googleapis";
 import GoogleCalendarConfig, {
   IGoogleCalendarConfig,
 } from "../models/GoogleCalendarConfig.model";
+import { User } from "../models/User";
 import { getAuthSecret } from "../lib/auth/jwt";
 
 const OAUTH_STATE_TTL_MS = 15 * 60 * 1000;
@@ -30,7 +31,9 @@ export function resolveRequestOrigin(req: NextRequest): string {
       host.startsWith("localhost") ||
       host.startsWith("127.0.0.1") ||
       host.startsWith("[::1]");
-    const protocol = forwardedProto || (isLocal ? "http" : "https");
+    // Non-local hosts behind TLS-terminating proxies can still receive x-forwarded-proto: http;
+    // Google OAuth requires https for all non-localhost redirect URIs.
+    const protocol = isLocal ? (forwardedProto || "http") : "https";
     return `${protocol}://${host}`;
   }
 
@@ -285,3 +288,111 @@ export const createGoogleCalendarEvent = async (
     return { success: false, message: error.message };
   }
 };
+
+export interface UpdateCalendarEventArgs {
+  adminId: string;
+  eventId: string;
+  summary?: string;
+  description?: string;
+  location?: string;
+  startDateTime?: string | Date;
+  endDateTime?: string | Date;
+  attendees?: Array<{ email: string; displayName?: string }>;
+  status?: "confirmed" | "tentative" | "cancelled";
+}
+
+/**
+ * Patches an existing Google Calendar event and triggers email updates (`sendUpdates: "all"`)
+ * to all attendees (main admin, assigned staff, actor, and client).
+ */
+export const updateGoogleCalendarEvent = async (
+  args: UpdateCalendarEventArgs,
+) => {
+  try {
+    const calendar = await getCalendarClientForAdmin(args.adminId);
+    if (!calendar) return { success: false, message: "Calendar not connected" };
+
+    const requestBody: Record<string, any> = {};
+    if (args.summary !== undefined) requestBody.summary = args.summary;
+    if (args.description !== undefined) requestBody.description = args.description;
+    if (args.location !== undefined) requestBody.location = args.location;
+    if (args.status !== undefined) requestBody.status = args.status;
+
+    if (args.startDateTime) {
+      const startDate = new Date(args.startDateTime);
+      const endDate = args.endDateTime
+        ? new Date(args.endDateTime)
+        : new Date(startDate.getTime() + 30 * 60 * 1000);
+      requestBody.start = { dateTime: startDate.toISOString() };
+      requestBody.end = { dateTime: endDate.toISOString() };
+    }
+
+    if (args.attendees) {
+      requestBody.attendees = args.attendees.filter((a) => a.email);
+    }
+
+    const response = await calendar.events.patch({
+      calendarId: "primary",
+      eventId: args.eventId,
+      requestBody,
+      sendUpdates: "all",
+    });
+
+    return {
+      success: true,
+      eventId: response.data.id,
+      hangoutLink: response.data.hangoutLink || response.data.htmlLink || "",
+    };
+  } catch (error: any) {
+    console.error("[updateGoogleCalendarEvent Error]:", error);
+    return { success: false, message: error.message };
+  }
+};
+
+export interface BuildAppointmentAttendeesArgs {
+  adminId: string;
+  assignedSubRoleId?: string | null;
+  clientEmail?: string | null;
+  clientName?: string | null;
+  actor?: { name?: string | null; email?: string | null } | null;
+}
+
+/**
+ * Resolves and deduplicates attendees for appointment emails:
+ * Main Admin (primary), Assigned Staff, Action Actor (creator/editor), and Client.
+ */
+export async function buildAppointmentAttendees(
+  args: BuildAppointmentAttendeesArgs,
+) {
+  const [assignedUser, mainAdminUser] = await Promise.all([
+    args.assignedSubRoleId
+      ? User.findById(args.assignedSubRoleId).select("name email").lean()
+      : Promise.resolve(null),
+    User.findById(args.adminId).select("name email").lean(),
+  ]);
+
+  const attendeesMap = new Map<string, { email: string; displayName?: string }>();
+  const add = (email?: string | null, displayName?: string | null) => {
+    const clean = email?.trim();
+    if (!clean || !clean.includes("@")) return;
+    const key = clean.toLowerCase();
+    if (!attendeesMap.has(key)) {
+      attendeesMap.set(key, {
+        email: clean,
+        displayName: displayName?.trim() || undefined,
+      });
+    }
+  };
+
+  // Main admin is always added first as primary recipient
+  add(mainAdminUser?.email, mainAdminUser?.name || "Admin");
+  add(assignedUser?.email, assignedUser?.name || "Assigned Staff");
+  add(args.actor?.email, args.actor?.name || "Staff");
+  add(args.clientEmail, args.clientName || "Client");
+
+  return {
+    attendees: Array.from(attendeesMap.values()),
+    assignedUser,
+    mainAdminUser,
+  };
+}

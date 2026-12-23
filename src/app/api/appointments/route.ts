@@ -8,7 +8,10 @@ import { User } from '@/models/User';
 import '@/models/ClientConfirmation';
 import { jsonResponse, errorResponse } from '@/lib/apiResponse';
 import { recordAuditEvent } from '@/services/auditService';
-import { createGoogleCalendarEvent } from '@/services/googleCalendar.service';
+import {
+  buildAppointmentAttendees,
+  createGoogleCalendarEvent,
+} from '@/services/googleCalendar.service';
 import mongoose from 'mongoose';
 
 export const dynamic = 'force-dynamic';
@@ -231,38 +234,36 @@ export async function POST(req: NextRequest) {
       resolvedSubRoleId = new mongoose.Types.ObjectId(authContext.user._id);
     }
 
-    // Resolve assigned staff user to invite them as attendee
-    const assignedUser = await User.findById(resolvedSubRoleId).lean();
-
-    // Prepare attendees: client email + assigned staff / host email + creator email (if distinct)
-    const attendeesMap = new Map<string, { email: string; displayName?: string }>();
-
-    if (lead.clientEmail && lead.clientEmail.includes('@')) {
-      attendeesMap.set(lead.clientEmail.toLowerCase(), {
-        email: lead.clientEmail,
-        displayName: lead.clientName || 'Client',
-      });
-    }
-
-    if (assignedUser?.email && assignedUser.email.includes('@')) {
-      attendeesMap.set(assignedUser.email.toLowerCase(), {
-        email: assignedUser.email,
-        displayName: assignedUser.name || 'Assigned Staff',
-      });
-    }
-
-    if (authContext.user.email && authContext.user.email.includes('@')) {
-      attendeesMap.set(authContext.user.email.toLowerCase(), {
-        email: authContext.user.email,
-        displayName: authContext.user.name || 'Meeting Host',
-      });
-    }
-
-    const attendees = Array.from(attendeesMap.values());
+    // Resolve attendees: Main Admin (primary), Assigned Staff, Creator, and Client
+    const { attendees, assignedUser } = await buildAppointmentAttendees({
+      adminId: lead.adminId.toString(),
+      assignedSubRoleId: resolvedSubRoleId.toString(),
+      clientEmail: lead.clientEmail,
+      clientName: lead.clientName,
+      actor: { name: authContext.user.name, email: authContext.user.email },
+    });
 
     const startDate = new Date(meetingDate);
     const durationNum = Number(durationMinutes) || 30;
     const endDate = new Date(startDate.getTime() + durationNum * 60 * 1000);
+
+    const creatorLabel = `${authContext.user.name || 'User'}${authContext.user.email ? ` (${authContext.user.email})` : ''}`;
+    const assignedLabel = assignedUser?.name
+      ? `${assignedUser.name}${assignedUser.email ? ` (${assignedUser.email})` : ''}`
+      : 'Unassigned';
+
+    const descriptionLines = [
+      `Appointment with ${lead.clientName} (${lead.clientPhone}).`,
+      `Agenda: ${agenda}`,
+      `Meeting Type: ${meetingType}`,
+      meetingLocation ? `Location: ${meetingLocation}` : null,
+      `Created By: ${creatorLabel}`,
+      `Assigned To: ${assignedLabel}`,
+      lead.leadTitle ? `Lead: ${lead.leadTitle}` : null,
+      lead.source ? `Source: ${lead.source}` : null,
+      lead.preferredProperty ? `Property: ${lead.preferredProperty}` : null,
+      lead.budget ? `Budget: ${lead.budget}` : null,
+    ].filter(Boolean);
 
     // Call Google Calendar Integration
     let googleCalendarLink = '';
@@ -272,7 +273,7 @@ export async function POST(req: NextRequest) {
       const gcalResult = await createGoogleCalendarEvent({
         adminId: lead.adminId.toString(),
         summary: `${agenda} - ${lead.clientName}`,
-        description: `Appointment with ${lead.clientName} (${lead.clientPhone}).\nAgenda: ${agenda}\nMeeting Type: ${meetingType}${meetingLocation ? `\nLocation: ${meetingLocation}` : ''}`,
+        description: descriptionLines.join('\n'),
         location: meetingLocation || (meetingType === 'Virtual' ? 'Google Meet' : ''),
         startDateTime: startDate,
         endDateTime: endDate,
