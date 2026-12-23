@@ -98,6 +98,7 @@ const SCOPES = [
   "https://www.googleapis.com/auth/calendar.events",
   "https://www.googleapis.com/auth/userinfo.email",
   "https://www.googleapis.com/auth/gmail.send",
+  "https://www.googleapis.com/auth/gmail.modify",
 ];
 
 export const createOAuth2Client = (
@@ -270,12 +271,31 @@ export async function sendAdminGmailNotification(args: {
     ].join("\r\n");
 
     const gmail = google.gmail({ version: "v1", auth: auth.oauth2Client });
-    await gmail.users.messages.send({
+    const sent = await gmail.users.messages.send({
       userId: "me",
       requestBody: {
         raw: Buffer.from(rawMessage, "utf8").toString("base64url"),
       },
     });
+
+    // When From == To (admin's own connected Gmail), Gmail puts it only in Sent;
+    // explicitly add INBOX + UNREAD labels so it appears in the Admin's Inbox too.
+    if (sent.data.id) {
+      await gmail.users.messages
+        .modify({
+          userId: "me",
+          id: sent.data.id,
+          requestBody: {
+            addLabelIds: ["INBOX", "UNREAD"],
+          },
+        })
+        .catch((modifyErr) => {
+          console.warn(
+            "[sendAdminGmailNotification modify warning]:",
+            modifyErr?.message || modifyErr,
+          );
+        });
+    }
 
     return { success: true };
   } catch (error: any) {
