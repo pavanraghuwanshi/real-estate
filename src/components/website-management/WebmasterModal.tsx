@@ -171,6 +171,10 @@ function ownMenuPreview(formData: any): string[] | null {
   });
 }
 
+/** Page banners edited in Navbar Control (next to the menu item), so not in Template Text. */
+const navHeadingKeys = (): Set<string> =>
+  new Set(NAVBAR_ITEMS.flatMap((item) => (item.pages || []).map((pg) => pg.key)));
+
 const NAVBAR_ITEMS: Array<{
   key: string;
   label: string;
@@ -4045,7 +4049,15 @@ export function WebmasterModal({
               (formData.homeTemplate || "template2") === "template2" &&
               ((Array.isArray(formData.siteContent?.header?.menu) && formData.siteContent.header.menu.length > 0) ||
                 ownMenuMode);
-            const groups = TEMPLATE_TEXT_GROUPS[editingTemplate]
+            // 3D template: page banners (heading + text) are set in Navbar Control, next to
+            // the menu item that opens the page — same saved text, one place to edit it
+            const headingKeys = editingTemplate === "template2" ? navHeadingKeys() : new Set<string>();
+            const textGroups = TEMPLATE_TEXT_GROUPS[editingTemplate].map((group) => ({
+              ...group,
+              movedHeading: group.fields.some((fld) => headingKeys.has(fld.key)),
+              fields: group.fields.filter((fld) => !headingKeys.has(fld.key)),
+            }));
+            const groups = textGroups
               .map((group) => ({
                 ...group,
                 fields: query
@@ -4058,7 +4070,7 @@ export function WebmasterModal({
                   : group.fields,
               }))
               .filter((group) => group.fields.length > 0);
-            const allFields = TEMPLATE_TEXT_GROUPS[editingTemplate].flatMap((g) => g.fields);
+            const allFields = textGroups.flatMap((g) => g.fields);
             const filledCount = allFields.filter(isChanged).length;
             const hasDefaults = allFields.some((fld) => fld.defaultText);
 
@@ -4156,6 +4168,22 @@ export function WebmasterModal({
                         <span className="text-[11px] text-amber-800">
                           You use <b>your own menu</b>, so these standard menu names are not shown on the website
                           now. Your menu&apos;s names are edited where you build it.
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab("navbar")}
+                          className="text-[11px] font-semibold text-blue-700 hover:underline cursor-pointer"
+                        >
+                          Open Navbar Control →
+                        </button>
+                      </div>
+                    )}
+                    {group.movedHeading && (
+                      <div className="mx-4 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2.5">
+                        <span className="text-[11px] text-blue-800">
+                          This page&apos;s <b>banner heading and text</b> are set in Navbar Control, next to the menu
+                          item that opens it (standard menu: the item&apos;s &quot;Page heading&quot;; your own menu:
+                          under each link).
                         </span>
                         <button
                           type="button"
