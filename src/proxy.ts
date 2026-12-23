@@ -8,6 +8,9 @@ import { isPlatformHost, normalizeHostname } from "./lib/domains/normalize";
 const PUBLIC_PATHS = [
   "/login",
   "/api/auth/login",
+  // Legal pages linked from the login screen (content edited in CRM → Legal Pages)
+  "/privacy-policy",
+  "/terms-and-conditions",
   "/portal-properties",
   "/portal-listings",
   "/portal-projects",
@@ -45,6 +48,7 @@ const PROTECTED_APP_PREFIXES = [
   "/audit-logs",
   "/custom-forms",
   "/master-settings",
+  "/legal-pages",
   "/lead-social-media",
   "/content-social-media",
   "/settings",

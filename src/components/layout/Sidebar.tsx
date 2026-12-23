@@ -26,6 +26,7 @@ import {
   BookOpen,
   HousePlus,
   ClipboardList,
+  Scale,
 } from "lucide-react";
 import { SafeUser } from "@/types";
 import { hasPermission } from "@/policies/permissionPolicy";
@@ -107,6 +108,13 @@ export function Sidebar({ user }: SidebarProps) {
       icon: Link2,
       active: pathname.startsWith("/domains"),
       visible: (isSuperAdmin || isAdmin) && can("website_cms"),
+    },
+    {
+      name: "Legal Pages",
+      href: "/legal-pages",
+      icon: Scale,
+      active: pathname.startsWith("/legal-pages"),
+      visible: isSuperAdmin,
     },
   ].filter((item) => item.visible);
 
