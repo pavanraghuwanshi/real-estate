@@ -988,7 +988,8 @@ export function SignatureHomeTemplate({
       <HomeExtraSections settings={settings} variant="modern" />
 
       {/* ============================= JOURNEY ============================= */}
-      {(journeyCards.length > 0 || t("sig_journey_title") || t("sig_journey_eyebrow")) && (
+      {siteContent.home.journey.enabled &&
+        (journeyCards.length > 0 || t("sig_journey_title") || t("sig_journey_eyebrow")) && (
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-16 sm:mt-28">
         <div className="rounded-[36px] bg-white border border-slate-200/70 p-6 sm:p-10 lg:p-14">
           <FadeUp>

@@ -141,6 +141,8 @@ export interface IWebsiteSettingDocument extends Document {
   enableGuestPropertyListing?: boolean;
   /** Floating "Register your property" pop-up card on the left edge (only active when enableGuestPropertyListing is true). */
   enableGuestListingBubble?: boolean;
+  /** "Register your property free" banner on the home page (only when enableGuestPropertyListing is true). */
+  enableGuestListingBanner?: boolean;
   /** Vertical spot of the "Register your property" bubble on the left edge. */
   guestListingBubblePosition?: "top" | "middle" | "bottom";
   /** Default design for project detail pages (projects may override). */
@@ -330,6 +332,7 @@ const WebsiteSettingSchema = new Schema<IWebsiteSettingDocument>(
     enable3dEffects: { type: Boolean, default: true },
     enableGuestPropertyListing: { type: Boolean, default: false },
     enableGuestListingBubble: { type: Boolean, default: true },
+    enableGuestListingBanner: { type: Boolean, default: true },
     guestListingBubblePosition: {
       type: String,
       enum: ["top", "middle", "bottom"],

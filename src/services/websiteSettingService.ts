@@ -131,6 +131,7 @@ export async function getWebsiteSettingsByAdminId(adminId: string, opts: { withD
     enable3dEffects: true,
     enableGuestPropertyListing: false,
     enableGuestListingBubble: true,
+    enableGuestListingBanner: true,
     guestListingBubblePosition: "bottom",
     leadPopup: DEFAULT_LEAD_POPUP,
     greetingBubble: { enabled: true, title: "", text: "", button: "" },
@@ -288,6 +289,7 @@ export function buildWebsiteSettingsFields(payload: Partial<IWebsiteSettingDocum
   const normalizedEnable3dEffects = payload.enable3dEffects !== false;
   const normalizedGuestListing = payload.enableGuestPropertyListing === true;
   const normalizedGuestListingBubble = payload.enableGuestListingBubble !== false;
+  const normalizedGuestListingBanner = (payload as any).enableGuestListingBanner !== false;
   const normalizedGuestBubblePosition =
     payload.guestListingBubblePosition === "top" || payload.guestListingBubblePosition === "middle"
       ? payload.guestListingBubblePosition
@@ -323,6 +325,7 @@ export function buildWebsiteSettingsFields(payload: Partial<IWebsiteSettingDocum
     enable3dEffects: normalizedEnable3dEffects,
     enableGuestPropertyListing: normalizedGuestListing,
     enableGuestListingBubble: normalizedGuestListingBubble,
+    enableGuestListingBanner: normalizedGuestListingBanner,
     guestListingBubblePosition: normalizedGuestBubblePosition,
     leadPopup: normalizedLeadPopup,
     // left untouched when a save does not include it

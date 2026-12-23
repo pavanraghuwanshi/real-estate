@@ -4339,6 +4339,29 @@ export function WebmasterModal({
                   <label className="flex items-start gap-2.5 cursor-pointer">
                     <input
                       type="checkbox"
+                      checked={formData.enableGuestListingBanner !== false}
+                      onChange={(e) =>
+                        setFormData((prev: any) => ({
+                          ...prev,
+                          enableGuestListingBanner: e.target.checked,
+                        }))
+                      }
+                      className="mt-0.5 size-4 accent-emerald-600 cursor-pointer"
+                    />
+                    <span>
+                      <span className="block text-xs font-bold text-slate-800">
+                        Show &quot;Register your property free&quot; banner on the home page
+                      </span>
+                      <span className="block text-[11px] text-slate-500 leading-snug mt-0.5">
+                        Turn off to hide only the home page banner while keeping the navbar
+                        &quot;List Property&quot; option (and the pop-up card, if on) working.
+                      </span>
+                    </span>
+                  </label>
+
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
                       checked={formData.enableGuestListingBubble !== false}
                       onChange={(e) =>
                         setFormData((prev: any) => ({

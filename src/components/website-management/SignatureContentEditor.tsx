@@ -723,6 +723,21 @@ export function SignatureContentEditor({
           </SectionCard>
 
           <SectionCard
+            title="Journey cards (“Whatever you need, we're with you”)"
+            help="The section with the Buy a home / Rent a home / Invest smartly cards. The switch hides the whole section. Its wording is in Template Text → Home · Journey cards."
+            action={
+              <Toggle
+                on={home.journey?.enabled !== false}
+                onClick={() => set("home", { journey: { ...(home.journey || {}), enabled: home.journey?.enabled === false } })}
+              />
+            }
+          >
+            <p className="text-[11px] text-slate-500">
+              {home.journey?.enabled === false ? "Hidden on the home page." : "Shown on the home page."}
+            </p>
+          </SectionCard>
+
+          <SectionCard
             title="About section (home page only)"
             help="A short About for the home page, separate from the About page. Once a heading or text is written here, the home section uses only these fields; leave both empty to keep showing the About Us tab text. The switch hides the section."
             action={<Toggle on={home.about?.enabled !== false} onClick={() => setHomeAbout({ enabled: home.about?.enabled === false })} />}

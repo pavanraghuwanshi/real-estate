@@ -212,8 +212,10 @@ export default function PublicPortalClient({
 
   // "Register your property for free" — shown on every home template when the
   // agency has switched it on (Website Management → Templates)
+  // the banner has its own switch (on unless turned off); the navbar option stays either way
   const guestListingEnabled =
-    agencyBranding?.settings?.enableGuestPropertyListing === true;
+    agencyBranding?.settings?.enableGuestPropertyListing === true &&
+    agencyBranding?.settings?.enableGuestListingBanner !== false;
   const registerPropertyCta = (variant: "modern" | "classic") =>
     guestListingEnabled && (activeAdminId || activeAgencySlug) ? (
       <RegisterPropertyCTA

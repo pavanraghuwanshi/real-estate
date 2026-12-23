@@ -129,6 +129,8 @@ export interface SiteContent {
     aboutBadges: string[];
     why: { enabled: boolean; eyebrow: string; title: string; subtitle: string; items: SiteItem[] };
     register: { title: string; text: string; button: string };
+    /** "Whatever you need, we're with you" journey cards (wording in Template Text); the switch hides the section. */
+    journey: { enabled: boolean };
     /**
      * The home page About section, kept apart from the About page: when a
      * heading or text is filled here, the home section shows only this.
@@ -424,6 +426,7 @@ function buildSiteContent(raw: any): SiteContent {
         subtitle: str(home.why?.subtitle, 400),
         items: items(home.why?.items, SITE_LIMITS.whyItems),
       },
+      journey: { enabled: bool(home.journey?.enabled, true) },
       register: {
         title: str(home.register?.title, 120),
         text: str(home.register?.text, 600),
