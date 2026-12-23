@@ -52,12 +52,22 @@ export interface HomeSectionItem {
   icon?: HomeServiceIcon;
 }
 
+/**
+ * Clients & Partners only: how the list is shown.
+ *  - "cards":   name and logo tiles in a grid (the original look)
+ *  - "marquee": logos only, scrolling slowly right to left
+ */
+export type HomeClientsDisplay = "cards" | "marquee";
+export const HOME_CLIENTS_DISPLAYS: readonly HomeClientsDisplay[] = ["cards", "marquee"];
+
 export interface HomeListSection {
   enabled: boolean;
   eyebrow: string;
   title: string;
   subtitle: string;
   items: HomeSectionItem[];
+  /** Clients & Partners only (see HomeClientsDisplay); other sections ignore it. */
+  display?: HomeClientsDisplay;
 }
 
 export interface HomeLatestSection {
@@ -224,7 +234,7 @@ function normalizeListSection(raw: any, key: HomeListSectionKey): HomeListSectio
         .filter(Boolean)
         .slice(0, meta.maxItems)
     : [];
-  return {
+  const section: HomeListSection = {
     enabled: raw?.enabled !== false,
     // An empty heading falls back to the default so the section never loses its title
     eyebrow: raw?.eyebrow === undefined ? meta.defaults.eyebrow : str(raw.eyebrow, 60),
@@ -232,6 +242,10 @@ function normalizeListSection(raw: any, key: HomeListSectionKey): HomeListSectio
     subtitle: str(raw?.subtitle, 300),
     items: items as HomeSectionItem[],
   };
+  if (key === "clients") {
+    section.display = HOME_CLIENTS_DISPLAYS.includes(raw?.display) ? raw.display : "cards";
+  }
+  return section;
 }
 
 /** Clean, complete settings for every extra section (safe for any input). */

@@ -109,6 +109,8 @@ interface WebmasterModalProps {
   agencySlug: string;
   initialSettings: any;
   onSaved?: () => void;
+  /** "modal" (default) covers the screen; "page" renders inline inside a dashboard page. */
+  variant?: "modal" | "page";
 }
 
 const MAX_TESTIMONIALS = 10;
@@ -263,7 +265,9 @@ export function WebmasterModal({
   agencySlug,
   initialSettings,
   onSaved,
+  variant = "modal",
 }: WebmasterModalProps) {
+  const isPage = variant === "page";
   const [activeTab, setActiveTab] = useState<
     | "templates"
     | "hs_latestProperties"
@@ -299,6 +303,9 @@ export function WebmasterModal({
   // Draft workflow: saves go to a draft; "Go live" publishes it after the admin confirms.
   const [hasDraft, setHasDraft] = useState(() => Boolean(initialSettings?.settingsDraft));
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(() => initialSettings?.settingsDraft?.updatedAt || null);
+  // Opened with an unpublished draft: ask first whether to continue it or start fresh
+  // from the live website. Only one draft is ever kept, so "start fresh" replaces it.
+  const [askDraftChoice, setAskDraftChoice] = useState(() => Boolean(initialSettings?.settingsDraft));
   const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify(initialFormSettings(initialSettings)));
   const [liveBase, setLiveBase] = useState<any>(() => liveFormSettings(initialSettings));
   const [draftBusy, setDraftBusy] = useState<"" | "save" | "publish" | "discard">("");
@@ -421,6 +428,7 @@ export function WebmasterModal({
     setLiveBase(liveFormSettings(initialSettings));
     setHasDraft(Boolean(initialSettings?.settingsDraft));
     setDraftSavedAt(initialSettings?.settingsDraft?.updatedAt || null);
+    setAskDraftChoice(Boolean(initialSettings?.settingsDraft));
   }, [initialSettings]);
 
   /* ---------- Draft → preview → go live ---------- */
@@ -638,20 +646,33 @@ export function WebmasterModal({
       danger: true,
     });
     if (!ok) return;
+    await clearDraft();
+  };
+
+  /** Removes the draft and puts the live website back in the form. */
+  const clearDraft = async (successText?: string): Promise<boolean> => {
     setDraftBusy("discard");
     try {
       const json = await callDraftApi("DELETE");
       setFormData(liveBase);
       setSavedSnapshot(JSON.stringify(liveBase));
       setHasDraft(false);
+      setDraftSavedAt(null);
       setOwnMenuMode(false);
       setPreviewReload((n) => n + 1);
-      toast.success(json.message || "Draft discarded");
+      toast.success(successText || json.message || "Draft discarded");
+      return true;
     } catch (err: any) {
       toast.error(err?.message || "Could not discard the draft");
+      return false;
     } finally {
       setDraftBusy("");
     }
+  };
+
+  /** Opening choice: start a new draft from the live website (the old draft is removed). */
+  const startFreshFromLive = async () => {
+    if (await clearDraft("Started a new draft from the live website")) setAskDraftChoice(false);
   };
 
   /** Shows a website page in the preview (saving pending changes first). */
@@ -923,8 +944,18 @@ export function WebmasterModal({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex bg-black/60 backdrop-blur-xs p-2 sm:p-3">
-      <div className="bg-white w-full h-full rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+    <div
+      className={
+        isPage
+          ? "flex w-full h-[calc(100vh-8.5rem)] min-h-[600px]"
+          : "fixed inset-0 z-50 flex bg-black/60 backdrop-blur-xs p-2 sm:p-3"
+      }
+    >
+      <div
+        className={`bg-white w-full h-full rounded-2xl border border-slate-200 flex flex-col overflow-hidden ${
+          isPage ? "shadow-sm" : "shadow-2xl"
+        }`}
+      >
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 shrink-0">
           <div>
@@ -4737,6 +4768,73 @@ export function WebmasterModal({
           </div>
         </div>
       </div>
+
+      {askDraftChoice && hasDraft && (
+        <div className="fixed inset-0 z-[65] flex items-center justify-center bg-slate-950/50 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="draft-choice-title"
+            className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden"
+          >
+            <div className="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center gap-2">
+              <History className="size-4 text-blue-600" />
+              <h3 id="draft-choice-title" className="text-sm font-bold text-slate-900">
+                You have a draft that is not live yet
+              </h3>
+            </div>
+            <div className="p-5 space-y-3">
+              <p className="text-xs text-slate-600">
+                Last saved{" "}
+                <strong className="text-slate-800">
+                  {draftSavedAt
+                    ? new Date(draftSavedAt).toLocaleString("en-IN", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })
+                    : "earlier"}
+                </strong>
+                . Only one draft is kept, so choose how you want to continue:
+              </p>
+              <button
+                type="button"
+                disabled={!!draftBusy}
+                onClick={() => setAskDraftChoice(false)}
+                className="w-full text-left p-3.5 rounded-xl border border-blue-300 bg-blue-50 hover:bg-blue-100 transition cursor-pointer disabled:opacity-50"
+              >
+                <span className="flex items-center gap-1.5 text-xs font-bold text-blue-700">
+                  <FileText className="size-3.5" /> Continue editing the last draft
+                </span>
+                <span className="mt-0.5 block text-[11px] text-blue-700/80">
+                  Pick up where you left off. Your earlier changes stay and new ones are added to the same draft.
+                </span>
+              </button>
+              <button
+                type="button"
+                disabled={!!draftBusy}
+                onClick={() => void startFreshFromLive()}
+                className="w-full text-left p-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition cursor-pointer disabled:opacity-50"
+              >
+                <span className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                  {draftBusy === "discard" ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <RotateCcw className="size-3.5" />
+                  )}
+                  Start a new draft from the live website
+                </span>
+                <span className="mt-0.5 block text-[11px] text-slate-500">
+                  The old draft is removed and the editor starts from what visitors see now. The live website does not
+                  change.
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {historyOpen && (
         <SiteHistoryPanel

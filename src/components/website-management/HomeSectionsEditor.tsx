@@ -200,6 +200,10 @@ export function HomeSectionsEditor({
   const renderList = (key: HomeListSectionKey) => {
     const meta = HOME_LIST_SECTION_META[key];
     const items: HomeSectionItem[] = sections[key].items;
+    // Clients shown as the scrolling "Logos only" strip: each entry is just a logo
+    // (name / type / link are kept but hidden, and come back with the card style).
+    const logoOnly = key === "clients" && sections.clients.display === "marquee";
+    const itemLabel = logoOnly ? "Logo" : meta.itemLabel;
     const update = (idx: number, patch: Partial<HomeSectionItem>) => {
       const next = [...items];
       next[idx] = { ...next[idx], ...patch };
@@ -234,8 +238,54 @@ export function HomeSectionsEditor({
 
         {headingFields(key)}
 
+        {key === "clients" && (
+          <div>
+            <span className={labelCls}>Display style</span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {(
+                [
+                  {
+                    id: "cards",
+                    title: "Name & logo cards",
+                    help: "Each client as a tile with its logo (or name) and type, in a grid.",
+                  },
+                  {
+                    id: "marquee",
+                    title: "Logos only · scrolling",
+                    help: "Only the logos, moving slowly from right to left in a loop (about 4–5 visible at a time).",
+                  },
+                ] as const
+              ).map((opt) => {
+                const isActive = (sections.clients.display || "cards") === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setSection("clients", { display: opt.id })}
+                    className={`text-left p-3 rounded-xl border transition cursor-pointer ${
+                      isActive
+                        ? "border-blue-500 bg-blue-50 ring-2 ring-blue-500/20"
+                        : "border-slate-200 bg-white hover:border-slate-300"
+                    }`}
+                  >
+                    <span className={`block text-xs font-bold ${isActive ? "text-blue-700" : "text-slate-800"}`}>
+                      {opt.title}
+                    </span>
+                    <span className="mt-0.5 block text-[11px] text-slate-500">{opt.help}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {sections.clients.display === "marquee" && (
+              <p className="mt-1.5 text-[10px] text-slate-400">
+                Just upload the logos below. Entries without a logo are left out of the strip.
+              </p>
+            )}
+          </div>
+        )}
+
         <div className="flex items-center justify-between border-t border-slate-200 pt-4">
-          <span className="text-xs font-bold text-slate-700">{meta.itemLabel} list</span>
+          <span className="text-xs font-bold text-slate-700">{itemLabel} list</span>
           <button
             type="button"
             disabled={items.length >= meta.maxItems}
@@ -243,13 +293,13 @@ export function HomeSectionsEditor({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-lg transition cursor-pointer"
           >
             <Plus className="size-3.5" />
-            Add {meta.itemLabel}
+            Add {itemLabel}
           </button>
         </div>
 
         {items.length === 0 && (
           <div className="p-6 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-center text-xs text-slate-500">
-            Nothing added yet. Click &ldquo;Add {meta.itemLabel}&rdquo;. The section appears on the website once it has at least one item.
+            Nothing added yet. Click &ldquo;Add {itemLabel}&rdquo;. The section appears on the website once it has at least one item.
           </div>
         )}
 
@@ -258,8 +308,8 @@ export function HomeSectionsEditor({
             <div key={idx} className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">
-                  {meta.itemLabel} #{idx + 1}
-                  {item.title ? ` — ${item.title}` : ""}
+                  {itemLabel} #{idx + 1}
+                  {item.title && !logoOnly ? ` — ${item.title}` : ""}
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
@@ -292,6 +342,7 @@ export function HomeSectionsEditor({
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {!logoOnly && (
                 <div>
                   <label className={labelCls}>{meta.fields.title}</label>
                   <input
@@ -302,7 +353,8 @@ export function HomeSectionsEditor({
                     className={inputCls}
                   />
                 </div>
-                {meta.fields.subtitle && (
+                )}
+                {meta.fields.subtitle && !logoOnly && (
                   <div>
                     <label className={labelCls}>{meta.fields.subtitle}</label>
                     <input
@@ -343,14 +395,14 @@ export function HomeSectionsEditor({
                   </div>
                 )}
                 {meta.fields.image && (
-                  <div>
+                  <div className={logoOnly ? "md:col-span-2" : undefined}>
                     <label className={labelCls}>{meta.fields.image}</label>
                     <div className="flex items-center gap-2">
                       {item.imageUrl ? (
                         <img
                           src={item.imageUrl}
                           alt=""
-                          className="size-10 shrink-0 rounded-lg border border-slate-200 bg-white object-contain"
+                          className={`${logoOnly ? "h-14 w-24" : "size-10"} shrink-0 rounded-lg border border-slate-200 bg-white object-contain`}
                         />
                       ) : (
                         <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-dashed border-slate-300 bg-white text-slate-300">
@@ -384,7 +436,7 @@ export function HomeSectionsEditor({
                     </div>
                   </div>
                 )}
-                {meta.fields.link && (
+                {meta.fields.link && !logoOnly && (
                   <div>
                     <label className={labelCls}>{meta.fields.link}</label>
                     <input

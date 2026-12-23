@@ -33,6 +33,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { useReducedMotion } from "motion/react";
 import { Reveal, SectionHeading } from "@/components/portal/site-ui";
 import { PropertyCard } from "@/components/property/PropertyCard";
 import { getSiteText } from "@/lib/siteText";
@@ -559,7 +560,98 @@ function PresenceSection({ section, variant }: { section: HomeListSection; varia
 /* Clients & Partners                                                  */
 /* ------------------------------------------------------------------ */
 
+/** Scroll speed of the "Logos only" strip, in pixels per second. */
+const LOGO_MARQUEE_SPEED = 55;
+
+/**
+ * "Logos only" style: the client logos in one row moving slowly from right to
+ * left in an endless loop (about 4–5 logos in view on a wide screen).
+ *
+ * A logo never shows twice at once: one lap is at least the strip's width plus
+ * one logo, so a logo comes back in from the right only after it has fully
+ * left on the left. With only 2–3 logos they are spread out with space between
+ * them. Hovering pauses it; reduced-motion visitors get a still, scrollable row.
+ */
+function ClientsLogoMarquee({ items }: { items: HomeSectionItem[] }) {
+  const boxRef = React.useRef<HTMLDivElement>(null);
+  const [boxWidth, setBoxWidth] = useState(0);
+  const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const measure = () => setBoxWidth(el.clientWidth);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // About 5 logos across a wide strip, never smaller than 120px or larger than 224px.
+  const logoWidth = Math.round(Math.min(224, Math.max(120, (boxWidth || 1120) / 5)));
+  const lap = Math.max(items.length * logoWidth, boxWidth + logoWidth);
+  const slot = lap / items.length;
+  const animate = boxWidth > 0 && !reduceMotion;
+
+  const renderLap = (copy: number) =>
+    items.map((item, i) => (
+      <div
+        key={`${copy}-${i}`}
+        className="shrink-0 flex items-center justify-center"
+        style={{ width: animate ? slot : logoWidth }}
+        title={item.title || undefined}
+        aria-hidden={copy === 1 ? true : undefined}
+      >
+        <img
+          src={item.imageUrl}
+          alt={copy === 0 ? item.title || "Client logo" : ""}
+          loading="lazy"
+          draggable={false}
+          className="h-20 sm:h-24 lg:h-28 object-contain select-none px-4 sm:px-6"
+          style={{ width: logoWidth }}
+        />
+      </div>
+    ));
+
+  return (
+    <div
+      ref={boxRef}
+      className={`site-logo-marquee relative ${animate ? "overflow-hidden" : "overflow-x-auto"}`}
+      style={{
+        maskImage: "linear-gradient(to right, transparent, #000 8%, #000 92%, transparent)",
+        WebkitMaskImage: "linear-gradient(to right, transparent, #000 8%, #000 92%, transparent)",
+      }}
+    >
+      <div
+        className={`flex w-max items-center ${animate ? "site-logo-marquee-track" : ""}`}
+        style={
+          animate
+            ? ({
+                "--site-marquee-shift": `-${lap}px`,
+                animationDuration: `${lap / LOGO_MARQUEE_SPEED}s`,
+              } as React.CSSProperties)
+            : undefined
+        }
+      >
+        {renderLap(0)}
+        {animate && renderLap(1)}
+      </div>
+    </div>
+  );
+}
+
 function ClientsSection({ section, variant }: { section: HomeListSection; variant: HomeSectionVariant }) {
+  const logos = section.items.filter((item) => item.imageUrl);
+  if (section.display === "marquee" && logos.length > 0) {
+    return (
+      <SectionShell variant={variant} id="clients">
+        <Heading variant={variant} eyebrow={section.eyebrow} title={section.title} subtitle={section.subtitle} />
+        <Reveal>
+          <ClientsLogoMarquee items={logos} />
+        </Reveal>
+      </SectionShell>
+    );
+  }
   return (
     <SectionShell variant={variant} id="clients">
       <Heading variant={variant} eyebrow={section.eyebrow} title={section.title} subtitle={section.subtitle} />

@@ -492,3 +492,19 @@ html[data-custom-domain] {
 .styled-select-panel [role="listbox"]:focus-visible {
   outline: none !important;
 }
+
+/* Clients & Partners "Logos only" strip: endless right-to-left scroll (see HomeExtraSections) */
+@keyframes site-logo-marquee {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(var(--site-marquee-shift, -50%), 0, 0); }
+}
+.site-logo-marquee-track {
+  animation: site-logo-marquee 40s linear infinite;
+  will-change: transform;
+}
+.site-logo-marquee:hover .site-logo-marquee-track {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-logo-marquee-track { animation: none; }
+}
