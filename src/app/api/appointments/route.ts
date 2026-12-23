@@ -8,7 +8,10 @@ import { User } from '@/models/User';
 import '@/models/ClientConfirmation';
 import { jsonResponse, errorResponse } from '@/lib/apiResponse';
 import { recordAuditEvent } from '@/services/auditService';
-import { createGoogleCalendarEvent } from '@/services/googleCalendar.service';
+import {
+  buildAppointmentAttendees,
+  createGoogleCalendarEvent,
+} from '@/services/googleCalendar.service';
 import mongoose from 'mongoose';
 
 export const dynamic = 'force-dynamic';
@@ -231,44 +234,14 @@ export async function POST(req: NextRequest) {
       resolvedSubRoleId = new mongoose.Types.ObjectId(authContext.user._id);
     }
 
-    // Resolve assigned staff user and main admin user to invite them as attendees
-    const [assignedUser, mainAdminUser] = await Promise.all([
-      User.findById(resolvedSubRoleId).select('name email').lean(),
-      User.findById(lead.adminId).select('name email').lean(),
-    ]);
-
-    // Prepare attendees: client + assigned staff + creator + main admin (deduplicated by email)
-    const attendeesMap = new Map<string, { email: string; displayName?: string }>();
-
-    if (lead.clientEmail && lead.clientEmail.includes('@')) {
-      attendeesMap.set(lead.clientEmail.toLowerCase(), {
-        email: lead.clientEmail,
-        displayName: lead.clientName || 'Client',
-      });
-    }
-
-    if (assignedUser?.email && assignedUser.email.includes('@')) {
-      attendeesMap.set(assignedUser.email.toLowerCase(), {
-        email: assignedUser.email,
-        displayName: assignedUser.name || 'Assigned Staff',
-      });
-    }
-
-    if (authContext.user.email && authContext.user.email.includes('@')) {
-      attendeesMap.set(authContext.user.email.toLowerCase(), {
-        email: authContext.user.email,
-        displayName: authContext.user.name || 'Meeting Host',
-      });
-    }
-
-    if (mainAdminUser?.email && mainAdminUser.email.includes('@')) {
-      attendeesMap.set(mainAdminUser.email.toLowerCase(), {
-        email: mainAdminUser.email,
-        displayName: mainAdminUser.name || 'Admin',
-      });
-    }
-
-    const attendees = Array.from(attendeesMap.values());
+    // Resolve attendees: Main Admin (primary), Assigned Staff, Creator, and Client
+    const { attendees, assignedUser } = await buildAppointmentAttendees({
+      adminId: lead.adminId.toString(),
+      assignedSubRoleId: resolvedSubRoleId.toString(),
+      clientEmail: lead.clientEmail,
+      clientName: lead.clientName,
+      actor: { name: authContext.user.name, email: authContext.user.email },
+    });
 
     const startDate = new Date(meetingDate);
     const durationNum = Number(durationMinutes) || 30;

@@ -8,6 +8,11 @@ import { Lead } from '@/models/Lead';
 import { Client } from '@/models/Client';
 import { jsonResponse, errorResponse } from '@/lib/apiResponse';
 import { recordAuditEvent } from '@/services/auditService';
+import {
+  buildAppointmentAttendees,
+  createGoogleCalendarEvent,
+  updateGoogleCalendarEvent,
+} from '@/services/googleCalendar.service';
 import mongoose from 'mongoose';
 
 export const dynamic = 'force-dynamic';
@@ -143,21 +148,88 @@ export async function POST(req: NextRequest) {
       appointment.invoiceUploadedAt = new Date();
     }
 
+    const adminIdStr = appointment.adminId.toString();
+    const { attendees, assignedUser } = await buildAppointmentAttendees({
+      adminId: adminIdStr,
+      assignedSubRoleId: appointment.assignedSubRoleId?.toString(),
+      clientEmail: appointment.clientEmail || lead.clientEmail,
+      clientName: appointment.clientName || lead.clientName,
+      actor: { name: authContext.user.name, email: authContext.user.email },
+    });
+
+    const actorLabel = `${authContext.user.name || 'User'}${authContext.user.email ? ` (${authContext.user.email})` : ''}`;
+    const assignedLabel = assignedUser?.name
+      ? `${assignedUser.name}${assignedUser.email ? ` (${assignedUser.email})` : ''}`
+      : 'Unassigned';
+
     // Follow-up Chaining if MAYBE
     let nextAppointment = null;
     if (clientConfirmation === 'MAYBE' && followUpDate) {
       const currentSequence = appointment.meetingSequence || 1;
+      const followUpAgenda = `Follow-up #${currentSequence + 1}: ${clientFeedback || 'Continued Discussion'}`;
+      const followUpStart = new Date(followUpDate);
+      const followUpDuration = appointment.durationMinutes || 30;
+      const followUpEnd = new Date(followUpStart.getTime() + followUpDuration * 60 * 1000);
+      const followUpType = appointment.meetingType || 'Virtual';
+      const followUpLocation = appointment.meetingLocation || '';
+
+      let followUpGcalId: string | undefined;
+      let followUpGcalLink = '';
+      try {
+        const followUpLines = [
+          `Follow-up Appointment #${currentSequence + 1} with ${appointment.clientName} (${appointment.clientPhone}).`,
+          `Agenda: ${followUpAgenda}`,
+          `Meeting Type: ${followUpType}`,
+          followUpLocation ? `Location: ${followUpLocation}` : null,
+          `Created By: ${actorLabel}`,
+          `Assigned To: ${assignedLabel}`,
+          clientFeedback ? `Previous Feedback: ${clientFeedback}` : null,
+          lead.leadTitle ? `Lead: ${lead.leadTitle}` : null,
+          lead.preferredProperty ? `Property: ${lead.preferredProperty}` : null,
+          lead.budget ? `Budget: ${lead.budget}` : null,
+        ].filter(Boolean);
+
+        const gcalFollowUp = await createGoogleCalendarEvent({
+          adminId: adminIdStr,
+          summary: `${followUpAgenda} - ${appointment.clientName}`,
+          description: followUpLines.join('\n'),
+          location: followUpLocation || (followUpType === 'Virtual' ? 'Google Meet' : ''),
+          startDateTime: followUpStart,
+          endDateTime: followUpEnd,
+          attendees,
+          isVirtual: followUpType === 'Virtual',
+        });
+        if (gcalFollowUp.success) {
+          followUpGcalId = gcalFollowUp.eventId || undefined;
+          if (gcalFollowUp.hangoutLink) followUpGcalLink = gcalFollowUp.hangoutLink;
+        }
+      } catch (gcalErr) {
+        console.error('[Follow-up Google Calendar creation failed]:', gcalErr);
+      }
+
+      if (followUpType === 'Virtual' && !followUpGcalLink) {
+        const meetCode =
+          Math.random().toString(36).substring(2, 5) +
+          '-' +
+          Math.random().toString(36).substring(2, 6) +
+          '-' +
+          Math.random().toString(36).substring(2, 5);
+        followUpGcalLink = `https://meet.google.com/${meetCode}`;
+      }
+
       nextAppointment = await Appointment.create({
         leadId: lead._id,
         clientName: appointment.clientName,
         clientPhone: appointment.clientPhone,
         clientEmail: appointment.clientEmail,
-        agenda: `Follow-up #${currentSequence + 1}: ${clientFeedback || 'Continued Discussion'}`,
-        meetingType: appointment.meetingType || 'Virtual',
-        meetingLocation: appointment.meetingLocation || '',
-        meetingDate: new Date(followUpDate),
-        durationMinutes: appointment.durationMinutes || 30,
+        agenda: followUpAgenda,
+        meetingType: followUpType,
+        meetingLocation: followUpLocation,
+        meetingDate: followUpStart,
+        durationMinutes: followUpDuration,
         status: 'Scheduled',
+        googleCalendarEventId: followUpGcalId,
+        googleCalendarLink: followUpGcalLink || undefined,
         adminId: appointment.adminId,
         assignedSubRoleId: appointment.assignedSubRoleId,
         createdById: new mongoose.Types.ObjectId(authContext.user._id),
@@ -167,6 +239,75 @@ export async function POST(req: NextRequest) {
 
       appointment.nextAppointmentId = nextAppointment._id;
     }
+
+    // Notify Main Admin, Assigned User, Actor, and Client via Google Calendar update email
+    try {
+      const outcomeTag =
+        clientConfirmation === 'YES'
+          ? 'CONFIRMED'
+          : clientConfirmation === 'NO'
+            ? 'REJECTED'
+            : 'FOLLOW-UP';
+
+      const outcomeDescriptionLines = [
+        `Outcome: ${outcomeTag}`,
+        `Client: ${appointment.clientName} (${appointment.clientPhone})${appointment.clientEmail ? ` - ${appointment.clientEmail}` : ''}`,
+        `Updated By: ${actorLabel}`,
+        `Assigned To: ${assignedLabel}`,
+        clientFeedback ? `Feedback: ${clientFeedback}` : null,
+        clientConfirmation === 'YES' && agreedDeliveryDate
+          ? `Agreed Delivery Date: ${new Date(agreedDeliveryDate).toLocaleString()}`
+          : null,
+        clientConfirmation === 'YES' && deliveryOrSiteAddress
+          ? `Delivery / Site Address: ${deliveryOrSiteAddress}`
+          : null,
+        clientConfirmation === 'MAYBE' && followUpDate
+          ? `Next Follow-up Date: ${new Date(followUpDate).toLocaleString()}`
+          : null,
+        clientConfirmation === 'NO' && rejectionReason
+          ? `Rejection Reason: ${rejectionReason}`
+          : null,
+        quotationNumber ? `Quotation #: ${quotationNumber}` : null,
+        quotationAmount ? `Quotation Amount: ${quotationAmount}` : null,
+        invoiceUrl ? `Invoice: ${invoiceUrl}` : null,
+        lead.leadTitle ? `Lead: ${lead.leadTitle}` : null,
+        lead.preferredProperty ? `Property: ${lead.preferredProperty}` : null,
+        lead.budget ? `Budget: ${lead.budget}` : null,
+      ].filter(Boolean);
+
+      const summary = `[${outcomeTag}] ${appointment.agenda || 'Appointment'} - ${appointment.clientName}`;
+      const description = outcomeDescriptionLines.join('\n');
+
+      if (appointment.googleCalendarEventId) {
+        await updateGoogleCalendarEvent({
+          adminId: adminIdStr,
+          eventId: appointment.googleCalendarEventId,
+          summary,
+          description,
+          attendees,
+          status: clientConfirmation === 'NO' ? 'cancelled' : 'confirmed',
+        });
+      } else if (appointment.meetingDate) {
+        const startDate = new Date(appointment.meetingDate);
+        const endDate = new Date(startDate.getTime() + (appointment.durationMinutes || 30) * 60 * 1000);
+        const gcalCreated = await createGoogleCalendarEvent({
+          adminId: adminIdStr,
+          summary,
+          description,
+          location: appointment.meetingLocation || '',
+          startDateTime: startDate,
+          endDateTime: endDate,
+          attendees,
+          isVirtual: false,
+        });
+        if (gcalCreated.success && gcalCreated.eventId) {
+          appointment.googleCalendarEventId = gcalCreated.eventId;
+        }
+      }
+    } catch (gcalErr) {
+      console.error('[Confirmation Google Calendar notification failed]:', gcalErr);
+    }
+
     await appointment.save();
 
     // CRM Master Graduation if YES

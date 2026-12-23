@@ -7,6 +7,11 @@ import { Lead } from "@/models/Lead";
 import { ClientConfirmation } from "@/models/ClientConfirmation";
 import { jsonResponse, errorResponse } from "@/lib/apiResponse";
 import { recordAuditEvent } from "@/services/auditService";
+import {
+  buildAppointmentAttendees,
+  createGoogleCalendarEvent,
+  updateGoogleCalendarEvent,
+} from "@/services/googleCalendar.service";
 import mongoose from "mongoose";
 
 export const dynamic = "force-dynamic";
@@ -102,6 +107,79 @@ export async function PATCH(
     }
 
     await appointment.save();
+
+    // Sync appointment update/reschedule/cancellation to Google Calendar and notify
+    // Main Admin (primary), Assigned User, Editor, and Client
+    try {
+      const adminIdStr = appointment.adminId.toString();
+      const { attendees, assignedUser } = await buildAppointmentAttendees({
+        adminId: adminIdStr,
+        assignedSubRoleId: appointment.assignedSubRoleId?.toString(),
+        clientEmail: appointment.clientEmail,
+        clientName: appointment.clientName,
+        actor: { name: authContext.user.name, email: authContext.user.email },
+      });
+
+      const actorLabel = `${authContext.user.name || "User"}${authContext.user.email ? ` (${authContext.user.email})` : ""}`;
+      const assignedLabel = assignedUser?.name
+        ? `${assignedUser.name}${assignedUser.email ? ` (${assignedUser.email})` : ""}`
+        : "Unassigned";
+
+      const startDate = new Date(appointment.meetingDate);
+      const durationNum = Number(appointment.durationMinutes) || 30;
+      const endDate = new Date(startDate.getTime() + durationNum * 60 * 1000);
+      const isCancelled = appointment.status === "Cancelled";
+
+      const descriptionLines = [
+        `Appointment with ${appointment.clientName} (${appointment.clientPhone}).`,
+        `Status: ${appointment.status}`,
+        `Agenda: ${appointment.agenda}`,
+        `Meeting Type: ${appointment.meetingType}`,
+        appointment.meetingLocation ? `Location: ${appointment.meetingLocation}` : null,
+        `Updated By: ${actorLabel}`,
+        `Assigned To: ${assignedLabel}`,
+        appointment.quotationTitle ? `Quotation: ${appointment.quotationTitle}` : null,
+        appointment.quotationAmount ? `Quotation Amount: ${appointment.quotationAmount}` : null,
+        appointment.invoiceUrl ? `Invoice: ${appointment.invoiceUrl}` : null,
+      ].filter(Boolean);
+
+      const summary = `${isCancelled ? "[CANCELLED] " : ""}${appointment.agenda} - ${appointment.clientName}`;
+      const description = descriptionLines.join("\n");
+
+      if (appointment.googleCalendarEventId) {
+        await updateGoogleCalendarEvent({
+          adminId: adminIdStr,
+          eventId: appointment.googleCalendarEventId,
+          summary,
+          description,
+          location: appointment.meetingLocation || "",
+          startDateTime: startDate,
+          endDateTime: endDate,
+          attendees,
+          status: isCancelled ? "cancelled" : "confirmed",
+        });
+      } else if (appointment.meetingDate) {
+        const gcalCreated = await createGoogleCalendarEvent({
+          adminId: adminIdStr,
+          summary,
+          description,
+          location: appointment.meetingLocation || (appointment.meetingType === "Virtual" ? "Google Meet" : ""),
+          startDateTime: startDate,
+          endDateTime: endDate,
+          attendees,
+          isVirtual: appointment.meetingType === "Virtual",
+        });
+        if (gcalCreated.success && gcalCreated.eventId) {
+          appointment.googleCalendarEventId = gcalCreated.eventId;
+          if (gcalCreated.hangoutLink && !appointment.googleCalendarLink) {
+            appointment.googleCalendarLink = gcalCreated.hangoutLink;
+          }
+          await appointment.save();
+        }
+      }
+    } catch (gcalErr) {
+      console.error("[Appointment update Google Calendar sync failed]:", gcalErr);
+    }
 
     if (appointment.confirmationId && invoiceUrl !== undefined) {
       try {
