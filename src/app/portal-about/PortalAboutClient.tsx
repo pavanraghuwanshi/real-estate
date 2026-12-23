@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { appendTenantQuery } from "@/lib/portalUtils";
 import { getOfficeBranches, officeBranchMapsLink } from "@/lib/officeBranches";
-import { getSiteContent } from "@/lib/siteContent";
+import { getSiteContent, menuPageHeading } from "@/lib/siteContent";
 import { getSiteText } from "@/lib/siteText";
 import {
   BadgeRow,
@@ -112,6 +112,9 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
   const contactAddress = settings?.contact?.address || "";
   const contactCity = settings?.contact?.city || "";
   const officeBranches = getOfficeBranches(settings);
+  // own menu: the link that opened this page can set its own heading (Navbar Control)
+  const menuHeading = menuPageHeading(settings, "/portal-about", {});
+  const menuText = menuHeading?.text && menuHeading.text !== "-" ? menuHeading.text : "";
 
   return (
     <div className="pb-10">
@@ -121,9 +124,24 @@ export function PortalAboutClient({ agencyBranding }: PortalAboutClientProps) {
           { label: w("pw_about_crumb") },
         ]}
         eyebrow={eyebrow || w("pw_about_eyebrow") || undefined}
-        title={headline || w("pw_about_title")}
+        title={menuHeading?.title || headline || w("pw_about_title")}
         subtitle={
-          badgeText || registrationNumber ? (
+          menuText && (badgeText || registrationNumber) ? (
+            <span className="flex flex-col items-start gap-3">
+              <span>{menuText}</span>
+              <span className="inline-flex max-w-full items-start sm:items-center gap-2 rounded-[14px] sm:rounded-full bg-white/15 border border-white/25 backdrop-blur px-3.5 py-1.5 text-xs font-semibold">
+                <ShieldCheck className="size-4 shrink-0" strokeWidth={1.8} />
+                <span className="min-w-0 break-words">
+                  {badgeText}
+                  {registrationNumber ? (
+                    <span className="whitespace-nowrap">{badgeText ? " · " : ""}{registrationNumber}</span>
+                  ) : null}
+                </span>
+              </span>
+            </span>
+          ) : menuText ? (
+            menuText
+          ) : badgeText || registrationNumber ? (
             <span className="inline-flex max-w-full items-start sm:items-center gap-2 rounded-[14px] sm:rounded-full bg-white/15 border border-white/25 backdrop-blur px-3.5 py-1.5 text-xs font-semibold">
               <ShieldCheck className="size-4 shrink-0" strokeWidth={1.8} />
               <span className="min-w-0 break-words">

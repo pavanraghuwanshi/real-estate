@@ -114,17 +114,19 @@ export function PublicListingsClient({
   const w = getSiteText(settings, { company });
   // own menu: the link that opened this page can set its own heading (Navbar Control)
   const menuHeading = menuPageHeading(settings, "/portal-listings", searchParams);
-  const heroSubtitle =
-    menuHeading?.text === "-" ? "" : menuHeading?.text || w("pw_l_subtitle");
-  const heroTitle = menuHeading?.title
-    ? menuHeading.title
-    : transactionType === "Sale"
-      ? w("pw_l_title_sale")
+  // standard menu pages: each has its own heading/text, empty = the general one
+  const commercial = category.toLowerCase() === "commercial";
+  const [stdTitleKey, stdTextKey] =
+    transactionType === "Sale"
+      ? commercial ? ["pw_l_title_com_sale", "pw_l_sub_com_sale"] : ["pw_l_title_sale", "pw_l_sub_sale"]
       : transactionType === "Rent"
-        ? w("pw_l_title_rent")
+        ? ["pw_l_title_rent", "pw_l_sub_rent"]
         : transactionType === "Lease"
-          ? w("pw_l_title_lease")
-          : w("pw_l_title_all");
+          ? commercial ? ["pw_l_title_com_lease", "pw_l_sub_com_lease"] : ["pw_l_title_lease", "pw_l_subtitle"]
+          : ["pw_l_title_all", "pw_l_subtitle"];
+  const heroSubtitle =
+    menuHeading?.text === "-" ? "" : menuHeading?.text || w(stdTextKey);
+  const heroTitle = menuHeading?.title || w(stdTitleKey);
   // "{company} listings" without a company name reads oddly: keep the old wording
   const eyebrow = agencyBranding?.agencyName
     ? w("pw_l_eyebrow", { company: agencyBranding.agencyName })

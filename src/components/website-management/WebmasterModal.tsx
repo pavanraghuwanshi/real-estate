@@ -176,6 +176,8 @@ const NAVBAR_ITEMS: Array<{
   label: string;
   desc: string;
   texts: Array<{ key: string; label: string; hint?: string }>;
+  /** Heading of the page(s) this item opens: same text as in Template Text (Signature only). */
+  pages?: Array<{ key: string; label: string; multiline?: boolean }>;
 }> = [
   { key: "home", label: "Home", desc: "Main agency portal landing page", texts: [{ key: "pw_nav_home", label: "Menu name" }] },
   {
@@ -190,6 +192,12 @@ const NAVBAR_ITEMS: Array<{
       { key: "pw_m_buy", label: "Phone menu name" },
       { key: "pw_m_commercial", label: "Phone menu: commercial" },
     ],
+    pages: [
+      { key: "pw_l_title_sale", label: "Homes for sale page: heading" },
+      { key: "pw_l_sub_sale", label: "Homes for sale page: text", multiline: true },
+      { key: "pw_l_title_com_sale", label: "Commercial for sale page: heading" },
+      { key: "pw_l_sub_com_sale", label: "Commercial for sale page: text", multiline: true },
+    ],
   },
   {
     key: "rent",
@@ -201,6 +209,12 @@ const NAVBAR_ITEMS: Array<{
       { key: "pw_nav_rent_commercial", label: "Dropdown: commercial lease" },
       { key: "pw_m_rent", label: "Phone menu name" },
     ],
+    pages: [
+      { key: "pw_l_title_rent", label: "Rental homes page: heading" },
+      { key: "pw_l_sub_rent", label: "Rental homes page: text", multiline: true },
+      { key: "pw_l_title_com_lease", label: "Commercial lease page: heading" },
+      { key: "pw_l_sub_com_lease", label: "Commercial lease page: text", multiline: true },
+    ],
   },
   {
     key: "properties",
@@ -209,6 +223,10 @@ const NAVBAR_ITEMS: Array<{
     texts: [
       { key: "pw_nav_properties", label: "Menu name" },
       { key: "pw_m_all", label: "Phone menu name" },
+    ],
+    pages: [
+      { key: "pw_l_title_all", label: "Properties page: heading" },
+      { key: "pw_l_subtitle", label: "Properties page: text (also used by the pages above when their text is empty)", multiline: true },
     ],
   },
   {
@@ -219,6 +237,12 @@ const NAVBAR_ITEMS: Array<{
       { key: "pw_nav_projects", label: "Menu name" },
       { key: "pw_m_projects", label: "Phone menu name" },
     ],
+    pages: [
+      { key: "pw_pp_title", label: "Projects page: heading (bold part)" },
+      { key: "pw_pp_title_light", label: "Projects page: heading (light part)" },
+      { key: "pw_pp_title_end", label: "Projects page: heading (last part)" },
+      { key: "pw_pp_subtitle", label: "Projects page: text", multiline: true },
+    ],
   },
   {
     key: "about",
@@ -228,6 +252,7 @@ const NAVBAR_ITEMS: Array<{
       { key: "pw_nav_about", label: "Menu name" },
       { key: "pw_m_about", label: "Phone menu name" },
     ],
+    pages: [{ key: "pw_about_title", label: "About page: heading (when the About Us headline is empty)" }],
   },
   {
     key: "testimonials",
@@ -236,6 +261,11 @@ const NAVBAR_ITEMS: Array<{
     texts: [
       { key: "pw_nav_reviews", label: "Menu name" },
       { key: "pw_m_testimonials", label: "Phone menu name" },
+    ],
+    pages: [
+      { key: "pw_r_title", label: "Reviews page: heading (bold part)" },
+      { key: "pw_r_title_light", label: "Reviews page: heading (light part)" },
+      { key: "pw_r_subtitle", label: "Reviews page: text", multiline: true },
     ],
   },
   {
@@ -255,6 +285,11 @@ const NAVBAR_ITEMS: Array<{
       { key: "pw_m_contact", label: "Phone menu name" },
       { key: "pw_call_label", label: "Label above the phone number" },
       { key: "pw_m_call", label: "Phone menu call button", hint: "{phone} is replaced with the office number." },
+    ],
+    pages: [
+      { key: "pw_c_title", label: "Contact page: heading (bold part)" },
+      { key: "pw_c_title_light", label: "Contact page: heading (light part)" },
+      { key: "pw_c_subtitle", label: "Contact page: text", multiline: true },
     ],
   },
   {
@@ -1255,6 +1290,28 @@ export function WebmasterModal({
                     {txt.hint && <p className="mt-0.5 text-[10px] text-slate-400">{txt.hint}</p>}
                   </div>
                 );
+                // Page headings (Signature only, like all page wording): the box holds
+                // only what the admin wrote; the placeholder shows what the page uses now.
+                const signatureSite = (formData.homeTemplate || "template2") === "template2";
+                const renderPageText = (txt: { key: string; label: string; multiline?: boolean }) => {
+                  const rest = { ...saved };
+                  delete rest[txt.key];
+                  const now = getSiteText({ ...formData, templateContent: rest })(txt.key);
+                  const props = {
+                    value: saved[txt.key] || "",
+                    placeholder: `Empty: ${now || "(no line)"}`,
+                    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+                      setNavText(txt.key, e.target.value),
+                    className:
+                      "w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-900 bg-white focus:outline-none focus:border-blue-400",
+                  };
+                  return (
+                    <div key={txt.key}>
+                      <span className="mb-0.5 block text-[10px] font-semibold text-slate-500">{txt.label}</span>
+                      {txt.multiline ? <textarea rows={2} {...props} className={`${props.className} resize-y`} /> : <input type="text" {...props} />}
+                    </div>
+                  );
+                };
                 const customMenuOn =
                   (formData.homeTemplate || "template2") === "template2" &&
                   ((Array.isArray(formData.siteContent?.header?.menu) &&
@@ -1331,6 +1388,19 @@ export function WebmasterModal({
                           </summary>
                           <div className="mt-2 space-y-2">
                             {more.map(renderNavText)}
+                          </div>
+                        </details>
+                      )}
+                      {signatureSite && item.pages && item.pages.length > 0 && (
+                        <details className="group">
+                          <summary className="cursor-pointer select-none text-[10px] font-semibold text-blue-700">
+                            Page heading ({item.pages.length})
+                          </summary>
+                          <div className="mt-2 space-y-2">
+                            <p className="text-[10px] text-slate-400">
+                              The banner on the page this link opens. Empty = the text shown in grey. Write - to hide a text line.
+                            </p>
+                            {item.pages.map(renderPageText)}
                           </div>
                         </details>
                       )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { getSiteContent } from "@/lib/siteContent";
+import { getSiteContent, menuPageHeading } from "@/lib/siteContent";
 import { getSiteText } from "@/lib/siteText";
 import React, { useState } from "react";
 import Swal from "sweetalert2";
@@ -186,6 +186,9 @@ export function PortalContactClient({
     workingHours && { Icon: Clock, label: w("pw_c_card_hours"), value: workingHours },
   ].filter(Boolean) as Array<{ Icon: any; label: string; value: string; href?: string; external?: boolean }>;
 
+  // own menu: the link that opened this page can set its own heading (Navbar Control)
+  const menuHeading = menuPageHeading(settings, "/portal-contact", {});
+
   return (
     <div className="pb-10">
       <PageHero
@@ -195,11 +198,13 @@ export function PortalContactClient({
         crumbs={[{ label: w("pw_crumb_home"), href: homeHref }, { label: w("pw_c_crumb") }]}
         eyebrow={w("pw_c_eyebrow") || undefined}
         title={
-          <>
-            {w("pw_c_title")} <span className="font-light">{w("pw_c_title_light")}</span>
-          </>
+          menuHeading?.title || (
+            <>
+              {w("pw_c_title")} <span className="font-light">{w("pw_c_title_light")}</span>
+            </>
+          )
         }
-        subtitle={w("pw_c_subtitle") || undefined}
+        subtitle={(menuHeading?.text === "-" ? "" : menuHeading?.text || w("pw_c_subtitle")) || undefined}
       >
         <div className="flex flex-wrap gap-2">
           {phone && (

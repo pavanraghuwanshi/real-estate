@@ -170,6 +170,13 @@ const BASE_GROUPS: SiteTextGroupDef[] = [
       ["pw_l_title_lease", "Banner heading: for lease", "Spaces for lease"],
       ["pw_l_title_all", "Banner heading: all properties", "Find your perfect property"],
       ["pw_l_subtitle", "Banner text", "Explore residential homes, commercial spaces and plots — filter by city, type and budget.", "Write - to hide.", true],
+      // per menu page (Buy → Homes, Rent → Commercial lease…): empty = the line above / the general one
+      ["pw_l_sub_sale", "Banner text: for sale", "", "Empty = same as Banner text. Write - to hide.", true],
+      ["pw_l_sub_rent", "Banner text: for rent", "", "Empty = same as Banner text. Write - to hide.", true],
+      ["pw_l_title_com_sale", "Banner heading: commercial for sale", "", "Empty = same as Banner heading: for sale."],
+      ["pw_l_sub_com_sale", "Banner text: commercial for sale", "", "Empty = same as Banner text: for sale. Write - to hide.", true],
+      ["pw_l_title_com_lease", "Banner heading: commercial lease", "", "Empty = same as Banner heading: for lease."],
+      ["pw_l_sub_com_lease", "Banner text: commercial lease", "", "Empty = same as Banner text. Write - to hide.", true],
       ["pw_l_stat_total", "Banner number label 1", "Properties available"],
       ["pw_l_stat_cities", "Banner number label 2", "Cities & localities"],
       ["pw_l_empty_title", "No results: heading", "No properties match your filters"],
@@ -615,7 +622,7 @@ export const SITE_TEXT_GROUPS: TemplateTextGroup[] = GROUPS.map((g) => ({
     label,
     multiline,
     defaultText: def,
-    hint: [`Default: ${def}`, hint].filter(Boolean).join(" · "),
+    hint: [def ? `Default: ${def}` : "", hint].filter(Boolean).join(" · "),
   })),
 }));
 
@@ -629,6 +636,19 @@ export const NAV_TEXT_KEYS: ReadonlySet<string> = new Set(
 );
 
 export type SiteText = (key: string, vars?: Record<string, string | number>) => string;
+
+/**
+ * Lines that are empty by default and then read another line: a page-specific
+ * heading (e.g. "commercial for sale") shows the general one until written.
+ */
+export const SITE_TEXT_FALLBACK: Record<string, string> = {
+  pw_l_sub_sale: "pw_l_subtitle",
+  pw_l_sub_rent: "pw_l_subtitle",
+  pw_l_title_com_sale: "pw_l_title_sale",
+  pw_l_sub_com_sale: "pw_l_sub_sale",
+  pw_l_title_com_lease: "pw_l_title_lease",
+  pw_l_sub_com_lease: "pw_l_subtitle",
+};
 
 function fill(text: string, vars: Record<string, string | number>) {
   // a value passed but empty (e.g. no developer name) prints nothing, like the old text did
@@ -644,13 +664,15 @@ export function getSiteText(settings: any, baseVars: Record<string, string | num
   const signature = !t || t === "template2";
   const all = settings?.templateContent || {};
   const company = settings?.branding?.companyName?.trim() || "";
-  return (key, vars) => {
+  const lookup: SiteText = (key, vars) => {
     const own = signature || NAV_TEXT_KEYS.has(key) ? all[key] : undefined;
     const raw = typeof own === "string" ? own.trim() : "";
     if (raw === "-") return "";
+    if (!raw && SITE_TEXT_FALLBACK[key]) return lookup(SITE_TEXT_FALLBACK[key], vars);
     const text = raw || SITE_TEXT_DEFAULTS[key] || "";
     return fill(text, { company, year: new Date().getFullYear(), ...baseVars, ...vars });
   };
+  return lookup;
 }
 
 /**

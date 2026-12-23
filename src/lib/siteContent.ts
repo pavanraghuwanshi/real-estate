@@ -39,7 +39,13 @@ export interface SiteMenuItem extends SiteMenuLink {
 }
 
 /** Pages whose heading can be set per menu link. */
-export const MENU_HEADING_PATHS = ["/portal-listings", "/portal-projects"] as const;
+export const MENU_HEADING_PATHS = [
+  "/portal-listings",
+  "/portal-projects",
+  "/portal-about",
+  "/portal-testimonials",
+  "/portal-contact",
+] as const;
 
 export interface SiteItem {
   /** Big number / short label, e.g. "400+" (optional). */

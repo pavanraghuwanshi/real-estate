@@ -21,6 +21,7 @@ import { appendTenantQuery } from "@/lib/portalUtils";
 import { motion } from "motion/react";
 import { GlassStat, PageHero, Reveal } from "@/components/portal/site-ui";
 import { useSiteText } from "@/components/portal/SiteTextProvider";
+import { menuPageHeading } from "@/lib/siteContent";
 
 export interface TestimonialItem {
   name: string;
@@ -156,6 +157,9 @@ export function PortalTestimonialsClient({
     );
   };
 
+  // own menu: the link that opened this page can set its own heading (Navbar Control)
+  const menuHeading = menuPageHeading(settings, "/portal-testimonials", {});
+
   return (
     <div className="pb-10 min-h-[70vh]">
       <PageHero
@@ -165,11 +169,13 @@ export function PortalTestimonialsClient({
         ]}
         eyebrow={w("pw_r_eyebrow") || undefined}
         title={
-          <>
-            {w("pw_r_title")} <span className="font-light">{w("pw_r_title_light")}</span>
-          </>
+          menuHeading?.title || (
+            <>
+              {w("pw_r_title")} <span className="font-light">{w("pw_r_title_light")}</span>
+            </>
+          )
         }
-        subtitle={w("pw_r_subtitle", { company: displayName }) || undefined}
+        subtitle={(menuHeading?.text === "-" ? "" : menuHeading?.text || w("pw_r_subtitle", { company: displayName })) || undefined}
         aside={
           rawTestimonials.length > 0 ? (
             <div className="flex flex-col items-end gap-3">
