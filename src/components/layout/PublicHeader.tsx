@@ -145,6 +145,7 @@ export function PublicHeader({
   const isProjectsActive = pathname.startsWith("/portal-projects");
   const isAboutActive = pathname.startsWith("/portal-about");
   const isTestimonialsActive = pathname.startsWith("/portal-testimonials");
+  const isBlogActive = pathname.startsWith("/portal-blog");
   const isContactActive = pathname.startsWith("/portal-contact");
 
   const navVis = settings?.navbarVisibility || {};
@@ -155,6 +156,8 @@ export function PublicHeader({
   const showProjects = navVis.projects !== false;
   const showAbout = navVis.about !== false;
   const showTestimonials = navVis.testimonials !== false;
+  // Blog link: off unless switched on in Navbar Control
+  const showBlog = navVis.blog === true;
   const showContact = navVis.contact !== false;
   const showPostRequirement = navVis.postRequirement !== false;
   const showListProperty =
@@ -315,6 +318,7 @@ export function PublicHeader({
     { show: showBuy || showRent || showProperties, href: appendTenantQuery("/portal-listings?category=Commercial", tenant), label: w("pw_m_commercial"), active: isCommercialActive },
     { show: showAbout, href: appendTenantQuery("/portal-about", tenant), label: w("pw_m_about"), active: isAboutActive },
     { show: showTestimonials, href: appendTenantQuery("/portal-testimonials", tenant), label: w("pw_m_testimonials"), active: isTestimonialsActive },
+    { show: showBlog, href: appendTenantQuery("/portal-blog", tenant), label: w("pw_m_blog"), active: isBlogActive },
     { show: showContact, href: appendTenantQuery("/portal-contact", tenant), label: w("pw_m_contact"), active: isContactActive },
   ];
 
@@ -464,6 +468,11 @@ export function PublicHeader({
             {showTestimonials && (
               <Link href={appendTenantQuery("/portal-testimonials", tenant)} onClick={reloadIfCurrentPage} className={navLinkClass(isTestimonialsActive)}>
                 {w("pw_nav_reviews")}
+              </Link>
+            )}
+            {showBlog && (
+              <Link href={appendTenantQuery("/portal-blog", tenant)} onClick={reloadIfCurrentPage} className={navLinkClass(isBlogActive)}>
+                {w("pw_nav_blog")}
               </Link>
             )}
               </>

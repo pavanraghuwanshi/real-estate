@@ -57,6 +57,7 @@ import {
 import Swal from "sweetalert2";
 import { HeroBannerAdjuster } from "@/components/website-management/HeroBannerAdjuster";
 import { HomeSectionsEditor, type EditorKey } from "@/components/website-management/HomeSectionsEditor";
+import { BlogManager } from "@/components/website-management/BlogManager";
 import {
   NavbarMenuBuilder,
   SignatureContentEditor,
@@ -153,6 +154,11 @@ function liveFormSettings(settings: any) {
 /** Navbar Control items that stay when the admin builds their own menu (header buttons, call names). */
 const NAVBAR_BUTTON_KEYS = ["contact", "listProperty", "postRequirement"];
 
+/** Navbar items that stay hidden until switched on (all others are shown unless switched off). */
+const NAVBAR_OPT_IN_KEYS = ["blog"];
+const isNavOn = (vis: Record<string, any> | undefined, key: string) =>
+  NAVBAR_OPT_IN_KEYS.includes(key) ? vis?.[key] === true : vis?.[key] !== false;
+
 /** Names of the admin's own menu for the preview strip, or null when the standard menu is used. */
 function ownMenuPreview(formData: any): string[] | null {
   if ((formData?.homeTemplate || "template2") !== "template2") return null;
@@ -232,6 +238,15 @@ const NAVBAR_ITEMS: Array<{
     ],
   },
   {
+    key: "blog",
+    label: "Blog",
+    desc: "Articles and guides written in the Blog tab (off until you switch it on)",
+    texts: [
+      { key: "pw_nav_blog", label: "Menu name" },
+      { key: "pw_m_blog", label: "Phone menu name" },
+    ],
+  },
+  {
     key: "contact",
     label: "Contact",
     desc: "Contact page link in the phone menu (the header always shows Call us now when an office phone is set)",
@@ -293,6 +308,7 @@ export function WebmasterModal({
     | "regulatory"
     | "footer"
     | "news"
+    | "blog"
     | "seo"
     | "popup"
     | "texts"
@@ -1023,6 +1039,7 @@ export function WebmasterModal({
             { id: "regulatory", label: "RERA Badge", Icon: ShieldCheck },
             { id: "footer", label: "Footer Section", Icon: Layout },
             { id: "news", label: "News (60s)", Icon: Newspaper },
+            { id: "blog", label: "Blog", Icon: FileText },
             { id: "seo", label: "SEO & Metadata", Icon: Search },
             { id: "popup", label: "Pop-ups & Greeting", Icon: Sparkles },
             // Signature Showcase (3D Ready) only: shown while that template is selected
@@ -1160,6 +1177,7 @@ export function WebmasterModal({
                           projects: true,
                           about: true,
                           testimonials: true,
+                          blog: true,
                           contact: true,
                           listProperty: true,
                           postRequirement: true,
@@ -1183,6 +1201,7 @@ export function WebmasterModal({
                           projects: false,
                           about: false,
                           testimonials: false,
+                          blog: false,
                           contact: false,
                           listProperty: false,
                           postRequirement: false,
@@ -1248,7 +1267,7 @@ export function WebmasterModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 items-start gap-3">
                 {NAVBAR_ITEMS.filter((item) => !customMenuOn || NAVBAR_BUTTON_KEYS.includes(item.key)).map((item) => {
                   const navState = formData.navbarVisibility || {};
-                  const checked = navState[item.key] !== false;
+                  const checked = isNavOn(navState, item.key);
                   const [main, ...more] = item.texts;
                   return (
                     <div
@@ -1337,7 +1356,7 @@ export function WebmasterModal({
                     const name = (formData.templateContent || {})[key]?.trim() || SITE_TEXT_DEFAULTS[key] || item.label;
                     return { key: item.key, label: item.key === "buy" || item.key === "rent" ? `${name} ▾` : name };
                   })
-                    .filter((n) => (formData.navbarVisibility || {})[n.key] !== false)
+                    .filter((n) => isNavOn(formData.navbarVisibility, n.key))
                     .map((n) => (
                       <span
                         key={n.key}
@@ -1354,10 +1373,11 @@ export function WebmasterModal({
                     "projects",
                     "about",
                     "testimonials",
+                    "blog",
                     "contact",
                     "listProperty",
                     "postRequirement",
-                  ].every((k) => (formData.navbarVisibility || {})[k] === false) && (
+                  ].every((k) => !isNavOn(formData.navbarVisibility, k)) && (
                     <span className="text-slate-400 italic">
                       No navbar links selected
                     </span>
@@ -3409,6 +3429,20 @@ export function WebmasterModal({
                 These options belong to the Signature Showcase (3D Ready) template. Select it in Template Design to edit them.
               </div>
             )
+          )}
+
+          {activeTab === "blog" && (
+            <BlogManager
+              adminId={adminId}
+              onPreview={(path) => void showInPreview(path)}
+              navOn={formData.navbarVisibility?.blog === true}
+              onToggleNav={(on) =>
+                setFormData((prev: any) => ({
+                  ...prev,
+                  navbarVisibility: { ...(prev.navbarVisibility || {}), blog: on },
+                }))
+              }
+            />
           )}
 
           {activeTab === "news" && (

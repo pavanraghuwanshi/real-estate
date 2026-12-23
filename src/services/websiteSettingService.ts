@@ -271,6 +271,8 @@ export function buildWebsiteSettingsFields(payload: Partial<IWebsiteSettingDocum
     projects: existingNav.projects !== false,
     about: existingNav.about !== false,
     testimonials: existingNav.testimonials !== false,
+    // the Blog link is opt-in
+    blog: existingNav.blog === true,
     contact: existingNav.contact !== false,
     listProperty: existingNav.listProperty !== false,
     postRequirement: existingNav.postRequirement !== false,

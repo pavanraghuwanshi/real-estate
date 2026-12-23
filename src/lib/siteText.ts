@@ -40,6 +40,7 @@ const BASE_GROUPS: SiteTextGroupDef[] = [
       ["pw_nav_projects", "Projects", "Projects"],
       ["pw_nav_about", "About", "About"],
       ["pw_nav_reviews", "Reviews", "Reviews"],
+      ["pw_nav_blog", "Blog", "Blog"],
       ["pw_m_all", "Phone menu: all properties", "All Properties"],
       ["pw_m_buy", "Phone menu: buy", "Buy Properties"],
       ["pw_m_rent", "Phone menu: rent", "Rent Properties"],
@@ -47,6 +48,7 @@ const BASE_GROUPS: SiteTextGroupDef[] = [
       ["pw_m_commercial", "Phone menu: commercial", "Commercial Spaces"],
       ["pw_m_about", "Phone menu: about", "About Us"],
       ["pw_m_testimonials", "Phone menu: testimonials", "Testimonials"],
+      ["pw_m_blog", "Phone menu: blog", "Blog"],
       ["pw_m_contact", "Phone menu: contact", "Contact"],
       ["pw_list_property", "List Property button", "List Property"],
       ["pw_free_badge", "“Free” badge on List Property", "Free", "Write - to hide."],
@@ -574,6 +576,35 @@ const BASE_GROUPS: SiteTextGroupDef[] = [
       ["pw_form_err_text", "Not sent: text", "Please try again."],
     ],
   },
+  {
+    id: "pw_blog",
+    title: "Page wording · Blog",
+    description: "Blog page and blog articles (posts are written in the Blog tab).",
+    fields: [
+      ["pw_blog_crumb", "Breadcrumb / page name", "Blog"],
+      ["pw_blog_eyebrow", "Small label above the heading", "Property insights"],
+      ["pw_blog_title", "Page heading", "Guides, news & insights"],
+      ["pw_blog_title_accent", "Highlighted end of the heading", "for smarter property decisions.", "Write - to hide."],
+      [
+        "pw_blog_subtitle",
+        "Text under the heading",
+        "Expert guides, market updates and practical tips for buying, selling and investing in property.",
+        undefined,
+        true,
+      ],
+      ["pw_blog_all", "Filter: all posts", "All articles"],
+      ["pw_blog_featured", "Featured article label", "Featured article"],
+      ["pw_blog_read_more", "Read more button", "Read more"],
+      ["pw_blog_read_time", "Reading time", "{n} min read", "{n} is replaced with the minutes."],
+      ["pw_blog_empty", "No posts yet", "New articles are coming soon. Please check back later."],
+      ["pw_blog_back", "Back to the blog link", "Back to blog"],
+      ["pw_blog_related", "More articles heading", "More articles"],
+      ["pw_blog_share", "Share label", "Share"],
+      ["pw_blog_cta_title", "Box after an article: heading", "Looking for the right property?"],
+      ["pw_blog_cta_text", "Box after an article: text", "Talk to our team for verified listings and honest advice."],
+      ["pw_blog_cta_button", "Box after an article: button", "Contact us"],
+    ],
+  },
 ];
 
 const GROUPS: SiteTextGroupDef[] = [...BASE_GROUPS, ...FORM_TEXT_GROUPS, ...PROJECT_DESIGN_TEXT_GROUPS];
@@ -665,6 +696,8 @@ export function standardSiteMenu(settings: any): SiteMenuItem[] {
   if (on("projects")) menu.push({ label: w("pw_nav_projects"), href: "/portal-projects", children: [] });
   if (on("about")) menu.push({ label: w("pw_nav_about"), href: "/portal-about", children: [] });
   if (on("testimonials")) menu.push({ label: w("pw_nav_reviews"), href: "/portal-testimonials", children: [] });
+  // Blog is off until the admin switches it on in Navbar Control
+  if (vis.blog === true) menu.push({ label: w("pw_nav_blog"), href: "/portal-blog", children: [] });
   return menu.map((m) => ({
     ...m,
     children: m.children.filter((c) => c.label),

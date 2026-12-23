@@ -599,6 +599,7 @@ export function sitePresetLinks(pages: Array<{ name: string; slug: string }> = [
     { label: "Projects", href: "/portal-projects" },
     { label: "About", href: "/portal-about" },
     { label: "Client stories", href: "/portal-testimonials" },
+    { label: "Blog", href: "/portal-blog" },
     { label: "Contact", href: "/portal-contact" },
     { label: "Our offices (contact page)", href: "/portal-contact#offices" },
     ...pages.map((p) => ({ label: `Page: ${p.name}`, href: sitePagePath(p.slug) })),

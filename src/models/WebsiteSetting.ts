@@ -41,6 +41,8 @@ export interface IWebsiteNavbarVisibility {
   projects?: boolean;
   about?: boolean;
   testimonials?: boolean;
+  /** Blog page link: off unless switched on. */
+  blog?: boolean;
   contact?: boolean;
   listProperty?: boolean;
   /** "Post Your Requirement" button in the header. */
@@ -383,6 +385,7 @@ const WebsiteSettingSchema = new Schema<IWebsiteSettingDocument>(
       projects: { type: Boolean, default: true },
       about: { type: Boolean, default: true },
       testimonials: { type: Boolean, default: true },
+      blog: { type: Boolean, default: false },
       contact: { type: Boolean, default: true },
       listProperty: { type: Boolean, default: true },
       postRequirement: { type: Boolean, default: true },

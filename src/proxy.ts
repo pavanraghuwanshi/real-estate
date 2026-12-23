@@ -16,6 +16,7 @@ const PUBLIC_PATHS = [
   "/portal-projects",
   "/portal-about",
   "/portal-testimonials",
+  "/portal-blog",
   "/portal-contact",
   "/portal-page",
   "/forms",

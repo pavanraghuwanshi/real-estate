@@ -15,6 +15,7 @@ const STANDARD_PAGES = [
   { label: "Projects", path: "/portal-projects" },
   { label: "About", path: "/portal-about" },
   { label: "Reviews", path: "/portal-testimonials" },
+  { label: "Blog", path: "/portal-blog" },
   { label: "Contact", path: "/portal-contact" },
 ];
 

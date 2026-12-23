@@ -6,6 +6,7 @@ import { isPlatformHost, normalizeHostname } from "@/lib/domains/normalize";
 import { resolveAdminByHostOrSlug } from "@/services/publicPortalService";
 import { Property } from "@/models/Property";
 import { Project } from "@/models/Project";
+import { BlogPost } from "@/models/BlogPost";
 
 export const dynamic = "force-dynamic";
 
@@ -82,7 +83,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     await connectToDatabase();
     const adminObjectId = new mongoose.Types.ObjectId(tenant.adminId);
 
-    const [properties, projects] = await Promise.all([
+    const [properties, projects, posts] = await Promise.all([
       Property.find({
         adminId: adminObjectId,
         "publishing.publishOnWebsite": true,
@@ -96,7 +97,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       })
         .select("projectId seo.slug updatedAt")
         .lean(),
+      BlogPost.find({ adminId: adminObjectId, published: true }).select("slug updatedAt").lean(),
     ]);
+
+    if (posts.length > 0) {
+      entries.push({ url: `${baseUrl}/portal-blog`, lastModified: now, changeFrequency: "weekly", priority: 0.6 });
+    }
+    for (const post of posts as any[]) {
+      if (!post?.slug) continue;
+      entries.push({
+        url: `${baseUrl}/portal-blog/${encodeURIComponent(post.slug)}`,
+        lastModified: post.updatedAt ? new Date(post.updatedAt) : now,
+        changeFrequency: "monthly",
+        priority: 0.6,
+      });
+    }
 
     for (const prop of properties as any[]) {
       const slug = prop?.publishing?.seo?.slug || prop?.propertyId?.toLowerCase();
