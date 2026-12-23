@@ -21,10 +21,25 @@ export interface SiteLink {
   href: string;
 }
 
-export interface SiteMenuItem extends SiteLink {
-  /** Shown as a dropdown under this item (desktop) / indented (phone). */
-  children: SiteLink[];
+/**
+ * Heading of the Properties / Projects page when it is opened from this menu
+ * link (own menu only). Empty fields keep the page's normal wording; "-" in
+ * the text hides it.
+ */
+export interface MenuPageHeading {
+  pageTitle?: string;
+  pageText?: string;
 }
+
+export type SiteMenuLink = SiteLink & MenuPageHeading;
+
+export interface SiteMenuItem extends SiteMenuLink {
+  /** Shown as a dropdown under this item (desktop) / indented (phone). */
+  children: SiteMenuLink[];
+}
+
+/** Pages whose heading can be set per menu link. */
+export const MENU_HEADING_PATHS = ["/portal-listings", "/portal-projects"] as const;
 
 export interface SiteItem {
   /** Big number / short label, e.g. "400+" (optional). */
@@ -284,6 +299,15 @@ function link(v: any): SiteLink | null {
   return label || (keepPartial && href) ? { label, href } : null;
 }
 
+/** A menu link with its optional page heading (kept only when written). */
+function menuLink(v: any): SiteMenuLink | null {
+  const l = link(v);
+  if (!l) return null;
+  const pageTitle = str(v?.pageTitle, 120);
+  const pageText = str(v?.pageText, 400);
+  return { ...l, ...(pageTitle ? { pageTitle } : {}), ...(pageText ? { pageText } : {}) };
+}
+
 function links(v: unknown, max: number): SiteLink[] {
   return arr(v).map(link).filter(Boolean).slice(0, max) as SiteLink[];
 }
@@ -410,8 +434,13 @@ function buildSiteContent(raw: any): SiteContent {
       topBarLink: safeHref(h.topBarLink),
       menu: arr(h.menu)
         .map((m: any) => {
-          const l = link(m);
-          return l ? { ...l, children: links(m?.children, SITE_LIMITS.menuChildren) } : null;
+          const l = menuLink(m);
+          return l
+            ? {
+                ...l,
+                children: arr(m?.children).map(menuLink).filter(Boolean).slice(0, SITE_LIMITS.menuChildren) as SiteMenuLink[],
+              }
+            : null;
         })
         .filter(Boolean)
         .slice(0, SITE_LIMITS.menu) as SiteMenuItem[],
@@ -590,6 +619,45 @@ export function resolveSiteHref(
 
 /** Path part of a menu link ("/portal-blog?x#y" → "/portal-blog"). */
 const linkPath = (href: unknown) => String(href ?? "").split(/[?#]/)[0].replace(/\/+$/, "");
+
+const TENANT_PARAMS = new Set(["agency", "adminid"]);
+/** Filter part of a link / page address, comparable: "transactionType=sale&category=commercial". */
+function filterKey(params: URLSearchParams | Record<string, string | undefined>, ignore: Set<string>) {
+  const entries =
+    params instanceof URLSearchParams ? [...params.entries()] : Object.entries(params).map(([k, v]) => [k, v ?? ""]);
+  return entries
+    .map(([k, v]) => [k.toLowerCase(), String(v).trim().toLowerCase()])
+    .filter(([k, v]) => v && !ignore.has(k))
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([k, v]) => `${k}=${v}`)
+    .join("&");
+}
+
+/**
+ * Own-menu heading for the Properties / Projects page: the menu link (top item
+ * or dropdown page) that opens exactly this page with these filters, when it
+ * has a heading written. Null → the page keeps its normal wording.
+ */
+export function menuPageHeading(
+  settings: any,
+  path: string,
+  current: Record<string, string | undefined>,
+): { title: string; text: string } | null {
+  const menu = getSiteContent(settings).header.menu;
+  if (!menu.length) return null;
+  // paging, sorting and the tenant never change which menu link this is
+  const here = filterKey(current, new Set([...TENANT_PARAMS, "page", "sort"]));
+  const all: SiteMenuLink[] = menu.flatMap((m) => [m, ...m.children]);
+  for (const l of all) {
+    if (!l.pageTitle && !l.pageText) continue;
+    const [p, q = ""] = l.href.split("#")[0].split("?");
+    if (p.replace(/\/+$/, "") !== path) continue;
+    if (filterKey(new URLSearchParams(q), new Set([...TENANT_PARAMS, "page", "sort"])) === here) {
+      return { title: l.pageTitle || "", text: l.pageText || "" };
+    }
+  }
+  return null;
+}
 
 /** Whether a custom menu (top items or dropdown pages) links to this page. */
 export function menuHasLink(menu: unknown, path: string): boolean {

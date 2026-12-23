@@ -37,6 +37,7 @@ import {
   sitePresetLinks,
   slugify,
   menuHasLink,
+  MENU_HEADING_PATHS,
   type SiteBlockType,
 } from "@/lib/siteContent";
 import { getSiteText, standardSiteMenu } from "@/lib/siteText";
@@ -355,6 +356,37 @@ function PagePicker({
   );
 }
 
+/**
+ * Heading of the page a menu link opens (Properties / Projects pages only):
+ * so "Commercial lease" opens with "Commercial spaces for lease", not the
+ * standard "Homes for sale". Empty = the page's normal heading.
+ */
+function MenuPageHeadingInputs({ link, onChange }: { link: any; onChange: (patch: any) => void }) {
+  const path = (typeof link?.href === "string" ? link.href : "").split(/[?#]/)[0].replace(/\/+$/, "");
+  if (!(MENU_HEADING_PATHS as readonly string[]).includes(path)) return null;
+  const filled = Boolean(link?.pageTitle || link?.pageText);
+  return (
+    <details open={filled} className="group rounded-lg border border-dashed border-slate-200 bg-white/70 px-2.5 py-1.5">
+      <summary className="cursor-pointer select-none text-[10px] font-semibold text-blue-600">
+        Page heading when opened from this link {filled ? "(set)" : "(optional)"}
+      </summary>
+      <div className="mt-2 space-y-1.5 pb-1">
+        <Text
+          value={link?.pageTitle}
+          onChange={(pageTitle) => onChange({ pageTitle })}
+          placeholder="Big heading, e.g. Commercial spaces for lease (empty = normal heading)"
+        />
+        <Text
+          rows={2}
+          value={link?.pageText}
+          onChange={(pageText) => onChange({ pageText })}
+          placeholder="Line under it (empty = normal text, - = no line)"
+        />
+      </div>
+    </details>
+  );
+}
+
 function MenuEditor({
   menu,
   onChange,
@@ -401,6 +433,7 @@ function MenuEditor({
                 />
               </div>
             </div>
+            <MenuPageHeadingInputs link={m} onChange={update} />
             <div className="rounded-lg bg-slate-50 p-2.5">
               <div className="mb-1.5 text-[10px] font-semibold text-slate-500">
                 Dropdown pages {isDropdown ? "" : "(add one to turn this item into a dropdown)"}
@@ -412,14 +445,17 @@ function MenuEditor({
                 newItem={() => ({ label: "", href: "" })}
                 addLabel="Add page to dropdown"
                 render={(c: any, updateChild) => (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <Text value={c.label} onChange={(label) => updateChild({ label })} placeholder="Name, e.g. Homes for sale" />
-                    <PagePicker
-                      value={c.href}
-                      onChange={(href) => updateChild(c.label ? { href } : { href, label: nameFor(href) })}
-                      presets={presets}
-                    />
-                  </div>
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <Text value={c.label} onChange={(label) => updateChild({ label })} placeholder="Name, e.g. Homes for sale" />
+                      <PagePicker
+                        value={c.href}
+                        onChange={(href) => updateChild(c.label ? { href } : { href, label: nameFor(href) })}
+                        presets={presets}
+                      />
+                    </div>
+                    <MenuPageHeadingInputs link={c} onChange={updateChild} />
+                  </>
                 )}
               />
             </div>

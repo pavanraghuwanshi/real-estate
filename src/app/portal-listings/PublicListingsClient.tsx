@@ -1,5 +1,6 @@
 "use client";
 
+import { menuPageHeading } from "@/lib/siteContent";
 import { startSiteNavigation } from "@/components/portal/SiteNavLoader";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -111,8 +112,13 @@ export function PublicListingsClient({
   const company =
     settings?.branding?.companyName?.trim() || agencyBranding?.agencyName || "";
   const w = getSiteText(settings, { company });
-  const heroTitle =
-    transactionType === "Sale"
+  // own menu: the link that opened this page can set its own heading (Navbar Control)
+  const menuHeading = menuPageHeading(settings, "/portal-listings", searchParams);
+  const heroSubtitle =
+    menuHeading?.text === "-" ? "" : menuHeading?.text || w("pw_l_subtitle");
+  const heroTitle = menuHeading?.title
+    ? menuHeading.title
+    : transactionType === "Sale"
       ? w("pw_l_title_sale")
       : transactionType === "Rent"
         ? w("pw_l_title_rent")
@@ -144,7 +150,7 @@ export function PublicListingsClient({
         ]}
         eyebrow={eyebrow || undefined}
         title={heroTitle}
-        subtitle={w("pw_l_subtitle") || undefined}
+        subtitle={heroSubtitle || undefined}
         aside={
           <div className="flex flex-col items-end gap-3">
             <GlassStat value={initialPagination.total} label={w("pw_l_stat_total")} />

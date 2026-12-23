@@ -3968,6 +3968,13 @@ export function WebmasterModal({
                 return { ...prev, templateContent: next };
               });
             const query = textFilter.trim().toLowerCase();
+            // "My own menu" (3D template only) replaces the standard menu: its names are
+            // edited where the menu is built (Navbar Control). These boxes stay for the standard menu.
+            const ownMenuInUse =
+              editingTemplate === "template2" &&
+              (formData.homeTemplate || "template2") === "template2" &&
+              ((Array.isArray(formData.siteContent?.header?.menu) && formData.siteContent.header.menu.length > 0) ||
+                ownMenuMode);
             const groups = TEMPLATE_TEXT_GROUPS[editingTemplate]
               .map((group) => ({
                 ...group,
@@ -4073,6 +4080,21 @@ export function WebmasterModal({
                     </summary>
                     {group.description && (
                       <p className="px-4 -mt-1 pb-3 text-[11px] text-slate-500">{group.description}</p>
+                    )}
+                    {ownMenuInUse && group.id === "pw_header" && (
+                      <div className="mx-4 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5">
+                        <span className="text-[11px] text-amber-800">
+                          You use <b>your own menu</b>, so these standard menu names are not shown on the website
+                          now. Your menu&apos;s names are edited where you build it.
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab("navbar")}
+                          className="text-[11px] font-semibold text-blue-700 hover:underline cursor-pointer"
+                        >
+                          Open Navbar Control →
+                        </button>
+                      </div>
                     )}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3 px-4 pb-4">
                       {group.fields.map((fld) => {

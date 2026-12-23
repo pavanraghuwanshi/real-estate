@@ -13,6 +13,7 @@ import { ProjectInquiryModal } from "@/components/project/ProjectInquiryModal";
 import { SocialMediaShowcase } from "@/components/portal/SocialMediaShowcase";
 import { normalizeSocialMediaUrls } from "@/lib/socialMediaUtils";
 import { appendTenantQuery } from "@/lib/portalUtils";
+import { menuPageHeading } from "@/lib/siteContent";
 import { useSiteText } from "@/components/portal/SiteTextProvider";
 
 interface PublicProjectsClientProps {
@@ -68,6 +69,13 @@ export function PublicProjectsClient({
     { label: w("pw_pp_type_plot"), value: "Plotted" },
   ].filter((t) => t.label);
 
+  // own menu: the link that opened this page can set its own heading (Navbar Control)
+  const menuHeading = menuPageHeading(agencyBranding?.settings, "/portal-projects", searchParams);
+  const defaultSubtitle = agencyBranding?.agencyName
+    ? w("pw_pp_subtitle", { company: agencyBranding.agencyName })
+    : w("pw_pp_subtitle_plain");
+  const heroSubtitle = menuHeading?.text === "-" ? "" : menuHeading?.text || defaultSubtitle;
+
   const cityCount = new Set(
     initialProjects.map((p) => p.location?.city?.trim().toLowerCase()).filter(Boolean),
   ).size;
@@ -81,15 +89,15 @@ export function PublicProjectsClient({
         ]}
         eyebrow={w("pw_pp_eyebrow") || undefined}
         title={
-          <>
-            {w("pw_pp_title")} <span className="font-light">{w("pw_pp_title_light")}</span> {w("pw_pp_title_end")}
-          </>
+          menuHeading?.title ? (
+            menuHeading.title
+          ) : (
+            <>
+              {w("pw_pp_title")} <span className="font-light">{w("pw_pp_title_light")}</span> {w("pw_pp_title_end")}
+            </>
+          )
         }
-        subtitle={
-          (agencyBranding?.agencyName
-            ? w("pw_pp_subtitle", { company: agencyBranding.agencyName })
-            : w("pw_pp_subtitle_plain")) || undefined
-        }
+        subtitle={heroSubtitle || undefined}
         aside={
           initialProjects.length > 0 ? (
             <div className="flex flex-col items-end gap-3">
