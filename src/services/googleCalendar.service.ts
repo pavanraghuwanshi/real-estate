@@ -97,6 +97,8 @@ const SCOPES = [
   "https://www.googleapis.com/auth/calendar",
   "https://www.googleapis.com/auth/calendar.events",
   "https://www.googleapis.com/auth/userinfo.email",
+  "https://www.googleapis.com/auth/gmail.send",
+  "https://www.googleapis.com/auth/gmail.modify",
 ];
 
 export const createOAuth2Client = (
@@ -183,7 +185,7 @@ export const exchangeCodeForTokens = async (
   return { config, accountEmail };
 };
 
-export const getCalendarClientForAdmin = async (adminId: string) => {
+const getOAuthClientForAdmin = async (adminId: string) => {
   const config = await GoogleCalendarConfig.findOne({
     adminId,
     isConnected: true,
@@ -220,8 +222,87 @@ export const getCalendarClientForAdmin = async (adminId: string) => {
     }
   });
 
-  return google.calendar({ version: "v3", auth: oauth2Client });
+  return { oauth2Client, config };
 };
+
+export const getCalendarClientForAdmin = async (adminId: string) => {
+  const auth = await getOAuthClientForAdmin(adminId);
+  if (!auth) return null;
+  return google.calendar({ version: "v3", auth: auth.oauth2Client });
+};
+
+/**
+ * Sends a direct email notification to the Admin's own Gmail inbox via Gmail API.
+ * Necessary because Google Calendar does not email the organizer when they create
+ * or update events on their own primary calendar.
+ */
+export async function sendAdminGmailNotification(args: {
+  adminId: string;
+  subject: string;
+  bodyText: string;
+}) {
+  try {
+    const auth = await getOAuthClientForAdmin(args.adminId);
+    if (!auth) return { success: false, message: "Google account not connected" };
+
+    const adminUser = await User.findById(args.adminId).select("email").lean();
+    const recipients = Array.from(
+      new Set(
+        [adminUser?.email, auth.config.googleEmail]
+          .map((e) => e?.trim())
+          .filter((e): e is string => Boolean(e && e.includes("@"))),
+      ),
+    );
+    if (!recipients.length) {
+      return { success: false, message: "No admin email found" };
+    }
+
+    const fromEmail = auth.config.googleEmail || recipients[0];
+    const encodedSubject = `=?UTF-8?B?${Buffer.from(args.subject, "utf8").toString("base64")}?=`;
+    const rawMessage = [
+      `From: ${fromEmail}`,
+      `To: ${recipients.join(", ")}`,
+      `Subject: ${encodedSubject}`,
+      "MIME-Version: 1.0",
+      'Content-Type: text/plain; charset="UTF-8"',
+      "Content-Transfer-Encoding: base64",
+      "",
+      Buffer.from(args.bodyText, "utf8").toString("base64"),
+    ].join("\r\n");
+
+    const gmail = google.gmail({ version: "v1", auth: auth.oauth2Client });
+    const sent = await gmail.users.messages.send({
+      userId: "me",
+      requestBody: {
+        raw: Buffer.from(rawMessage, "utf8").toString("base64url"),
+      },
+    });
+
+    // When From == To (admin's own connected Gmail), Gmail puts it only in Sent;
+    // explicitly add INBOX + UNREAD labels so it appears in the Admin's Inbox too.
+    if (sent.data.id) {
+      await gmail.users.messages
+        .modify({
+          userId: "me",
+          id: sent.data.id,
+          requestBody: {
+            addLabelIds: ["INBOX", "UNREAD"],
+          },
+        })
+        .catch((modifyErr) => {
+          console.warn(
+            "[sendAdminGmailNotification modify warning]:",
+            modifyErr?.message || modifyErr,
+          );
+        });
+    }
+
+    return { success: true };
+  } catch (error: any) {
+    console.warn("[sendAdminGmailNotification Warning]:", error?.message || error);
+    return { success: false, message: error?.message || "Failed to send admin Gmail" };
+  }
+}
 
 export interface CreateCalendarEventArgs {
   adminId: string;
@@ -277,6 +358,21 @@ export const createGoogleCalendarEvent = async (
       )?.uri ||
       response.data.htmlLink ||
       "";
+
+    await sendAdminGmailNotification({
+      adminId: args.adminId,
+      subject: `Appointment: ${args.summary}`,
+      bodyText: [
+        args.summary,
+        `Date & Time: ${startDate.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST`,
+        args.location ? `Location: ${args.location}` : null,
+        googleMeetLink ? `Meeting / Calendar Link: ${googleMeetLink}` : null,
+        "",
+        args.description || "",
+      ]
+        .filter((line) => line !== null)
+        .join("\n"),
+    });
 
     return {
       success: true,
@@ -338,10 +434,32 @@ export const updateGoogleCalendarEvent = async (
       sendUpdates: "all",
     });
 
+    const eventLink = response.data.hangoutLink || response.data.htmlLink || "";
+    const subject = args.summary
+      ? `Appointment Update: ${args.summary}`
+      : `Appointment Updated (${response.data.summary || args.eventId})`;
+
+    await sendAdminGmailNotification({
+      adminId: args.adminId,
+      subject,
+      bodyText: [
+        response.data.summary || args.summary || "Appointment Updated",
+        args.startDateTime
+          ? `Date & Time: ${new Date(args.startDateTime).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST`
+          : null,
+        args.location ? `Location: ${args.location}` : null,
+        eventLink ? `Meeting / Calendar Link: ${eventLink}` : null,
+        "",
+        args.description || response.data.description || "",
+      ]
+        .filter((line) => line !== null)
+        .join("\n"),
+    });
+
     return {
       success: true,
       eventId: response.data.id,
-      hangoutLink: response.data.hangoutLink || response.data.htmlLink || "",
+      hangoutLink: eventLink,
     };
   } catch (error: any) {
     console.error("[updateGoogleCalendarEvent Error]:", error);
