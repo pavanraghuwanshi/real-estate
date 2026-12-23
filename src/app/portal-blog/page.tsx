@@ -5,6 +5,7 @@ import { getTopLocationsForTenant } from "@/services/publicPortalService";
 import { buildPortalMetadata, resolvePortalTenant } from "@/lib/seo/portalMetadata";
 import { listPublicBlogPosts } from "@/services/blogService";
 import { getSiteText } from "@/lib/siteText";
+import { resolveBlogPage } from "@/lib/blogPage";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { PublicFooter } from "@/components/layout/PublicFooter";
 import { SiteShell } from "@/components/portal/site-ui";
@@ -37,7 +38,7 @@ export async function generateMetadata({ searchParams }: PortalBlogPageProps): P
     isCustomDomain: tenant.isCustomDomain,
     overrides: {
       title: `${w("pw_blog_crumb") || "Blog"}${company ? ` | ${company}` : ""}`,
-      description: w("pw_blog_subtitle"),
+      description: resolveBlogPage(settings).subtitle || undefined,
     },
   });
 }

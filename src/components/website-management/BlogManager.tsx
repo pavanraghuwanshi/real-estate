@@ -32,6 +32,7 @@ import {
 import { toast } from "sonner";
 import { slugify } from "@/lib/siteContent";
 import { BLOG_LIMITS, formatBlogDate, type BlogPostData } from "@/lib/blog";
+import { BLOG_PAGE_DEFAULTS, BLOG_PAGE_LIMITS, normalizeBlogPage, type BlogPageSettings } from "@/lib/blogPage";
 import { confirmPopup as confirm } from "@/components/website-management/SignatureContentEditor";
 
 const inputCls =
@@ -90,6 +91,9 @@ export function BlogManager({
   onPreview,
   navOn,
   onToggleNav,
+  menuMode,
+  page,
+  onPageChange,
 }: {
   adminId: string;
   /** Opens a website page in the customizer's preview. */
@@ -97,7 +101,17 @@ export function BlogManager({
   /** Whether "Blog" is switched on in the website menu (part of the website draft). */
   navOn: boolean;
   onToggleNav: (on: boolean) => void;
+  /** "own": the agency uses "My own menu", where the switch adds / removes a Blog item. */
+  menuMode: "standard" | "own";
+  /** Blog page heading settings (settings.blogPage, part of the website draft). */
+  page: unknown;
+  onPageChange: (next: BlogPageSettings) => void;
 }) {
+  const heading = normalizeBlogPage(page);
+  // keep what is being typed (normalizing would trim spaces while typing)
+  const pageRaw = (page && typeof page === "object" ? page : {}) as Record<string, any>;
+  const setHeading = (patch: Partial<BlogPageSettings>) => onPageChange({ ...heading, ...pageRaw, ...patch });
+  const [uploadingHero, setUploadingHero] = useState(false);
   const api = (id?: string) =>
     `/api/website-management/blog${id ? `/${encodeURIComponent(id)}` : ""}?adminId=${encodeURIComponent(adminId)}`;
 
@@ -335,11 +349,145 @@ export function BlogManager({
           <span>
             <span className="block text-xs font-bold text-slate-900">Show &ldquo;Blog&rdquo; in the website menu</span>
             <span className="block text-[11px] text-slate-500">
-              Same switch as Navbar Control → Blog. This menu change goes live with the website draft (Go live). If you
-              use your own menu, add a Blog item there instead (page: Blog).
+              {menuMode === "own"
+                ? "You use “My own menu”: this adds a Blog item at the end of it (or removes every Blog link). In Navbar Control you can rename it, move it or put it inside a dropdown."
+                : "Same switch as Navbar Control → Blog."}{" "}
+              The menu changes on the website when you press Go live.
             </span>
           </span>
         </label>
+
+        <details className="group rounded-xl border border-slate-200 bg-white" open>
+          <summary className="flex cursor-pointer select-none items-center justify-between gap-2 px-4 py-3">
+            <span>
+              <span className="block text-xs font-bold text-slate-900">Blog page heading</span>
+              <span className="block text-[11px] text-slate-500">
+                Text and picture at the top of the Blog page. Saved with the website draft (Go live).
+              </span>
+            </span>
+            <span className="text-[11px] font-semibold text-blue-700 group-open:hidden">Edit</span>
+          </summary>
+          <div className="space-y-3 border-t border-slate-100 px-4 py-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {(
+                [
+                  ["eyebrow", "Small label above the heading", BLOG_PAGE_LIMITS.eyebrow],
+                  ["title", "Heading", BLOG_PAGE_LIMITS.title],
+                  ["titleAccent", "Highlighted end of the heading (accent colour)", BLOG_PAGE_LIMITS.titleAccent],
+                ] as const
+              ).map(([key, label, max]) => (
+                <div key={key}>
+                  <label className={labelCls}>{label}</label>
+                  <input
+                    type="text"
+                    maxLength={max}
+                    value={pageRaw[key] ?? ""}
+                    placeholder={`Empty — default: ${BLOG_PAGE_DEFAULTS[key]}`}
+                    onChange={(e) => setHeading({ [key]: e.target.value })}
+                    className={inputCls}
+                  />
+                </div>
+              ))}
+              <div className="md:col-span-2">
+                <label className={labelCls}>Text under the heading</label>
+                <textarea
+                  rows={2}
+                  maxLength={BLOG_PAGE_LIMITS.subtitle}
+                  value={pageRaw.subtitle ?? ""}
+                  placeholder={`Empty — default: ${BLOG_PAGE_DEFAULTS.subtitle}`}
+                  onChange={(e) => setHeading({ subtitle: e.target.value })}
+                  className={`${inputCls} resize-y`}
+                />
+                <p className="mt-1 text-[10px] text-slate-400">
+                  Empty boxes use the default shown · write - to hide a line (the heading always shows).
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label className={labelCls}>Picture (optional)</label>
+                <div className="flex items-center gap-2">
+                  {heading.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={heading.imageUrl} alt="" className="h-12 w-20 shrink-0 rounded-lg border border-slate-200 object-cover" />
+                  ) : (
+                    <span className="grid h-12 w-20 shrink-0 place-items-center rounded-lg border border-dashed border-slate-300 text-slate-300">
+                      <ImageIcon className="size-4" />
+                    </span>
+                  )}
+                  <input
+                    type="url"
+                    value={pageRaw.imageUrl ?? ""}
+                    onChange={(e) => setHeading({ imageUrl: e.target.value })}
+                    placeholder="Upload or paste image URL"
+                    className={inputCls}
+                  />
+                  <label className="inline-flex shrink-0 items-center gap-1 px-2.5 py-2 text-[11px] font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer">
+                    {uploadingHero ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}
+                    Upload
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file) return;
+                        setUploadingHero(true);
+                        try {
+                          setHeading({ imageUrl: await uploadImage(file) });
+                          toast.success("Picture uploaded");
+                        } catch (err: any) {
+                          toast.error(err?.message || "Failed to upload the picture");
+                        } finally {
+                          setUploadingHero(false);
+                        }
+                      }}
+                    />
+                  </label>
+                  {heading.imageUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setHeading({ imageUrl: "" })}
+                      title="Remove picture"
+                      className="p-1.5 rounded text-red-600 hover:bg-red-50 cursor-pointer"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div>
+                <label className={labelCls}>Picture style</label>
+                <div className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5">
+                  {(
+                    [
+                      ["side", "Next to the text"],
+                      ["background", "Behind the text"],
+                    ] as const
+                  ).map(([mode, label]) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      disabled={!heading.imageUrl}
+                      onClick={() => setHeading({ imageMode: mode })}
+                      className={`px-3 py-1.5 text-[11px] font-semibold rounded-md transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+                        heading.imageMode === mode ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-100"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1 text-[10px] text-slate-400">
+                  {heading.imageMode === "side"
+                    ? "Shown on the right, in place of the Featured article box."
+                    : "Covers the heading area with a dark shade so the text stays readable."}
+                </p>
+              </div>
+            </div>
+          </div>
+        </details>
 
         {loadError && (
           <div className="p-3 rounded-lg border border-red-200 bg-red-50 text-xs text-red-700">{loadError}</div>

@@ -162,6 +162,10 @@ export interface IWebsiteSettingDocument extends Document {
   templateContent?: Record<string, string>;
   /** Extra home page sections: Latest Properties, Services, Verticals, Collaborations, Presence, Clients (see lib/homeSections). */
   homeSections?: Record<string, any>;
+  /** Blog page heading and picture (see lib/blogPage). */
+  blogPage?: Record<string, any>;
+  /** Footer links to the agency's own legal pages; set when they are saved (see services/agencyLegalService). */
+  legalLinks?: { privacy?: boolean; terms?: boolean; privacyLabel?: string; termsLabel?: string };
   /** Signature Showcase template content: top bar, menu, extra home/about/contact/footer content and custom pages (see lib/siteContent). */
   siteContent?: Record<string, any>;
   /** Unpublished customizer changes ({ fields, updatedAt }); visitors never see it, only an admin preview. Go live copies fields in. */
@@ -363,6 +367,14 @@ const WebsiteSettingSchema = new Schema<IWebsiteSettingDocument>(
     },
     templateContent: { type: Schema.Types.Mixed, default: {} },
     homeSections: { type: Schema.Types.Mixed, default: {} },
+    blogPage: { type: Schema.Types.Mixed, default: {} },
+    legalLinks: {
+      privacy: { type: Boolean, default: false },
+      terms: { type: Boolean, default: false },
+      // footer link names: the page titles written in Legal Pages
+      privacyLabel: { type: String, trim: true, default: "" },
+      termsLabel: { type: String, trim: true, default: "" },
+    },
     siteContent: { type: Schema.Types.Mixed, default: {} },
     settingsDraft: { type: Schema.Types.Mixed, default: null },
     settingsHistory: { type: [Schema.Types.Mixed], default: [] },

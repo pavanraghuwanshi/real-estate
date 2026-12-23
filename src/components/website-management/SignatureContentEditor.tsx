@@ -36,9 +36,10 @@ import {
   sitePagePath,
   sitePresetLinks,
   slugify,
+  menuHasLink,
   type SiteBlockType,
 } from "@/lib/siteContent";
-import { standardSiteMenu } from "@/lib/siteText";
+import { getSiteText, standardSiteMenu } from "@/lib/siteText";
 
 export type SignatureEditorSection = "header" | "home" | "about" | "contact" | "footer" | "pages";
 
@@ -454,6 +455,7 @@ export function NavbarMenuBuilder({
           item to turn it into a dropdown. Arrows change the order. Pages you make in the Custom Pages tab appear
           in the page list too.
         </p>
+        <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={async () => {
@@ -473,6 +475,24 @@ export function NavbarMenuBuilder({
         >
           Reset to standard items
         </button>
+        {!menuHasLink(menu, "/portal-blog") && (
+          <button
+            type="button"
+            disabled={menu.length >= SITE_LIMITS.menu}
+            title={
+              menu.length >= SITE_LIMITS.menu
+                ? `The menu is full (${SITE_LIMITS.menu} items). Add Blog inside a dropdown instead.`
+                : "Adds a Blog item at the end. You can rename it, move it or put Blog inside a dropdown instead."
+            }
+            onClick={() =>
+              onChange([...menu, { label: getSiteText(settings)("pw_nav_blog") || "Blog", href: "/portal-blog", children: [] }])
+            }
+            className="inline-flex items-center rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-[11px] font-bold text-blue-700 hover:bg-blue-100 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            + Add Blog
+          </button>
+        )}
+        </div>
       </div>
       <MenuEditor
         menu={menu}

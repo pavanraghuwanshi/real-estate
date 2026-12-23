@@ -2,6 +2,7 @@
 
 import { getSiteContent, isExternalHref, resolveSiteHref } from "@/lib/siteContent";
 import { getSiteText } from "@/lib/siteText";
+import { AGENCY_LEGAL_META } from "@/lib/agencyLegal";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -128,6 +129,17 @@ export function PublicFooter({
   const copyrightText = settings?.footer?.copyrightText?.trim() || "";
 
   const w = getSiteText(settings, { company: displayName });
+  // The agency's own legal pages (Website Management → Legal Pages): named after
+  // the page title. Skipped when the admin already put that page in the footer links.
+  const legal = settings?.legalLinks || {};
+  const legalLinks = (["privacy", "terms"] as const)
+    .filter((k) => legal[k] === true)
+    .filter((k) => !extra.bottomLinks.some((l) => l.href.split(/[?#]/)[0] === AGENCY_LEGAL_META[k].path))
+    .map((k) => ({
+      href: AGENCY_LEGAL_META[k].path,
+      label: String(legal[`${k}Label`] || "").trim() || w(k === "privacy" ? "pw_f_privacy" : "pw_f_terms"),
+    }))
+    .filter((l) => l.label);
   const contactAddress = settings?.contact?.address?.trim() || "";
   const officeBranches = getOfficeBranches(settings);
   const contactCity = settings?.contact?.city?.trim() || "";
@@ -522,6 +534,11 @@ export function PublicFooter({
                   <span key={`${l.label}-${idx}`}>{l.label}</span>
                 );
               })}
+              {legalLinks.map((l) => (
+                <a key={l.href} href={toSiteHref(l.href)} className="underline-offset-2 hover:underline">
+                  {l.label}
+                </a>
+              ))}
             </span>
             {(badgeText || reraNumber) && (
               <span

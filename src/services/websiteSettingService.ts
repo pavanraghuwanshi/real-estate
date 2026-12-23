@@ -12,6 +12,7 @@ import { normalizeTemplateContent } from "@/lib/templateContent";
 import { DEFAULT_PAGE_LOADER, normalizePageLoader } from "@/lib/pageLoader";
 import { normalizeOfficeBranches } from "@/lib/officeBranches";
 import { normalizeHomeSections } from "@/lib/homeSections";
+import { normalizeBlogPage } from "@/lib/blogPage";
 import { normalizeSiteContent } from "@/lib/siteContent";
 
 /**
@@ -136,6 +137,7 @@ export async function getWebsiteSettingsByAdminId(adminId: string, opts: { withD
     projectTemplate: "classic",
     templateContent: {},
     homeSections: normalizeHomeSections({}),
+    blogPage: normalizeBlogPage({}),
     siteContent: normalizeSiteContent({}),
     pageLoader: DEFAULT_PAGE_LOADER,
   };
@@ -327,6 +329,7 @@ export function buildWebsiteSettingsFields(payload: Partial<IWebsiteSettingDocum
     ...(payload.greetingBubble !== undefined ? { greetingBubble: normalizedGreetingBubble } : {}),
     projectTemplate: normalizedProjectTemplate,
     templateContent: normalizeTemplateContent(payload.templateContent),
+    blogPage: normalizeBlogPage((payload as any).blogPage),
     // left untouched when a save does not include it
     ...(payload.homeSections !== undefined
       ? { homeSections: normalizeHomeSections(payload.homeSections) }

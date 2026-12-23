@@ -585,6 +585,33 @@ export function resolveSiteHref(
   return href;
 }
 
+/** Path part of a menu link ("/portal-blog?x#y" → "/portal-blog"). */
+const linkPath = (href: unknown) => String(href ?? "").split(/[?#]/)[0].replace(/\/+$/, "");
+
+/** Whether a custom menu (top items or dropdown pages) links to this page. */
+export function menuHasLink(menu: unknown, path: string): boolean {
+  if (!Array.isArray(menu)) return false;
+  return menu.some(
+    (m: any) =>
+      linkPath(m?.href) === path ||
+      (Array.isArray(m?.children) && m.children.some((c: any) => linkPath(c?.href) === path)),
+  );
+}
+
+/** The custom menu without any link to this page (a dropdown keeps its other pages). */
+export function removeMenuLink(menu: unknown, path: string): SiteMenuItem[] {
+  if (!Array.isArray(menu)) return [];
+  const out: SiteMenuItem[] = [];
+  for (const m of menu as any[]) {
+    const children = (Array.isArray(m?.children) ? m.children : []).filter((c: any) => linkPath(c?.href) !== path);
+    const wasLink = linkPath(m?.href) === path;
+    // an item that only opened this page goes; other items are left as they are
+    if (wasLink && children.length === 0) continue;
+    out.push({ ...m, href: wasLink ? "" : m?.href || "", children });
+  }
+  return out;
+}
+
 /** Ready-made website links offered in the customizer's link fields. */
 export function sitePresetLinks(pages: Array<{ name: string; slug: string }> = []): SiteLink[] {
   return [
@@ -600,6 +627,8 @@ export function sitePresetLinks(pages: Array<{ name: string; slug: string }> = [
     { label: "About", href: "/portal-about" },
     { label: "Client stories", href: "/portal-testimonials" },
     { label: "Blog", href: "/portal-blog" },
+    { label: "Privacy Policy", href: "/portal-legal/privacy-policy" },
+    { label: "Terms & Conditions", href: "/portal-legal/terms-and-conditions" },
     { label: "Contact", href: "/portal-contact" },
     { label: "Our offices (contact page)", href: "/portal-contact#offices" },
     ...pages.map((p) => ({ label: `Page: ${p.name}`, href: sitePagePath(p.slug) })),

@@ -46,8 +46,8 @@ import {
 import { toast } from "sonner";
 import { HERO_COVER_RATIO_OPTIONS } from "@/lib/websiteHero";
 import { PROJECT_TEMPLATES, type ProjectTemplateId } from "@/lib/projectTemplates";
-import { SITE_TEXT_DEFAULTS, standardSiteMenu } from "@/lib/siteText";
-import { sitePagePath, slugify } from "@/lib/siteContent";
+import { SITE_TEXT_DEFAULTS, getSiteText, standardSiteMenu } from "@/lib/siteText";
+import { SITE_LIMITS, menuHasLink, removeMenuLink, sitePagePath, slugify } from "@/lib/siteContent";
 import { LiveSitePreview } from "@/components/website-management/LiveSitePreview";
 import {
   HistoryFullChooser,
@@ -58,6 +58,7 @@ import Swal from "sweetalert2";
 import { HeroBannerAdjuster } from "@/components/website-management/HeroBannerAdjuster";
 import { HomeSectionsEditor, type EditorKey } from "@/components/website-management/HomeSectionsEditor";
 import { BlogManager } from "@/components/website-management/BlogManager";
+import { LegalPagesManager } from "@/components/website-management/LegalPagesManager";
 import {
   NavbarMenuBuilder,
   SignatureContentEditor,
@@ -309,6 +310,7 @@ export function WebmasterModal({
     | "footer"
     | "news"
     | "blog"
+    | "legal"
     | "seo"
     | "popup"
     | "texts"
@@ -1040,6 +1042,7 @@ export function WebmasterModal({
             { id: "footer", label: "Footer Section", Icon: Layout },
             { id: "news", label: "News (60s)", Icon: Newspaper },
             { id: "blog", label: "Blog", Icon: FileText },
+            { id: "legal", label: "Legal Pages", Icon: ShieldCheck },
             { id: "seo", label: "SEO & Metadata", Icon: Search },
             { id: "popup", label: "Pop-ups & Greeting", Icon: Sparkles },
             // Signature Showcase (3D Ready) only: shown while that template is selected
@@ -3431,18 +3434,55 @@ export function WebmasterModal({
             )
           )}
 
-          {activeTab === "blog" && (
-            <BlogManager
-              adminId={adminId}
-              onPreview={(path) => void showInPreview(path)}
-              navOn={formData.navbarVisibility?.blog === true}
-              onToggleNav={(on) =>
-                setFormData((prev: any) => ({
-                  ...prev,
-                  navbarVisibility: { ...(prev.navbarVisibility || {}), blog: on },
-                }))
-              }
-            />
+          {activeTab === "blog" &&
+            (() => {
+              // "My own menu" (Signature Showcase) replaces the standard menu: there the
+              // switch adds / removes a Blog item in that menu instead.
+              const ownMenu: any[] = Array.isArray(formData.siteContent?.header?.menu) ? formData.siteContent.header.menu : [];
+              const usesOwnMenu =
+                (formData.homeTemplate || "template2") === "template2" && (ownMenu.length > 0 || ownMenuMode);
+              return (
+                <BlogManager
+                  adminId={adminId}
+                  onPreview={(path) => void showInPreview(path)}
+                  menuMode={usesOwnMenu ? "own" : "standard"}
+                  page={formData.blogPage}
+                  onPageChange={(next) => setFormData((prev: any) => ({ ...prev, blogPage: next }))}
+                  navOn={usesOwnMenu ? menuHasLink(ownMenu, "/portal-blog") : formData.navbarVisibility?.blog === true}
+                  onToggleNav={(on) => {
+                    if (usesOwnMenu && on && !menuHasLink(ownMenu, "/portal-blog") && ownMenu.length >= SITE_LIMITS.menu) {
+                      toast.error(`Your menu already has ${SITE_LIMITS.menu} items. Remove one, or add Blog inside a dropdown.`);
+                      return;
+                    }
+                    setFormData((prev: any) => {
+                      const menu: any[] = Array.isArray(prev.siteContent?.header?.menu) ? prev.siteContent.header.menu : [];
+                      const nextMenu = !usesOwnMenu
+                        ? menu
+                        : on
+                          ? menuHasLink(menu, "/portal-blog")
+                            ? menu
+                            : [...menu, { label: getSiteText(prev)("pw_nav_blog") || "Blog", href: "/portal-blog", children: [] }]
+                          : removeMenuLink(menu, "/portal-blog");
+                      return {
+                        ...prev,
+                        navbarVisibility: { ...(prev.navbarVisibility || {}), blog: on },
+                        ...(usesOwnMenu
+                          ? {
+                              siteContent: {
+                                ...(prev.siteContent || {}),
+                                header: { ...(prev.siteContent?.header || {}), menu: nextMenu },
+                              },
+                            }
+                          : {}),
+                      };
+                    });
+                  }}
+                />
+              );
+            })()}
+
+          {activeTab === "legal" && (
+            <LegalPagesManager adminId={adminId} settings={formData} onPreview={(path) => void showInPreview(path)} />
           )}
 
           {activeTab === "news" && (

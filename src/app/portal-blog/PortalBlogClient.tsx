@@ -6,6 +6,7 @@ import { ArrowRight, ChevronLeft, ChevronRight, Newspaper } from "lucide-react";
 import { appendTenantQuery } from "@/lib/portalUtils";
 import { getSiteText } from "@/lib/siteText";
 import { formatBlogDate, type BlogPostSummary } from "@/lib/blog";
+import { resolveBlogPage } from "@/lib/blogPage";
 import { BlogCard } from "@/components/portal/BlogParts";
 import { Reveal } from "@/components/portal/site-ui";
 
@@ -46,8 +47,15 @@ export function PortalBlogClient({
   const [page, setPage] = useState(1);
   const gridRef = useRef<HTMLDivElement>(null);
 
-  // Featured box: the post marked featured, else the newest (only with enough posts to fill the page)
-  const featured = posts.length >= 4 ? posts.find((p) => p.featured) || posts[0] : null;
+  // Heading (Website Management → Blog → Blog page heading) and its optional picture
+  const hero = resolveBlogPage(settings);
+  const sideImage = hero.imageUrl && hero.imageMode === "side" ? hero.imageUrl : "";
+  const bgImage = hero.imageUrl && hero.imageMode === "background" ? hero.imageUrl : "";
+
+  // Featured box: the post marked featured, else the newest (only with enough posts to fill
+  // the page, and not when a side picture takes its place)
+  const featured = !sideImage && posts.length >= 4 ? posts.find((p) => p.featured) || posts[0] : null;
+  const twoColumns = Boolean(featured || sideImage);
   const filtered = posts.filter((p) =>
     category ? p.category.trim().toLowerCase() === category.toLowerCase() : p.id !== featured?.id,
   );
@@ -64,42 +72,64 @@ export function PortalBlogClient({
     setPage(1);
   };
 
-  const accent = w("pw_blog_title_accent");
-
   return (
     <div className="pb-16">
-      {/* Heading + featured article */}
-      <section className="border-b border-slate-200/70 bg-white">
+      {/* Heading + featured article / picture */}
+      <section
+        className={`relative border-b border-slate-200/70 ${bgImage ? "overflow-hidden bg-slate-900" : "bg-white"}`}
+      >
+        {bgImage && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={bgImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            <div
+              className="absolute inset-0"
+              style={{ background: "linear-gradient(100deg, rgba(2,6,23,0.85) 0%, rgba(2,6,23,0.6) 55%, rgba(2,6,23,0.35) 100%)" }}
+            />
+          </>
+        )}
         <div
-          className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16 grid gap-8 items-center ${
-            featured ? "lg:grid-cols-12" : ""
-          }`}
+          className={`relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 grid gap-8 items-center ${
+            bgImage ? "py-16 sm:py-24" : "py-12 sm:py-16"
+          } ${twoColumns ? "lg:grid-cols-12" : ""}`}
         >
-          <div className={featured ? "lg:col-span-7" : "max-w-3xl mx-auto text-center"}>
-            {w("pw_blog_eyebrow") && (
+          <div className={twoColumns ? "lg:col-span-7" : "max-w-3xl mx-auto text-center"}>
+            {hero.eyebrow && (
               <span
                 className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em]"
-                style={{ borderColor: "color-mix(in srgb, var(--brass) 45%, transparent)", color: "var(--brass)" }}
+                style={
+                  bgImage
+                    ? { borderColor: "rgba(255,255,255,0.4)", color: "#fff", background: "rgba(255,255,255,0.1)" }
+                    : { borderColor: "color-mix(in srgb, var(--brass) 45%, transparent)", color: "var(--brass)" }
+                }
               >
-                <Newspaper className="size-3.5" /> {w("pw_blog_eyebrow")}
+                <Newspaper className="size-3.5" /> {hero.eyebrow}
               </span>
             )}
-            <h1 className="mt-4 text-3xl sm:text-5xl font-semibold tracking-tight text-slate-900 leading-[1.1]">
-              {w("pw_blog_title")}
-              {accent && (
+            <h1
+              className={`mt-4 text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.1] ${
+                bgImage ? "text-white" : "text-slate-900"
+              }`}
+            >
+              {hero.title}
+              {hero.titleAccent && (
                 <>
                   {" "}
-                  <span style={{ color: "var(--brass)" }}>{accent}</span>
+                  <span style={{ color: "var(--brass)" }}>{hero.titleAccent}</span>
                 </>
               )}
             </h1>
-            {w("pw_blog_subtitle") && (
-              <p className={`mt-4 text-[15px] sm:text-base leading-relaxed text-slate-600 ${featured ? "max-w-xl" : ""}`}>
-                {w("pw_blog_subtitle")}
+            {hero.subtitle && (
+              <p
+                className={`mt-4 text-[15px] sm:text-base leading-relaxed whitespace-pre-line ${
+                  bgImage ? "text-white/85" : "text-slate-600"
+                } ${twoColumns ? "max-w-xl" : ""}`}
+              >
+                {hero.subtitle}
               </p>
             )}
             {categories.length > 0 && (
-              <div className={`mt-6 flex flex-wrap gap-2 ${featured ? "" : "justify-center"}`}>
+              <div className={`mt-6 flex flex-wrap gap-2 ${twoColumns ? "" : "justify-center"}`}>
                 {[{ value: "", label: allLabel }, ...categories.map((c) => ({ value: c, label: c }))].map((c) => {
                   const active = c.value.toLowerCase() === category.toLowerCase();
                   return (
@@ -109,8 +139,12 @@ export function PortalBlogClient({
                       onClick={() => pickCategory(c.value)}
                       className={`rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer border ${
                         active
-                          ? "bg-slate-900 text-white border-slate-900 shadow-md"
-                          : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
+                          ? bgImage
+                            ? "bg-white text-slate-900 border-white shadow-md"
+                            : "bg-slate-900 text-white border-slate-900 shadow-md"
+                          : bgImage
+                            ? "bg-white/10 text-white border-white/30 hover:bg-white/20"
+                            : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
                       }`}
                     >
                       {c.label}
@@ -120,6 +154,17 @@ export function PortalBlogClient({
               </div>
             )}
           </div>
+
+          {sideImage && (
+            <Reveal className="lg:col-span-5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={sideImage}
+                alt={hero.title}
+                className="aspect-[4/3] w-full rounded-[28px] border border-slate-200 object-cover shadow-[0_30px_60px_-30px_rgba(15,23,42,0.5)]"
+              />
+            </Reveal>
+          )}
 
           {featured && (
             <Reveal className="lg:col-span-5">
