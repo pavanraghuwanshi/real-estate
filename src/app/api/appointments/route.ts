@@ -231,10 +231,13 @@ export async function POST(req: NextRequest) {
       resolvedSubRoleId = new mongoose.Types.ObjectId(authContext.user._id);
     }
 
-    // Resolve assigned staff user to invite them as attendee
-    const assignedUser = await User.findById(resolvedSubRoleId).lean();
+    // Resolve assigned staff user and main admin user to invite them as attendees
+    const [assignedUser, mainAdminUser] = await Promise.all([
+      User.findById(resolvedSubRoleId).select('name email').lean(),
+      User.findById(lead.adminId).select('name email').lean(),
+    ]);
 
-    // Prepare attendees: client email + assigned staff / host email + creator email (if distinct)
+    // Prepare attendees: client + assigned staff + creator + main admin (deduplicated by email)
     const attendeesMap = new Map<string, { email: string; displayName?: string }>();
 
     if (lead.clientEmail && lead.clientEmail.includes('@')) {
@@ -258,11 +261,36 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    if (mainAdminUser?.email && mainAdminUser.email.includes('@')) {
+      attendeesMap.set(mainAdminUser.email.toLowerCase(), {
+        email: mainAdminUser.email,
+        displayName: mainAdminUser.name || 'Admin',
+      });
+    }
+
     const attendees = Array.from(attendeesMap.values());
 
     const startDate = new Date(meetingDate);
     const durationNum = Number(durationMinutes) || 30;
     const endDate = new Date(startDate.getTime() + durationNum * 60 * 1000);
+
+    const creatorLabel = `${authContext.user.name || 'User'}${authContext.user.email ? ` (${authContext.user.email})` : ''}`;
+    const assignedLabel = assignedUser?.name
+      ? `${assignedUser.name}${assignedUser.email ? ` (${assignedUser.email})` : ''}`
+      : 'Unassigned';
+
+    const descriptionLines = [
+      `Appointment with ${lead.clientName} (${lead.clientPhone}).`,
+      `Agenda: ${agenda}`,
+      `Meeting Type: ${meetingType}`,
+      meetingLocation ? `Location: ${meetingLocation}` : null,
+      `Created By: ${creatorLabel}`,
+      `Assigned To: ${assignedLabel}`,
+      lead.leadTitle ? `Lead: ${lead.leadTitle}` : null,
+      lead.source ? `Source: ${lead.source}` : null,
+      lead.preferredProperty ? `Property: ${lead.preferredProperty}` : null,
+      lead.budget ? `Budget: ${lead.budget}` : null,
+    ].filter(Boolean);
 
     // Call Google Calendar Integration
     let googleCalendarLink = '';
@@ -272,7 +300,7 @@ export async function POST(req: NextRequest) {
       const gcalResult = await createGoogleCalendarEvent({
         adminId: lead.adminId.toString(),
         summary: `${agenda} - ${lead.clientName}`,
-        description: `Appointment with ${lead.clientName} (${lead.clientPhone}).\nAgenda: ${agenda}\nMeeting Type: ${meetingType}${meetingLocation ? `\nLocation: ${meetingLocation}` : ''}`,
+        description: descriptionLines.join('\n'),
         location: meetingLocation || (meetingType === 'Virtual' ? 'Google Meet' : ''),
         startDateTime: startDate,
         endDateTime: endDate,

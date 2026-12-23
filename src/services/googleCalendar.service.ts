@@ -30,7 +30,9 @@ export function resolveRequestOrigin(req: NextRequest): string {
       host.startsWith("localhost") ||
       host.startsWith("127.0.0.1") ||
       host.startsWith("[::1]");
-    const protocol = forwardedProto || (isLocal ? "http" : "https");
+    // Non-local hosts behind TLS-terminating proxies can still receive x-forwarded-proto: http;
+    // Google OAuth requires https for all non-localhost redirect URIs.
+    const protocol = isLocal ? (forwardedProto || "http") : "https";
     return `${protocol}://${host}`;
   }
 
