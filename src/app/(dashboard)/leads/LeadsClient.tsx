@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback, useMemo } from "react";
+import Link from "next/link";
 import {
   PhoneIncoming,
   Search,
@@ -990,6 +991,15 @@ export function LeadsClient({
         </div>
 
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+          {isAdminOrSubAdmin && (
+            <Link
+              href="/leads/clients"
+              className="flex h-9 items-center gap-1.5 px-3.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition shadow-xs whitespace-nowrap"
+            >
+              <Users className="w-3.5 h-3.5 text-slate-500" />
+              <span>Clients</span>
+            </Link>
+          )}
           {canCreateLead && (
             <button
               type="button"
