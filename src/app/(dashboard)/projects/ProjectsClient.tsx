@@ -161,7 +161,7 @@ export function ProjectsClient({
   const refreshMasterOptions = async () => {
     try {
       setIsMastersLoading(true);
-      const res = await fetch("/api/masters");
+      const res = await fetch("/api/masters?limit=1000", { cache: "no-store" });
       if (res.ok) {
         const json = await res.json();
         if (Array.isArray(json.data) && json.data.length > 0) {

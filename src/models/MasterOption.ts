@@ -118,7 +118,8 @@ const existingCategoryEnum = (
 if (
   existingMasterOptionModel &&
   (!Array.isArray(existingCategoryEnum) ||
-    !existingCategoryEnum.includes("ownership_types"))
+    !existingCategoryEnum.includes("ownership_types") ||
+    !existingCategoryEnum.includes("project_types"))
 ) {
   delete mongoose.models.MasterOption;
 }

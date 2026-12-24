@@ -42,7 +42,19 @@ export async function GET(req: NextRequest) {
       return errorResponse("Unauthorized", 401);
     }
 
-    if (!hasPermission(authContext.role, "master_settings", "view")) {
+    const canReadMasters =
+      hasPermission(authContext.role, "master_settings", "view") ||
+      hasPermission(authContext.role, "projects", "view") ||
+      hasPermission(authContext.role, "projects", "create") ||
+      hasPermission(authContext.role, "projects", "edit") ||
+      hasPermission(authContext.role, "properties", "view") ||
+      hasPermission(authContext.role, "properties", "create") ||
+      hasPermission(authContext.role, "properties", "edit") ||
+      hasPermission(authContext.role, "leads", "view") ||
+      hasPermission(authContext.role, "website_management", "view") ||
+      hasPermission(authContext.role, "website_management", "edit");
+
+    if (!canReadMasters) {
       return errorResponse("Forbidden: You lack permission to view master settings", 403);
     }
 
