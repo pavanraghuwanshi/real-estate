@@ -2249,7 +2249,7 @@ export function ProjectsClient({
                         Project Brochure (Images &amp; PDF)
                       </span>
                       <span className="text-[10px] text-slate-500">
-                        Available for client download after website inquiry
+                        Available for client download after website enquiry
                       </span>
                     </div>
                   </div>
@@ -3091,7 +3091,7 @@ export function ProjectsClient({
                         Project Brochure (Images &amp; PDF)
                       </span>
                       <span className="text-[10px] text-slate-500">
-                        Available for client download after website inquiry
+                        Available for client download after website enquiry
                       </span>
                     </div>
                   </div>

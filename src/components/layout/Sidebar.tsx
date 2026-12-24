@@ -202,7 +202,7 @@ export function Sidebar({ user }: SidebarProps) {
       visible: !isSuperAdmin && can("owners"),
     },
     {
-      name: "Website Inquiries",
+      name: "Website Enquiries",
       href: "/inquiries",
       icon: PhoneIncoming,
       active: pathname.startsWith("/inquiries"),

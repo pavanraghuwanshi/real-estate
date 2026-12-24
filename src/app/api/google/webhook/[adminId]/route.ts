@@ -90,7 +90,7 @@ export async function POST(
       await Lead.findByIdAndUpdate(existingLead._id, {
         status: "In-Progress",
         $push: {
-          notesHistory: `Google Ads inquiry re-submitted on ${new Date().toISOString()}`,
+          notesHistory: `Google Ads enquiry re-submitted on ${new Date().toISOString()}`,
         },
       });
     } else {

@@ -401,7 +401,7 @@ export function DashboardAnalyticsClient({
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Public Inquiries
+                  Public Enquiries
                 </span>
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-50 text-cyan-600">
                   <Inbox className="w-5 h-5" />
@@ -699,7 +699,7 @@ export function DashboardAnalyticsClient({
                 [
                   { id: "leads", label: "Leads" },
                   { id: "bookings", label: "Bookings" },
-                  { id: "inquiries", label: "Inquiries" },
+                  { id: "inquiries", label: "Enquiries" },
                 ] as const
               ).map((t) => (
                 <button
@@ -781,7 +781,7 @@ export function DashboardAnalyticsClient({
           {recentTab === "inquiries" && (
             <div className="space-y-2.5">
               {recentLists.recentInquiries.length === 0 ? (
-                <p className="text-xs text-slate-400 py-8 text-center">No recent public inquiries.</p>
+                <p className="text-xs text-slate-400 py-8 text-center">No recent public enquiries.</p>
               ) : (
                 recentLists.recentInquiries.map((inq) => (
                   <div

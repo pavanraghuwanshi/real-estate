@@ -37,7 +37,7 @@ export default async function PublicFormPage({ params }: Props) {
         <div className="px-8 py-6 bg-gradient-to-r from-purple-700 to-indigo-800 text-white">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold uppercase tracking-widest bg-white/20 px-2 py-0.5 rounded">
-              Verified Inquiry Portal
+              Verified Enquiry Portal
             </span>
             <span className="text-xs text-purple-200 font-medium">
               {admin?.name || "Authorized Branch"}

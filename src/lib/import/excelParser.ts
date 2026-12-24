@@ -29,6 +29,8 @@ export function isLeadTitleField(field: { id?: string; label?: string }): boolea
     label === "title" ||
     label === "lead title / inquiry topic" ||
     label === "inquiry topic" ||
+    label === "lead title / enquiry topic" ||
+    label === "enquiry topic" ||
     id === "leadtitle" ||
     id === "lead_title"
   );
@@ -51,8 +53,8 @@ export function buildLeadImportColumns(
     return [
       {
         key: "leadTitle",
-        label: "Lead Title / Inquiry Topic",
-        header: "Lead Title / Inquiry Topic *",
+        label: "Lead Title / Enquiry Topic",
+        header: "Lead Title / Enquiry Topic *",
         required: true,
         mapping: "lead_title",
       },
@@ -106,8 +108,8 @@ export function buildLeadImportColumns(
   if (!hasLeadTitle) {
     columns.push({
       key: "leadTitle",
-      label: "Lead Title / Inquiry Topic",
-      header: "Lead Title / Inquiry Topic *",
+      label: "Lead Title / Enquiry Topic",
+      header: "Lead Title / Enquiry Topic *",
       required: true,
       mapping: "lead_title",
     });

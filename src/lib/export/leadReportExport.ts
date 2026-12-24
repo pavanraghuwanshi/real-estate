@@ -90,7 +90,7 @@ function mapLeadRows(leads: ExportableLead[]): Array<Array<string | number>> {
 
 function getLeadReportMeta(meta: LeadExportMeta = {}) {
   return {
-    title: "Leads & Inquiries Report",
+    title: "Leads & Enquiries Report",
     sheetName: "Leads Report",
     filePrefix: "leads-report",
     totalLabel: "Total Leads",

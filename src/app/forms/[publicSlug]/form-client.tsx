@@ -48,10 +48,10 @@ export function PublicFormClient({
       if (json.success) {
         setIsSuccess(true);
       } else {
-        setError(json.error || "Failed to submit inquiry");
+        setError(json.error || "Failed to submit enquiry");
       }
     } catch (err: any) {
-      setError(err.message || "Error submitting inquiry");
+      setError(err.message || "Error submitting enquiry");
     } finally {
       setIsSubmitting(false);
     }
@@ -63,9 +63,9 @@ export function PublicFormClient({
         <div className="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
           <CheckCircle2 className="w-8 h-8" />
         </div>
-        <h3 className="text-xl font-bold text-slate-900">Inquiry Received!</h3>
+        <h3 className="text-xl font-bold text-slate-900">Enquiry Received!</h3>
         <p className="text-sm text-slate-500 max-w-sm mx-auto">
-          Thank you for your interest. Your inquiry has been routed to our
+          Thank you for your interest. Your enquiry has been routed to our
           dedicated sales team, and an executive will contact you shortly.
         </p>
       </div>
@@ -148,11 +148,11 @@ export function PublicFormClient({
           {isSubmitting ? (
             <>
               <Spinner size="sm" className="text-white" />
-              <span>Submitting Your Inquiry...</span>
+              <span>Submitting Your Enquiry...</span>
             </>
           ) : (
             <>
-              <span>Submit Inquiry</span>
+              <span>Submit Enquiry</span>
               <ArrowRight className="w-4 h-4" />
             </>
           )}

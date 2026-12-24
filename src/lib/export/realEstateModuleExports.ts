@@ -423,10 +423,10 @@ const inquiryExporters = createTabularReportExporters<ExportableInquiry>({
       ];
     }),
   getMeta: (meta: TabularReportMetaInput = {}) => ({
-    title: "Inbound Website Inquiries Report",
-    sheetName: "Website Inquiries",
+    title: "Inbound Website Enquiries Report",
+    sheetName: "Website Enquiries",
     filePrefix: "website-inquiries",
-    totalLabel: "Total Inquiries",
+    totalLabel: "Total Enquiries",
     generatedBy: meta.generatedBy,
     filterSummary: meta.filterSummary,
   }),

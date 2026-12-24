@@ -85,7 +85,7 @@ export async function ingestWebsiteInquiry(payload: InboundInquiryPayload): Prom
   const name = payload.name?.trim();
 
   if (!phone || !name) {
-    throw new Error("Name and Phone number are required fields for inquiry submission.");
+    throw new Error("Name and Phone number are required fields for enquiry submission.");
   }
 
   // 1. Resolve Target adminId
@@ -106,7 +106,7 @@ export async function ingestWebsiteInquiry(payload: InboundInquiryPayload): Prom
   }
 
   if (!targetAdminId) {
-    throw new Error("Unable to determine target organization (adminId) for inquiry.");
+    throw new Error("Unable to determine target organization (adminId) for enquiry.");
   }
 
   // Fetch contextual title if property or project linked
@@ -159,8 +159,8 @@ export async function ingestWebsiteInquiry(payload: InboundInquiryPayload): Prom
   if (existingLead) {
     // Lead exists: Append activity timeline without creating duplicate lead
     const activityEvent = {
-      action: "Website Inquiry Received",
-      description: `Visitor inquired via Website (${payload.inquiryType || "General"})${
+      action: "Website Enquiry Received",
+      description: `Visitor enquired via Website (${payload.inquiryType || "General"})${
         contextTitle ? ` for ${contextTitle}` : ""
       }. Message: ${payload.message || "No message provided."}`,
       timestamp: new Date(),
@@ -193,14 +193,14 @@ export async function ingestWebsiteInquiry(payload: InboundInquiryPayload): Prom
       leadId: existingLead._id.toString(),
       leadTitle: existingLead.leadTitle,
       isNewLead: false,
-      message: `Inquiry successfully matched and appended to existing lead '${existingLead.clientName}'.`,
+      message: `Enquiry successfully matched and appended to existing lead '${existingLead.clientName}'.`,
     };
   }
 
   // 4. No Match Found: Ingest Fresh New Lead
   const newLeadTitle = contextTitle
     ? `Web Lead: ${name} (${contextTitle})`
-    : `Web Inquiry: ${name}`;
+    : `Web Enquiry: ${name}`;
 
   const newLead = await Lead.create({
     leadTitle: newLeadTitle,
@@ -211,7 +211,7 @@ export async function ingestWebsiteInquiry(payload: InboundInquiryPayload): Prom
     status: "Pending",
     adminId: targetAdminId,
     preferredProperty: contextTitle || undefined,
-    notes: payload.message || "Inbound inquiry submitted via public portal.",
+    notes: payload.message || "Inbound enquiry submitted via public portal.",
     rawSubmissionData: {
       inquiryId: inquiry._id,
       inquiryType: payload.inquiryType || "General",
@@ -220,7 +220,7 @@ export async function ingestWebsiteInquiry(payload: InboundInquiryPayload): Prom
     activityTimeline: [
       {
         action: "Lead Created via Website",
-        description: `New lead created from inbound web inquiry (${payload.inquiryType || "General"})${
+        description: `New lead created from inbound web enquiry (${payload.inquiryType || "General"})${
           contextTitle ? ` for ${contextTitle}` : ""
         }.`,
         timestamp: new Date(),

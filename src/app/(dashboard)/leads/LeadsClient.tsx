@@ -806,7 +806,7 @@ export function LeadsClient({
     const finalizedLeadTitle =
       customLeadTitle ||
       (selectedLeadToEdit?.leadTitle &&
-      !selectedLeadToEdit.leadTitle.startsWith("Inquiry:")
+      !/^(Inquiry|Enquiry):/.test(selectedLeadToEdit.leadTitle)
         ? selectedLeadToEdit.leadTitle
         : `${clientName} - ${assignedFormInfo.form.name}`);
 
@@ -972,14 +972,14 @@ export function LeadsClient({
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2.5">
             <PhoneIncoming className="w-6 h-6 text-blue-600 shrink-0" />
-            Leads &amp; Inquiries
+            Leads &amp; Enquiries
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             {isSuperAdmin
               ? "Platform-wide inbound leads across all organizations, dynamic forms, and advertising channels."
               : isAdmin
-                ? "Inbound inquiries from Social Media (Meta/LinkedIn/Google) and dynamic forms for your organization."
-                : "Your assigned client inquiries, follow-ups, and scheduled meetings."}
+                ? "Inbound enquiries from Social Media (Meta/LinkedIn/Google) and dynamic forms for your organization."
+                : "Your assigned client enquiries, follow-ups, and scheduled meetings."}
           </p>
         </div>
 
@@ -1133,7 +1133,7 @@ export function LeadsClient({
         {loading ? (
           <div className="py-20 flex flex-col items-center justify-center gap-3">
             <Spinner size="lg" className="text-blue-600" />
-            <span className="text-sm text-slate-500">Loading inquiries...</span>
+            <span className="text-sm text-slate-500">Loading enquiries...</span>
           </div>
         ) : error ? (
           <div className="p-6 text-center text-rose-600 flex items-center justify-center gap-2">
@@ -1147,7 +1147,7 @@ export function LeadsClient({
               No Leads Found
             </h3>
             <p className="text-sm text-slate-500 max-w-sm mx-auto mt-1">
-              There are currently no inbound inquiries matching your filter
+              There are currently no inbound enquiries matching your filter
               criteria.
             </p>
           </div>
@@ -1160,7 +1160,7 @@ export function LeadsClient({
                     Date
                   </TableHead>
                   <TableHead className="w-[220px]">
-                    Lead Title / Inquiry
+                    Lead Title / Enquiry
                   </TableHead>
                   <TableHead className="w-[180px]">Client Name</TableHead>
                   <TableHead className="w-[190px]">Contact Details</TableHead>

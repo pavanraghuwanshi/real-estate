@@ -168,7 +168,7 @@ export default function PublicInquiriesClient({
                 const json = await res.json();
                 if (!res.ok || !json.success) {
                   throw new Error(
-                    json.error || "Failed to load inquiries for export",
+                    json.error || "Failed to load enquiries for export",
                   );
                 }
                 const meta = json.meta || json.pagination || {};
@@ -180,7 +180,7 @@ export default function PublicInquiriesClient({
             );
 
       if (exportRows.length === 0) {
-        toast.error("No inquiries match the current filters to export");
+        toast.error("No enquiries match the current filters to export");
         return;
       }
 
@@ -196,17 +196,17 @@ export default function PublicInquiriesClient({
         .join(" | ");
 
       exportInquiriesReport(format, exportRows, {
-        filterSummary: activeFilters || "All Website Inquiries",
+        filterSummary: activeFilters || "All Website Enquiries",
       });
 
       const label =
         format === "csv" ? "CSV" : format === "excel" ? "Excel" : "PDF";
       toast.success(
-        `Exported ${exportRows.length} inquir(ies) to ${label} successfully!`,
+        `Exported ${exportRows.length} enquir(ies) to ${label} successfully!`,
       );
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Failed to export inquiries",
+        err instanceof Error ? err.message : "Failed to export enquiries",
       );
     } finally {
       setExportingFormat(null);
@@ -218,14 +218,14 @@ export default function PublicInquiriesClient({
       {/* Table Toolbar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3.5 border border-slate-200 rounded-xl shadow-xs">
         <div className="text-xs text-slate-600 font-medium">
-          Total Inquiries Captured:{" "}
+          Total Enquiries Captured:{" "}
           <span className="font-bold text-slate-900">{initialPagination.total}</span>
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
           <div className="w-full sm:w-auto min-w-[200px]">
             <DateRangeFilter
-              placeholder="Filter by inquiry date..."
+              placeholder="Filter by enquiry date..."
               className="w-full"
               defaultStartDate={searchParams.get("startDate")}
               defaultEndDate={searchParams.get("endDate")}
@@ -267,7 +267,7 @@ export default function PublicInquiriesClient({
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
         {initialInquiries.length === 0 ? (
           <div className="text-center py-16 px-4">
-            <p className="text-sm text-slate-500">No website inquiries recorded yet.</p>
+            <p className="text-sm text-slate-500">No website enquiries recorded yet.</p>
           </div>
         ) : (
           <Table>
@@ -280,7 +280,7 @@ export default function PublicInquiriesClient({
                   Visitor Info
                 </TableHead>
                 <TableHead className="px-4 py-3 font-semibold text-xs text-white bg-slate-900 border border-slate-700 whitespace-nowrap">
-                  Inquiry Type & Context
+                  Enquiry Type & Context
                 </TableHead>
                 <TableHead className="px-4 py-3 font-semibold text-xs text-white bg-slate-900 border border-slate-700 whitespace-nowrap">
                   Message / Notes
@@ -377,7 +377,7 @@ export default function PublicInquiriesClient({
           <div className="flex items-center gap-4 text-xs text-slate-500">
             <div>
               Showing <span className="font-semibold text-slate-800">{initialInquiries.length}</span> of{" "}
-              <span className="font-semibold text-slate-800">{initialPagination.total}</span> total inquiries
+              <span className="font-semibold text-slate-800">{initialPagination.total}</span> total enquiries
             </div>
 
             {/* Rows Per Page Limit Selector */}

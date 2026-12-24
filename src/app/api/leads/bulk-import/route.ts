@@ -186,7 +186,7 @@ export async function POST(req: NextRequest) {
           } else if (col.mapping === "client_address") {
             aliases = ["address", "location", "address / location", "city"];
           } else if (col.mapping === "lead_title" || isLeadTitleField(col)) {
-            aliases = ["lead title", "lead title / inquiry topic", "inquiry topic", "title"];
+            aliases = ["lead title", "lead title / inquiry topic", "inquiry topic", "lead title / enquiry topic", "enquiry topic", "title"];
           } else if (col.mapping === "notes") {
             aliases = ["notes", "notes (optional)", "comments", "remarks"];
           }
@@ -255,6 +255,8 @@ export async function POST(req: NextRequest) {
             "lead title / inquiry topic",
             "lead title",
             "inquiry topic",
+            "lead title / enquiry topic",
+            "enquiry topic",
             "title",
           ]);
         }

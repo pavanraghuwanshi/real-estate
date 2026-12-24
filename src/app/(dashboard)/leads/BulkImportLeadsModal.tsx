@@ -44,6 +44,8 @@ function isLeadTitleField(field: { id?: string; label?: string }): boolean {
     label === "title" ||
     label === "lead title / inquiry topic" ||
     label === "inquiry topic" ||
+    label === "lead title / enquiry topic" ||
+    label === "enquiry topic" ||
     id === "leadtitle" ||
     id === "lead_title"
   );
@@ -56,8 +58,8 @@ function deriveColumnsFromFields(
     return [
       {
         key: "leadTitle",
-        label: "Lead Title / Inquiry Topic",
-        header: "Lead Title / Inquiry Topic *",
+        label: "Lead Title / Enquiry Topic",
+        header: "Lead Title / Enquiry Topic *",
         required: true,
       },
       {
@@ -105,8 +107,8 @@ function deriveColumnsFromFields(
   if (!hasLeadTitle) {
     cols.push({
       key: "leadTitle",
-      label: "Lead Title / Inquiry Topic",
-      header: "Lead Title / Inquiry Topic *",
+      label: "Lead Title / Enquiry Topic",
+      header: "Lead Title / Enquiry Topic *",
       required: true,
     });
   }

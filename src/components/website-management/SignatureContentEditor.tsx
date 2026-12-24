@@ -1486,7 +1486,7 @@ function BlockEditor({ block, onChange, listId }: { block: any; onChange: (patch
 
       {type === "enquiry" && (
         <>
-          <p className="text-[11px] text-slate-500">Name, phone and email are always asked. Add your own fields below; answers arrive in Website Inquiries.</p>
+          <p className="text-[11px] text-slate-500">Name, phone and email are always asked. Add your own fields below; answers arrive in Website Enquiries.</p>
           <ListEditor<any>
             items={fields}
             onChange={(next) => onChange({ fields: next })}

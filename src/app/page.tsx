@@ -354,7 +354,7 @@ export default async function HomePage() {
                 24/7
               </div>
               <div className="text-xs font-medium text-slate-500 mt-0.5">
-                Live CRM Inquiries & Visits
+                Live CRM Enquiries & Visits
               </div>
             </div>
           </div>

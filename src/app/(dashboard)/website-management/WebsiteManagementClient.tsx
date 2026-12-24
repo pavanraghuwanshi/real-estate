@@ -363,7 +363,7 @@ export function WebsiteManagementClient({
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500 mb-2">
-                    Official public website link for verified listings, projects, unit specifications, and client inquiries.
+                    Official public website link for verified listings, projects, unit specifications, and client enquiries.
                   </p>
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 mt-1.5">
                     <input

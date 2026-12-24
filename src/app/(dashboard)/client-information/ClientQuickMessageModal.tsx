@@ -37,10 +37,10 @@ export default function ClientQuickMessageModal({
   channel,
   client,
 }: ClientQuickMessageModalProps) {
-  const [subject, setSubject] = useState("Property Inquiry & Agreement Update");
+  const [subject, setSubject] = useState("Property Enquiry & Agreement Update");
   const [message, setMessage] = useState(
     channel === "whatsapp" && client
-      ? `Hello ${client.clientName}, following up regarding your property inquiry with our team.`
+      ? `Hello ${client.clientName}, following up regarding your property enquiry with our team.`
       : "",
   );
 

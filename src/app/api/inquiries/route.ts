@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
 
     return jsonResponse(result.inquiries, 200, result.pagination);
   } catch (error: any) {
-    return errorResponse(error.message || 'Failed to fetch inquiries', 500);
+    return errorResponse(error.message || 'Failed to fetch enquiries', 500);
   }
 }
 

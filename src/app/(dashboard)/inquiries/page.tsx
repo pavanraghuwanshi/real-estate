@@ -6,8 +6,8 @@ import { getSsrPublicInquiries } from "@/services/leadIngestionService";
 import PublicInquiriesClient from "./PublicInquiriesClient";
 
 export const metadata = {
-  title: "Website Inquiries & Inbound Leads | CRM",
-  description: "Manage and monitor real-time website inquiries, site visits, and deduplicated inbound leads.",
+  title: "Website Enquiries & Inbound Leads | CRM",
+  description: "Manage and monitor real-time website enquiries, site visits, and deduplicated inbound leads.",
 };
 
 export const dynamic = "force-dynamic";
@@ -51,10 +51,10 @@ export default async function PublicInquiriesPage({ searchParams }: InquiriesPag
       <div className="border-b border-gray-200 pb-5 sm:flex sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold leading-7 text-gray-900 sm:truncate sm:text-3xl">
-            Inbound Website Inquiries
+            Inbound Website Enquiries
           </h1>
           <p className="mt-1 text-sm text-gray-500">
-            Real-time inquiries ingested from public portals with automatic CRM lead conversion and deduplication.
+            Real-time enquiries ingested from public portals with automatic CRM lead conversion and deduplication.
           </p>
         </div>
       </div>

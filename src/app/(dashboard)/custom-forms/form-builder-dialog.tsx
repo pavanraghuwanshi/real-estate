@@ -43,7 +43,7 @@ interface FormBuilderDialogProps {
 // Preset templates
 const PRESETS = [
   {
-    name: 'Real Estate Inquiry',
+    name: 'Real Estate Enquiry',
     desc: 'Capture property interest, budget, and contact info',
     fields: [
       { id: 'f_name', label: 'Full Name', type: 'text' as const, required: true, mapping: 'client_name' as const, placeholder: 'e.g. Rahul Sharma', order: 1 },
@@ -481,7 +481,7 @@ export function FormBuilderDialog({
                 type="text"
                 value={formName}
                 onChange={(e) => setFormName(e.target.value)}
-                placeholder="e.g. Luxury Apartment Pre-Launch Inquiries"
+                placeholder="e.g. Luxury Apartment Pre-Launch Enquiries"
                 className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 font-medium text-slate-900"
               />
             </div>

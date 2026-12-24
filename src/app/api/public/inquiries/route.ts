@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          error: "Full name and phone number are required to submit an inquiry.",
+          error: "Full name and phone number are required to submit an enquiry.",
         },
         { status: 400 }
       );
@@ -105,7 +105,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         success: false,
-        error: error.message || "Failed to process inquiry submission.",
+        error: error.message || "Failed to process enquiry submission.",
       },
       { status: 500 }
     );

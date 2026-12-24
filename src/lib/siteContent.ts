@@ -82,7 +82,7 @@ export const SITE_BLOCK_LABELS: Record<SiteBlockType, { label: string; help: str
   faq: { label: "FAQ", help: "Questions and answers that open on tap." },
   cta: { label: "Call to action", help: "Coloured banner with text and up to two buttons." },
   listings: { label: "Property listings", help: "Live properties from your CRM, filtered (e.g. Featured Layouts)." },
-  enquiry: { label: "Enquiry form", help: "Form with name, phone and your own extra fields; arrives in Website Inquiries." },
+  enquiry: { label: "Enquiry form", help: "Form with name, phone and your own extra fields; arrives in Website Enquiries." },
   offices: { label: "Our offices", help: "Head office and branches from Contact & Map." },
 };
 

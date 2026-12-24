@@ -132,7 +132,7 @@ export async function POST(
     return jsonResponse(
       {
         leadId: newLead._id,
-        message: "Thank you! Your inquiry has been submitted successfully.",
+        message: "Thank you! Your enquiry has been submitted successfully.",
       },
       201,
     );
