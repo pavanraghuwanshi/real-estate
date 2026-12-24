@@ -11,7 +11,11 @@ const {
   mockRecordAuditEvent,
   mockProcessWebhook,
   nullLean,
+  mockSendLeadAlertTest,
+  mockVerifySmtp,
 } = vi.hoisted(() => ({
+  mockSendLeadAlertTest: vi.fn(),
+  mockVerifySmtp: vi.fn(),
   mockProcessWebhook: vi.fn(),
   nullLean: () => ({ lean: () => Promise.resolve(null) }),
   mockGetAuthenticatedContext: vi.fn(),
@@ -48,6 +52,14 @@ vi.mock("@/models/Lead", () => ({
 }));
 vi.mock("@/services/whatsappWebhookService", () => ({
   processWhatsAppWebhook: mockProcessWebhook,
+}));
+vi.mock("@/services/leadNotificationService", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/services/leadNotificationService")>()),
+  sendLeadAlertTest: mockSendLeadAlertTest,
+}));
+vi.mock("@/services/emailService", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/services/emailService")>()),
+  verifySmtpAccount: mockVerifySmtp,
 }));
 vi.mock("@/services/auditService", () => ({
   recordAuditEvent: mockRecordAuditEvent,
@@ -356,5 +368,113 @@ describe("WhatsApp webhook endpoint", () => {
     mockProcessWebhook.mockRejectedValue(new Error("db down"));
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect((await post({ "x-hub-signature-256": sign("shh") })).status).toBe(500);
+  });
+});
+
+describe("New-lead email alert settings (each Admin's own account)", () => {
+  process.env.AUTH_SECRET ||= "test-secret-test-secret-test-secret-123";
+  const post = (config: any) =>
+    socialSettingsPost(
+      new NextRequest("https://crm.example.com/api/social-settings", {
+        method: "POST",
+        body: JSON.stringify({ platform: "leadNotifications", config }),
+      }),
+    );
+  // findOne(...).select(...).lean()
+  const stored = (leadNotifications: unknown) => ({
+    select: () => ({ lean: () => Promise.resolve(leadNotifications ? { _id: "s1", leadNotifications } : null) }),
+  });
+  const zoho = { host: "smtp.zoho.in", port: 465, user: "alerts@hb.in", pass: "app-pass", fromName: "HB" };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetAuthenticatedContext.mockResolvedValue(adminCtx);
+    mockSocialFindOne.mockReturnValue(stored(null));
+    mockSocialUpdateOne.mockResolvedValue({});
+    mockVerifySmtp.mockResolvedValue({ ok: true });
+  });
+
+  it("logs in to the new account, then saves it with the password encrypted", async () => {
+    const res = await post({ enabled: true, recipients: [" Sales@HB.in ", "sales@hb.in"], smtp: zoho });
+    expect(res.status).toBe(200);
+
+    expect(mockVerifySmtp).toHaveBeenCalledWith(
+      expect.objectContaining({ host: "smtp.zoho.in", port: 465, secure: true, user: "alerts@hb.in", pass: "app-pass" }),
+    );
+    const [filter, update] = mockSocialUpdateOne.mock.calls[0];
+    expect(String(filter.adminId)).toBe(adminId);
+    expect(update.$set["leadNotifications.recipients"]).toEqual(["sales@hb.in"]);
+    const saved = update.$set["leadNotifications.smtp"];
+    expect(saved).toMatchObject({ host: "smtp.zoho.in", user: "alerts@hb.in", fromName: "HB" });
+    expect(saved.passEncrypted).toBeTruthy();
+    expect(saved.passEncrypted).not.toContain("app-pass");
+    expect(JSON.stringify(await res.json())).not.toContain("passEncrypted");
+  });
+
+  it("removes the display spaces from Gmail app passwords, but not from other passwords", async () => {
+    await post({
+      enabled: true,
+      recipients: ["sales@hb.in"],
+      smtp: { host: "smtp.gmail.com", port: 465, user: "hb@gmail.com", pass: "abcd efgh ijkl mnop" },
+    });
+    expect(mockVerifySmtp.mock.calls[0][0].pass).toBe("abcdefghijklmnop");
+
+    await post({ enabled: true, recipients: ["sales@hb.in"], smtp: { ...zoho, pass: "my pass word" } });
+    expect(mockVerifySmtp.mock.calls[1][0].pass).toBe("my pass word");
+  });
+
+  it("does not save an account it cannot log in to", async () => {
+    mockVerifySmtp.mockResolvedValue({ ok: false, error: "Login failed: check the email and password" });
+    const res = await post({ enabled: true, recipients: ["sales@hb.in"], smtp: zoho });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/Login failed/);
+    expect(mockSocialUpdateOne).not.toHaveBeenCalled();
+  });
+
+  it("keeps the saved password when the field is left blank for the same account", async () => {
+    const { encryptPassword } = await import("@/lib/auth/crypto");
+    mockSocialFindOne.mockReturnValue(
+      stored({
+        enabled: true,
+        recipients: ["sales@hb.in"],
+        smtp: { host: "smtp.zoho.in", port: 465, secure: true, user: "alerts@hb.in", passEncrypted: encryptPassword("old-pass") },
+      }),
+    );
+    await post({ enabled: true, recipients: ["sales@hb.in"], smtp: { ...zoho, pass: "" } });
+    expect(mockVerifySmtp.mock.calls[0][0].pass).toBe("old-pass");
+
+    // A different username needs its own password.
+    const res = await post({ enabled: true, recipients: ["sales@hb.in"], smtp: { ...zoho, user: "other@hb.in", pass: "" } });
+    expect(res.status).toBe(400);
+  });
+
+  it("will not switch alerts on without an account or recipients", async () => {
+    expect((await post({ enabled: true, recipients: ["sales@hb.in"] })).status).toBe(400);
+    expect((await post({ enabled: true, recipients: [], smtp: zoho })).status).toBe(400);
+    expect((await post({ enabled: true, recipients: ["bad"], smtp: zoho })).status).toBe(400);
+    expect((await post({ enabled: true, recipients: ["a@b.in"], smtp: { ...zoho, host: "not a host" } })).status).toBe(400);
+    expect(mockSocialUpdateOne).not.toHaveBeenCalled();
+  });
+
+  it("sends a test from the account in the form without saving anything", async () => {
+    mockSendLeadAlertTest.mockResolvedValue({ ok: true });
+    const res = await post({ action: "test", recipients: ["sales@hb.in"], smtp: zoho });
+    expect(res.status).toBe(200);
+    expect(mockSendLeadAlertTest.mock.calls[0][0]).toMatchObject({ host: "smtp.zoho.in", pass: "app-pass" });
+    expect(mockSendLeadAlertTest.mock.calls[0][1]).toEqual(["sales@hb.in"]);
+    expect(mockSocialUpdateOne).not.toHaveBeenCalled();
+  });
+
+  it("removes the account and switches alerts off", async () => {
+    const res = await post({ action: "disconnect_account" });
+    expect(res.status).toBe(200);
+    const update = mockSocialUpdateOne.mock.calls[0][1];
+    expect(update.$unset).toHaveProperty("leadNotifications.smtp");
+    expect(update.$set).toEqual({ "leadNotifications.enabled": false });
+  });
+
+  it("is limited to Admins", async () => {
+    mockGetAuthenticatedContext.mockResolvedValue({ ...adminCtx, role: { ...adminCtx.role, slug: "agent" } });
+    expect((await post({ enabled: false, recipients: [] })).status).toBe(403);
   });
 });

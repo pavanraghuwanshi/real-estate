@@ -60,6 +60,26 @@ export interface IAdminSocialSettingsDocument extends Document {
     isActive: boolean;
   };
 
+  /** Email alerts sent when a new lead is created. */
+  leadNotifications?: {
+    enabled: boolean;
+    recipients: string[];
+    /** The Admin's own sending account. The password is stored encrypted. */
+    smtp?: {
+      host?: string;
+      port?: number;
+      secure?: boolean;
+      user?: string;
+      passEncrypted?: string;
+      fromName?: string;
+      fromEmail?: string;
+      verifiedAt?: Date;
+    };
+    lastSentAt?: Date;
+    /** Most recent delivery failure, cleared on the next success. */
+    lastError?: { message?: string; at?: Date };
+  };
+
   createdAt: Date;
   updatedAt: Date;
 }
@@ -124,9 +144,35 @@ const AdminSocialSettingsSchema = new Schema<IAdminSocialSettingsDocument>(
       },
       isActive: { type: Boolean, default: false },
     },
+    leadNotifications: {
+      enabled: { type: Boolean, default: false },
+      recipients: { type: [String], default: [] },
+      smtp: {
+        host: { type: String, trim: true },
+        port: { type: Number },
+        secure: { type: Boolean },
+        user: { type: String, trim: true },
+        passEncrypted: { type: String, select: false },
+        fromName: { type: String, trim: true },
+        fromEmail: { type: String, trim: true },
+        verifiedAt: { type: Date },
+      },
+      lastSentAt: { type: Date },
+      lastError: {
+        message: { type: String },
+        at: { type: Date },
+      },
+    },
   },
   { timestamps: true },
 );
+
+// In development the server keeps running while this file changes. A model
+// registered by an older version would silently drop newly added fields, so
+// register the current schema again. Production loads it exactly once.
+if (process.env.NODE_ENV !== "production" && mongoose.models.AdminSocialSettings) {
+  mongoose.deleteModel("AdminSocialSettings");
+}
 
 export const AdminSocialSettings: Model<IAdminSocialSettingsDocument> =
   mongoose.models.AdminSocialSettings ||

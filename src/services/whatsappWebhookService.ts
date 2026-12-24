@@ -10,6 +10,7 @@ import {
   runWhatsAppAutoReply,
   ListingInfo,
 } from "@/services/whatsappAutoReplyService";
+import { notifyNewLead } from "@/services/leadNotificationService";
 
 /**
  * Processes WhatsApp Cloud API `messages` webhooks for one Admin.
@@ -44,6 +45,10 @@ export interface WhatsAppWebhookOptions {
 const WEBSITE_CAMPAIGN = "Website WhatsApp button";
 /** Name used when WhatsApp didn't send the contact's profile name. */
 const PLACEHOLDER_NAME = "WhatsApp User";
+/** The same website enquiry again within this window is a repeat, not a new lead. */
+const REPEAT_ENQUIRY_WINDOW_MS = 24 * 60 * 60 * 1000;
+/** A contact writing again after this much silence starts a new enquiry (a new lead). */
+const RETURNING_CLIENT_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
 // For each status, the statuses it may replace (null = no status yet).
 const ALLOWED_PREVIOUS: Record<WhatsAppDeliveryStatus, (WhatsAppDeliveryStatus | null)[]> = {
@@ -137,14 +142,36 @@ async function attachToLead(
     ...(listing?.url ? { "Listing link": listing.url } : {}),
   };
 
-  if (match.length > 0) {
+  // The contact's most recent lead, if any.
+  const latest: any =
+    match.length > 0
+      ? await Lead.findOne({ adminId, isDeleted: { $ne: true }, $or: match })
+          .sort({ createdAt: -1 })
+          .select("_id preferredProperty createdAt updatedAt")
+          .lean()
+      : null;
+
+  // Each new enquiry gets its own lead. Messages within the same conversation,
+  // and a repeat of the same website enquiry, stay on the current lead.
+  const now = eventAt.getTime();
+  const isRepeatOfLatest =
+    latest &&
+    now - new Date(latest.createdAt).getTime() < REPEAT_ENQUIRY_WINDOW_MS &&
+    (listing?.title || null) === (latest.preferredProperty || null);
+  const startsNewEnquiry = latest
+    ? fromWebsite
+      ? !isRepeatOfLatest
+      : now - new Date(latest.updatedAt).getTime() > RETURNING_CLIENT_AFTER_MS
+    : true;
+
+  if (latest && !startsNewEnquiry) {
     const set: Record<string, unknown> = {};
     if (userId) set["rawSubmissionData.whatsappUserId"] = userId;
     for (const [k, v] of Object.entries(enquiryFields)) set[`rawSubmissionData.${k}`] = v;
     if (listing) set.preferredProperty = listing.title;
 
     const existing = await Lead.findOneAndUpdate(
-      { adminId, isDeleted: { $ne: true }, $or: match },
+      { _id: latest._id },
       {
         $push: {
           activityTimeline: listing
@@ -156,7 +183,7 @@ async function attachToLead(
         },
         ...(Object.keys(set).length ? { $set: set } : {}),
       },
-      { new: true, sort: { createdAt: -1 } },
+      { new: true },
     ).select("_id");
     if (existing) {
       // A lead created before we knew the contact's name: fill it in now.
@@ -202,10 +229,32 @@ async function attachToLead(
       "First message": text,
       ...enquiryFields,
     },
-    activityTimeline: [activity],
+    activityTimeline: [
+      listing
+        ? {
+            ...activity,
+            description: `Enquired on WhatsApp about ${listing.title}${fromWebsite ? " (from the website)" : ""}`,
+          }
+        : activity,
+      ...(latest
+        ? [
+            {
+              action: "returning_client",
+              description: `Returning client: earlier enquiry on ${new Date(latest.createdAt).toLocaleDateString("en-IN", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              })}.`,
+              timestamp: eventAt,
+              metadata: { previousLeadId: latest._id },
+            },
+          ]
+        : []),
+    ],
     adminId,
     createdById: adminId,
   });
+  notifyNewLead(lead);
   return { leadId: lead._id, created: true };
 }
 
@@ -339,6 +388,7 @@ export async function processWhatsAppWebhook(
               message: msg,
               text,
               listing,
+              newEnquiry: created,
             });
             if (outcome !== "ignored" && outcome !== "no_recipient") result.autoReplies++;
           } catch (err) {

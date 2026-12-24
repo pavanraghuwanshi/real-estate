@@ -9,6 +9,7 @@ import { Lead } from "@/models/Lead";
 import { User } from "@/models/User";
 import { jsonResponse, errorResponse } from "@/lib/apiResponse";
 import { recordAuditEvent } from "@/services/auditService";
+import { notifyNewLead } from "@/services/leadNotificationService";
 
 export const dynamic = "force-dynamic";
 
@@ -109,6 +110,7 @@ export async function POST(
       notes: `Captured via dynamic form slug: /forms/${publicSlug}`,
       createdById: admin._id,
     });
+    notifyNewLead(newLead);
 
     await recordAuditEvent({
       actor: {

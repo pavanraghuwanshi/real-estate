@@ -11,6 +11,18 @@ import {
   verifyWhatsAppCredentials,
 } from "@/services/whatsappService";
 import mongoose from "mongoose";
+import { encryptPassword, decryptPassword } from "@/lib/auth/crypto";
+import {
+  isValidEmail,
+  isValidHost,
+  verifySmtpAccount,
+  type SmtpAccount,
+} from "@/services/emailService";
+import {
+  MAX_LEAD_ALERT_RECIPIENTS,
+  publicLeadNotifications,
+  sendLeadAlertTest,
+} from "@/services/leadNotificationService";
 
 export const dynamic = "force-dynamic";
 
@@ -98,6 +110,9 @@ export async function POST(req: NextRequest) {
 
     if (platform === "whatsapp") {
       return await saveWhatsAppConfig(authContext, targetAdminId, config || {});
+    }
+    if (platform === "leadNotifications") {
+      return await saveLeadNotifications(authContext, targetAdminId, config || {});
     }
 
     let settings = await AdminSocialSettings.findOne({
@@ -331,4 +346,175 @@ async function saveWhatsAppConfig(
       hasAppSecret: Boolean(wa.appSecret),
     },
   });
+}
+
+/** Recipients from the form: trimmed, lower-cased, de-duplicated. */
+function parseRecipients(value: unknown): { list: string[] } | { error: string } {
+  if (!Array.isArray(value)) return { error: "Recipients must be a list of email addresses" };
+  const list = [...new Set(value.map((v) => String(v ?? "").trim().toLowerCase()).filter(Boolean))];
+  const bad = list.find((e) => !isValidEmail(e));
+  if (bad) return { error: `"${bad}" is not a valid email address` };
+  if (list.length > MAX_LEAD_ALERT_RECIPIENTS) {
+    return { error: `You can add up to ${MAX_LEAD_ALERT_RECIPIENTS} email addresses` };
+  }
+  return { list };
+}
+
+/**
+ * The sending account from the form. A blank password keeps the saved one,
+ * as long as the server and username are unchanged.
+ */
+function parseSmtpAccount(input: any, stored: any): { account: SmtpAccount } | { error: string } {
+  const host = String(input?.host ?? "").trim().toLowerCase();
+  const user = String(input?.user ?? "").trim();
+  const port = Number(input?.port);
+  const fromEmail = String(input?.fromEmail ?? "").trim().toLowerCase();
+  const fromName = String(input?.fromName ?? "").trim().slice(0, 80);
+  if (!isValidHost(host)) return { error: "Enter the mail server name, e.g. smtp.gmail.com" };
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return { error: "Enter a valid port (usually 465 or 587)" };
+  if (!user || user.length > 254) return { error: "Enter the email account's username (usually the email address)" };
+  if (fromEmail && !isValidEmail(fromEmail)) return { error: `"${fromEmail}" is not a valid sender address` };
+
+  let pass = String(input?.pass ?? "");
+  if (!pass) {
+    const sameAccount = stored?.host === host && stored?.user === user;
+    pass = sameAccount && stored?.passEncrypted ? decryptPassword(stored.passEncrypted) : "";
+    if (!pass) return { error: "Enter the email account's password (or app password)" };
+  }
+  // Google shows app passwords as "abcd efgh ijkl mnop"; the spaces are only for
+  // display. Gmail accepts nothing but app passwords, which never contain spaces.
+  if (host === "smtp.gmail.com") pass = pass.replace(/\s+/g, "");
+  if (pass.length > 512) return { error: "That password is too long" };
+
+  return {
+    account: {
+      host,
+      port,
+      secure: input?.secure === undefined ? port === 465 : Boolean(input.secure),
+      user,
+      pass,
+      fromName: fromName || undefined,
+      fromEmail: fromEmail || undefined,
+    },
+  };
+}
+
+/**
+ * New-lead email alerts, per Admin, sent from the Admin's own email account.
+ *   { enabled, recipients, smtp? }   save (a new account is logged in to before it is saved)
+ *   { action: "test", recipients, smtp? }  send a sample alert (nothing saved)
+ *   { action: "disconnect_account" }       remove the sending account
+ */
+async function saveLeadNotifications(
+  authContext: NonNullable<Awaited<ReturnType<typeof getAuthenticatedContext>>>,
+  targetAdminId: mongoose.Types.ObjectId,
+  config: Record<string, unknown>,
+) {
+  const existing: any = await AdminSocialSettings.findOne({ adminId: targetAdminId })
+    .select("+leadNotifications.smtp.passEncrypted")
+    .lean();
+  const stored = existing?.leadNotifications || {};
+
+  const audit = (values: Record<string, unknown>) =>
+    recordAuditEvent({
+      actor: {
+        userId: authContext.user._id.toString(),
+        name: authContext.user.name,
+        email: authContext.user.email,
+        roleSlug: authContext.role.slug,
+        parentAdminId: authContext.user.parentAdminId?.toString(),
+      },
+      action: "update",
+      entity: "admin_social_settings",
+      entityId: String(existing?._id ?? targetAdminId),
+      newValues: { platform: "leadNotifications", targetAdminId: targetAdminId.toString(), ...values },
+    });
+
+  const respond = async (message: string) => {
+    const fresh: any = await AdminSocialSettings.findOne({ adminId: targetAdminId })
+      .select("+leadNotifications.smtp.passEncrypted")
+      .lean();
+    return jsonResponse({ message, leadNotifications: publicLeadNotifications(fresh?.leadNotifications) });
+  };
+
+  if (config.action === "disconnect_account") {
+    await AdminSocialSettings.updateOne(
+      { adminId: targetAdminId },
+      {
+        $unset: { "leadNotifications.smtp": "", "leadNotifications.lastError": "" },
+        // Nothing can be sent without an account.
+        $set: { "leadNotifications.enabled": false },
+      },
+    );
+    await audit({ action: "disconnect_account" });
+    return respond("Email account removed and alerts switched off");
+  }
+
+  const parsed = parseRecipients(config.recipients ?? stored.recipients ?? []);
+  if ("error" in parsed) return errorResponse(parsed.error, 400);
+
+  // The account to use: from the form when given, otherwise the saved one.
+  let account: SmtpAccount | null = null;
+  if (config.smtp) {
+    const result = parseSmtpAccount(config.smtp, stored.smtp);
+    if ("error" in result) return errorResponse(result.error, 400);
+    account = result.account;
+  } else if (stored.smtp?.host && stored.smtp?.passEncrypted) {
+    const result = parseSmtpAccount({ ...stored.smtp, pass: "" }, stored.smtp);
+    account = "account" in result ? result.account : null;
+  }
+
+  if (config.action === "test") {
+    if (!parsed.list.length) return errorResponse("Add at least one email address to send a test", 400);
+    if (!account) return errorResponse("Connect the email account alerts are sent from first", 400);
+    const result = await sendLeadAlertTest(account, parsed.list, { businessName: authContext.user.name });
+    if (!result.ok) return errorResponse(`The test email could not be sent. ${result.error}`, 502);
+    return jsonResponse({ message: `Test email sent to ${parsed.list.join(", ")}` });
+  }
+
+  const enabled = config.enabled === undefined ? Boolean(stored.enabled) : config.enabled === true;
+  if (enabled && !parsed.list.length) {
+    return errorResponse("Add at least one email address to switch on lead alerts", 400);
+  }
+  if (enabled && !account) {
+    return errorResponse("Connect the email account alerts are sent from before switching them on", 400);
+  }
+
+  const set: Record<string, unknown> = {
+    "leadNotifications.enabled": enabled,
+    "leadNotifications.recipients": parsed.list,
+  };
+  if (config.smtp && account) {
+    // Log in before saving, so a wrong password shows up now, not when a lead arrives.
+    const check = await verifySmtpAccount(account);
+    if (!check.ok) return errorResponse(check.error, 400);
+    set["leadNotifications.smtp"] = {
+      host: account.host,
+      port: account.port,
+      secure: account.secure,
+      user: account.user,
+      passEncrypted: encryptPassword(account.pass),
+      fromName: account.fromName,
+      fromEmail: account.fromEmail,
+      verifiedAt: new Date(),
+    };
+  }
+
+  await AdminSocialSettings.updateOne(
+    { adminId: targetAdminId },
+    {
+      $set: set,
+      // Changed settings get a fresh start; old errors may not apply any more.
+      $unset: { "leadNotifications.lastError": "" },
+      $setOnInsert: { adminId: targetAdminId },
+    },
+    { upsert: true },
+  );
+  await audit({
+    enabled,
+    recipients: parsed.list.length,
+    ...(config.smtp && account ? { smtpHost: account.host, smtpUser: account.user } : {}),
+  });
+
+  return respond(enabled ? "Lead email alerts saved and switched on" : "Lead email alerts saved (switched off)");
 }

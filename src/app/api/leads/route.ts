@@ -10,6 +10,7 @@ import { softDeleteConflictResponse } from '@/lib/softDelete';
 import { recordAuditEvent } from '@/services/auditService';
 import { buildLeadScopeFilter } from '@/lib/leadScoping';
 import mongoose from 'mongoose';
+import { notifyNewLead } from "@/services/leadNotificationService";
 
 export const dynamic = 'force-dynamic';
 
@@ -290,6 +291,7 @@ export async function POST(req: NextRequest) {
 
     newLead.clientId = client._id;
     await newLead.save();
+    notifyNewLead(newLead);
 
     await recordAuditEvent({
       actor: {

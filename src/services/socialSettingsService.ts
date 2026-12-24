@@ -10,6 +10,7 @@ import { FormAdminAssignment } from "@/models/CustomForm";
 import { generateWhatsAppVerifyToken } from "@/services/whatsappService";
 import { WhatsAppMessage } from "@/models/WhatsAppMessage";
 import { WebsiteSetting } from "@/models/WebsiteSetting";
+import { publicLeadNotifications } from "@/services/leadNotificationService";
 
 export interface AdminSocialSettingsPayload {
   settings: any;
@@ -31,7 +32,7 @@ export async function getAdminSocialSettingsData(
   let settings: any = await AdminSocialSettings.findOne({
     adminId: targetAdminId,
   })
-    .select("+whatsapp.accessToken +whatsapp.appSecret")
+    .select("+whatsapp.accessToken +whatsapp.appSecret +leadNotifications.smtp.passEncrypted")
     .lean();
 
   if (!settings) {
@@ -79,6 +80,8 @@ export async function getAdminSocialSettingsData(
       hasAppSecret: Boolean(appSecret),
     };
   }
+
+  settings.leadNotifications = publicLeadNotifications(settings.leadNotifications);
 
   const [gcalConfig, metaConn, gadsConfig]: [any, any, any] = await Promise.all([
     GoogleCalendarConfig.findOne({ adminId: targetAdminId }).lean(),

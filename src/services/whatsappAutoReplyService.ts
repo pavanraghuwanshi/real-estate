@@ -55,6 +55,8 @@ export interface AutoReplyContext {
   /** Human-readable summary of the inbound message. */
   text: string;
   listing?: ListingInfo | null;
+  /** This message started a new lead (a new enquiry): ask the questions again. */
+  newEnquiry?: boolean;
 }
 
 export type AutoReplyOutcome =
@@ -490,14 +492,14 @@ export async function runWhatsAppAutoReply(ctx: AutoReplyContext): Promise<AutoR
   // A finished chat stays quiet (an advisor takes over). A website enquiry is
   // never read as an answer: a new listing restarts the questions, the same
   // listing again just repeats the current question.
-  if (finished && !listingDoc) return "ignored";
-  if (listingDoc && conv.listing?.title === listingDoc.title) {
+  if (finished && !listingDoc && !ctx.newEnquiry) return "ignored";
+  if (!ctx.newEnquiry && listingDoc && conv.listing?.title === listingDoc.title) {
     if (finished) return "ignored";
     const prompt = promptFor(conv.step, to, conv.answers || {}, "");
     if (prompt) await send(ctx, prompt);
     return "reprompted";
   }
-  if (listingDoc) {
+  if (listingDoc || ctx.newEnquiry) {
     const restarted = await WhatsAppConversation.updateOne(
       { _id: conv._id, step: conv.step },
       {
@@ -506,10 +508,17 @@ export async function runWhatsAppAutoReply(ctx: AutoReplyContext): Promise<AutoR
           answers: seeded,
           retries: 0,
           leadId: ctx.leadId,
-          listing: listingDoc,
+          ...(listingDoc ? { listing: listingDoc } : {}),
           ...(startStep === "completed" ? { completedAt: new Date() } : {}),
         },
-        ...(startStep === "completed" ? {} : { $unset: { completedAt: "" } }),
+        ...(listingDoc && startStep === "completed"
+          ? {}
+          : {
+              $unset: {
+                ...(listingDoc ? {} : { listing: "" }),
+                ...(startStep === "completed" ? {} : { completedAt: "" }),
+              },
+            }),
       },
     );
     if (!restarted.modifiedCount) return "ignored";

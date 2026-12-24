@@ -463,6 +463,23 @@ describe("runWhatsAppAutoReply", () => {
     expect(sentPayloads()[0].text.body).toContain("*Villa* (₹ 2 Cr)");
   });
 
+  it("restarts a finished chat when the message started a new lead (a returning client)", async () => {
+    mockConvUpdateOne.mockResolvedValueOnce({ upsertedCount: 0 });
+    mockConvFindOne.mockReturnValue(
+      leanResolving({ _id: "c1", step: "completed", answers: { intent: "buy" }, listing: { kind: "property", title: "Old" } }),
+    );
+    mockConvUpdateOne.mockResolvedValueOnce({ modifiedCount: 1 });
+
+    const outcome = await runWhatsAppAutoReply(ctx(text("Hi again"), { newEnquiry: true }));
+
+    expect(outcome).toBe("started");
+    const update = mockConvUpdateOne.mock.calls[1][1];
+    expect(update.$set).toMatchObject({ step: "awaiting_intent", answers: {} });
+    // The old listing doesn't belong to the new enquiry.
+    expect(update.$unset).toEqual({ listing: "", completedAt: "" });
+    expect(sentPayloads()[0].interactive.action.buttons).toHaveLength(3);
+  });
+
   it("does not restart for the same listing it already handled", async () => {
     mockConvUpdateOne.mockResolvedValueOnce({ upsertedCount: 0 });
     mockConvFindOne.mockReturnValue(

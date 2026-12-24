@@ -9,7 +9,9 @@ const {
   mockFindListing,
   mockRunAutoReply,
   mockLeadUpdateOne,
+  mockLeadFindOne,
 } = vi.hoisted(() => ({
+  mockLeadFindOne: vi.fn(),
   mockLeadUpdateOne: vi.fn().mockResolvedValue({}),
   mockFindListing: vi.fn(),
   mockRunAutoReply: vi.fn(),
@@ -31,6 +33,7 @@ vi.mock("@/services/whatsappAutoReplyService", () => ({
 }));
 vi.mock("@/models/Lead", () => ({
   Lead: {
+    findOne: mockLeadFindOne,
     findOneAndUpdate: mockLeadFindOneAndUpdate,
     create: mockLeadCreate,
     updateOne: mockLeadUpdateOne,
@@ -45,6 +48,21 @@ import {
 const adminId = new mongoose.Types.ObjectId().toString();
 const PHONE_ID = "106540352242922";
 const selectResolving = (value: unknown) => ({ select: vi.fn().mockResolvedValue(value) });
+/** Lead.findOne(...).sort(...).select(...).lean(): the contact's latest lead. */
+const latestLeadIs = (value: unknown) =>
+  mockLeadFindOne.mockReturnValue({
+    sort: () => ({ select: () => ({ lean: () => Promise.resolve(value) }) }),
+  });
+// Meta's example message time (June 2025); lead ages are relative to it.
+const MSG_TIME = 1749416383 * 1000;
+const leadAged = (ms: number, extra: Record<string, unknown> = {}) => ({
+  _id: new mongoose.Types.ObjectId(),
+  createdAt: new Date(MSG_TIME - ms),
+  updatedAt: new Date(MSG_TIME - ms),
+  ...extra,
+});
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
 
 function webhook(value: Record<string, unknown>, phoneNumberId = PHONE_ID) {
   return {
@@ -90,6 +108,7 @@ describe("processWhatsAppWebhook: inbound messages", () => {
     mockFindListing.mockResolvedValue(null);
     mockMsgUpdateOne.mockResolvedValue({ upsertedCount: 1, modifiedCount: 0 });
     mockLeadFindOneAndUpdate.mockReturnValue(selectResolving(null));
+    latestLeadIs(null);
   });
 
   it("stores a new message, creates a WhatsApp lead keyed by BSUID, and links it", async () => {
@@ -116,7 +135,7 @@ describe("processWhatsAppWebhook: inbound messages", () => {
     );
 
     // Lead lookup tries the BSUID and the phone number.
-    const leadFilter = mockLeadFindOneAndUpdate.mock.calls[0][0];
+    const leadFilter = mockLeadFindOne.mock.calls[0][0];
     expect(leadFilter.$or).toEqual([
       { "rawSubmissionData.whatsappUserId": "US.13491208655302741918" },
       { clientPhone: { $regex: "6505551234$" } },
@@ -135,21 +154,36 @@ describe("processWhatsAppWebhook: inbound messages", () => {
     });
   });
 
-  it("adds later messages to an existing lead's timeline instead of creating a new lead", async () => {
-    mockLeadFindOneAndUpdate.mockReturnValue(
-      selectResolving({ _id: new mongoose.Types.ObjectId() }),
-    );
+  it("keeps messages of an ongoing conversation on the same lead", async () => {
+    const latest = leadAged(10 * MINUTE);
+    latestLeadIs(latest);
+    mockLeadFindOneAndUpdate.mockReturnValue(selectResolving({ _id: latest._id }));
 
     const result = await processWhatsAppWebhook(adminId, PHONE_ID, inboundFromSheena);
 
     expect(result).toMatchObject({ leadsUpdated: 1, leadsCreated: 0 });
     expect(mockLeadCreate).not.toHaveBeenCalled();
+    expect(mockLeadFindOneAndUpdate.mock.calls[0][0]).toEqual({ _id: latest._id });
     const update = mockLeadFindOneAndUpdate.mock.calls[0][1];
     expect(update.$push.activityTimeline.description).toContain("Does it come in another color?");
   });
 
+  it("starts a new lead when a client writes again after a week of silence", async () => {
+    const latest = leadAged(8 * DAY);
+    latestLeadIs(latest);
+    mockLeadCreate.mockResolvedValue({ _id: new mongoose.Types.ObjectId() });
+
+    const result = await processWhatsAppWebhook(adminId, PHONE_ID, inboundFromSheena);
+
+    expect(result).toMatchObject({ leadsCreated: 1, leadsUpdated: 0 });
+    expect(mockLeadFindOneAndUpdate).not.toHaveBeenCalled();
+    const timeline = mockLeadCreate.mock.calls[0][0].activityTimeline;
+    expect(timeline[1]).toMatchObject({ action: "returning_client", metadata: { previousLeadId: latest._id } });
+  });
+
   it("fills in the contact's name on a lead created without one", async () => {
     const leadId = new mongoose.Types.ObjectId();
+    latestLeadIs(leadAged(MINUTE, { _id: leadId }));
     mockLeadFindOneAndUpdate.mockReturnValue(selectResolving({ _id: leadId }));
 
     await processWhatsAppWebhook(adminId, PHONE_ID, inboundFromSheena);
@@ -201,7 +235,7 @@ describe("processWhatsAppWebhook: inbound messages", () => {
 
     await processWhatsAppWebhook(adminId, PHONE_ID, body);
 
-    expect(mockLeadFindOneAndUpdate.mock.calls[0][0].$or).toEqual([
+    expect(mockLeadFindOne.mock.calls[0][0].$or).toEqual([
       { "rawSubmissionData.whatsappUserId": "BR.999" },
     ]);
     expect(mockLeadCreate.mock.calls[0][0].clientPhone).toBe("BR.999");
@@ -236,6 +270,7 @@ describe("processWhatsAppWebhook: website enquiries and auto-reply", () => {
     mockLeadFindOneAndUpdate.mockReturnValue(selectResolving(null));
     mockLeadCreate.mockResolvedValue({ _id: new mongoose.Types.ObjectId() });
     mockFindListing.mockResolvedValue(null);
+    latestLeadIs(null);
   });
 
   it("tags the website's general enquiry on the new lead", async () => {
@@ -283,24 +318,42 @@ describe("processWhatsAppWebhook: website enquiries and auto-reply", () => {
     });
   });
 
-  it("updates an existing lead with the listing they asked about", async () => {
-    mockLeadFindOneAndUpdate.mockReturnValue(selectResolving({ _id: new mongoose.Types.ObjectId() }));
+  it("gives an enquiry about another listing its own lead, even from a known client", async () => {
+    const latest = leadAged(30 * MINUTE, { preferredProperty: "Skyline 4BHK" });
+    latestLeadIs(latest);
     mockFindListing.mockResolvedValue({ kind: "project", title: "Green Valley", url: "https://a/portal-projects/gv" });
-    await processWhatsAppWebhook(
+
+    const result = await processWhatsAppWebhook(
       adminId,
       PHONE_ID,
       websiteMessage("Hi, I'm interested in the project Green Valley.\nhttps://a/portal-projects/gv"),
     );
-    const update = mockLeadFindOneAndUpdate.mock.calls[0][1];
-    expect(update.$set).toMatchObject({
-      preferredProperty: "Green Valley",
-      "rawSubmissionData.Interested in": "Green Valley",
-      "rawSubmissionData.Enquiry from": "Website",
-    });
-    expect(update.$push.activityTimeline.description).toBe(
+
+    expect(result).toMatchObject({ leadsCreated: 1, leadsUpdated: 0 });
+    expect(mockLeadFindOneAndUpdate).not.toHaveBeenCalled();
+    const created = mockLeadCreate.mock.calls[0][0];
+    expect(created).toMatchObject({ leadTitle: "WhatsApp: Rahul Sharma · Green Valley", preferredProperty: "Green Valley" });
+    expect(created.activityTimeline[0].description).toBe("Enquired on WhatsApp about Green Valley (from the website)");
+    expect(created.activityTimeline[1].action).toBe("returning_client");
+  });
+
+  it("treats the same website enquiry again within a day as a repeat, not a new lead", async () => {
+    const latest = leadAged(2 * 60 * MINUTE, { preferredProperty: "Green Valley" });
+    latestLeadIs(latest);
+    mockLeadFindOneAndUpdate.mockReturnValue(selectResolving({ _id: latest._id }));
+    mockFindListing.mockResolvedValue({ kind: "project", title: "Green Valley", url: "https://a/portal-projects/gv" });
+
+    const result = await processWhatsAppWebhook(
+      adminId,
+      PHONE_ID,
+      websiteMessage("Hi, I'm interested in the project Green Valley.\nhttps://a/portal-projects/gv"),
+    );
+
+    expect(result).toMatchObject({ leadsCreated: 0, leadsUpdated: 1 });
+    expect(mockLeadCreate).not.toHaveBeenCalled();
+    expect(mockLeadFindOneAndUpdate.mock.calls[0][1].$push.activityTimeline.description).toBe(
       "Enquired on WhatsApp about Green Valley (from the website)",
     );
-    expect(mockLeadCreate).not.toHaveBeenCalled();
   });
 
   it("runs the auto-reply after the lead is saved, only when enabled", async () => {
@@ -315,6 +368,8 @@ describe("processWhatsAppWebhook: website enquiries and auto-reply", () => {
       businessName: "HB Property",
       waId: "919876543210",
       contactName: "Rahul Sharma",
+      // A new lead means a new enquiry: the auto-reply asks its questions again.
+      newEnquiry: true,
     });
 
     mockRunAutoReply.mockClear();

@@ -15,6 +15,7 @@ import {
   normalizeImportHeader,
   parseSpreadsheetBuffer,
 } from "@/lib/import/excelParser";
+import { notifyLeadsImported } from "@/services/leadNotificationService";
 
 export const dynamic = "force-dynamic";
 
@@ -159,6 +160,7 @@ export async function POST(req: NextRequest) {
     };
 
     let importedCount = 0;
+    const importedLeads: { clientName?: string; clientPhone?: string; adminId: unknown }[] = [];
     const errors: Array<{ row: number; error: string }> = [];
     const createdById = new mongoose.Types.ObjectId(authContext.user._id);
 
@@ -324,6 +326,11 @@ export async function POST(req: NextRequest) {
         newLead.clientId = client._id;
         await newLead.save();
         importedCount++;
+        importedLeads.push({
+          clientName: newLead.clientName,
+          clientPhone: newLead.clientPhone,
+          adminId: resolvedAdminId,
+        });
       } catch (rowErr: any) {
         errors.push({
           row: rowNumber,
@@ -351,6 +358,9 @@ export async function POST(req: NextRequest) {
         formName: activeForm?.name || "Default",
       },
     });
+
+    // One summary email for the whole file, not one per row.
+    notifyLeadsImported(resolvedAdminId, importedLeads, fileEntry.name);
 
     return jsonResponse({
       importedCount,

@@ -17,6 +17,7 @@ import { MetaAdsModal } from "./MetaAdsModal";
 import { GoogleAdsModal } from "./GoogleAdsModal";
 import { GoogleCalendarModal } from "./GoogleCalendarModal";
 import { LinkedInAdsModal } from "./LinkedInAdsModal";
+import { LeadEmailAlertsCard } from "./LeadEmailAlertsCard";
 
 interface LeadSocialMediaInitialData {
   adminId: string;
@@ -501,6 +502,8 @@ export function LeadSocialMediaClient({
           onDisconnect={() => handleDisconnect("whatsapp")}
         />
       </div>
+
+      <LeadEmailAlertsCard initial={initialData?.settings?.leadNotifications} />
 
 
       {isMetaOpen && (
