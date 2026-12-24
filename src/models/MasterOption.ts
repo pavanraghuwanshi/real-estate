@@ -2,6 +2,7 @@ import mongoose, { Document, Model, Schema, Types } from "mongoose";
 
 export type MasterCategory =
   | "property_types"
+  | "project_types"
   | "transaction_types"
   | "property_statuses"
   | "lead_sources"
@@ -47,6 +48,7 @@ const MasterOptionSchema = new Schema<IMasterOptionDocument>(
       required: true,
       enum: [
         "property_types",
+        "project_types",
         "transaction_types",
         "property_statuses",
         "lead_sources",

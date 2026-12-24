@@ -178,7 +178,7 @@ export function ProjectsClient({
   // Master Settings Options Extracted & Filtered
   const projectTypeSelectOptions: SearchOption[] = useMemo(() => {
     const active = liveMasterOptions
-      .filter((o) => o.category === "property_types" && o.isActive)
+      .filter((o) => o.category === "project_types" && o.isActive)
       .sort((a, b) => a.displayOrder - b.displayOrder);
     if (active.length > 0) {
       return active.map((o) => ({ value: o.label, label: o.label }));
@@ -188,6 +188,7 @@ export function ProjectsClient({
       { value: "Commercial", label: "Commercial" },
       { value: "Mixed-Use", label: "Mixed-Use" },
       { value: "Township", label: "Township" },
+      { value: "Plotted", label: "Plotted" },
     ];
   }, [liveMasterOptions]);
 

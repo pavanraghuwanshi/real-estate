@@ -50,6 +50,7 @@ interface MasterSettingsClientProps {
 // Only the 5 property categories allow Add / Edit for tenant admins
 const EDITABLE_CATEGORIES = [
   "property_types",
+  "project_types",
   "transaction_types",
   "property_statuses",
   "amenities",
@@ -59,6 +60,7 @@ const EDITABLE_CATEGORIES = [
 
 const CATEGORIES = [
   { key: "property_types", label: "Property Types", icon: Building },
+  { key: "project_types", label: "Project Types (Category)", icon: Layers },
   { key: "transaction_types", label: "Transaction Types", icon: Sliders },
   { key: "property_statuses", label: "Property Statuses", icon: Tag },
   { key: "amenities", label: "Amenities", icon: Sparkles },

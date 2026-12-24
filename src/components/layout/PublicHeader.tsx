@@ -48,6 +48,7 @@ export function PublicHeader({
   const searchParams = useSearchParams();
   const txType = searchParams?.get("transactionType") || "";
   const categoryParam = searchParams?.get("category") || "";
+  const openModalParam = searchParams?.get("open") || "";
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -162,6 +163,14 @@ export function PublicHeader({
   const showPostRequirement = navVis.postRequirement !== false;
   const showListProperty =
     settings?.enableGuestPropertyListing === true && navVis.listProperty !== false;
+
+  useEffect(() => {
+    if (openModalParam === "list-property" && showListProperty) {
+      setRegisterOpen(true);
+    } else if (openModalParam === "post-requirement" && showPostRequirement) {
+      setRequirementOpen(true);
+    }
+  }, [openModalParam, showListProperty, showPostRequirement]);
 
   // Clicking a link to the page that is already open does nothing in a
   // client-side navigation, so visitors think the button is broken. Reload

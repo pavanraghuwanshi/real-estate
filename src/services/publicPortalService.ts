@@ -518,11 +518,26 @@ export async function getPublicProperties(
   if (params.adminId) {
     query.adminId = params.adminId;
   }
+  const toMultiRegex = (raw: string) => {
+    const parts = raw
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parts.length === 0) return null;
+    if (parts.length === 1) {
+      return new RegExp(`^\\s*${escapeRegExp(parts[0])}\\s*$`, "i");
+    }
+    return {
+      $in: parts.map((p) => new RegExp(`^\\s*${escapeRegExp(p)}\\s*$`, "i")),
+    };
+  };
   if (params.category) {
-    query.propertyCategory = params.category;
+    const catFilter = toMultiRegex(String(params.category));
+    if (catFilter) query.propertyCategory = catFilter as any;
   }
   if (params.propertyType) {
-    query.propertyType = params.propertyType;
+    const typeFilter = toMultiRegex(String(params.propertyType));
+    if (typeFilter) query.propertyType = typeFilter as any;
   }
   if (params.transactionType) {
     query.transactionType = params.transactionType;
@@ -723,7 +738,17 @@ export async function getPublicProjects(
     query.adminId = params.adminId;
   }
   if (params.projectType) {
-    query.projectType = params.projectType as any;
+    const parts = String(params.projectType)
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parts.length === 1) {
+      query.projectType = new RegExp(`^\\s*${escapeRegExp(parts[0])}\\s*$`, "i") as any;
+    } else if (parts.length > 1) {
+      query.projectType = {
+        $in: parts.map((p) => new RegExp(`^\\s*${escapeRegExp(p)}\\s*$`, "i")),
+      } as any;
+    }
   }
   if (params.city) {
     query["location.city"] = { $regex: new RegExp(`^\\s*${escapeRegExp(String(params.city).trim())}\\s*$`, "i") };

@@ -13,6 +13,7 @@ export const dynamic = "force-dynamic";
 
 const VALID_CATEGORIES: MasterCategory[] = [
   "property_types",
+  "project_types",
   "transaction_types",
   "property_statuses",
   "lead_sources",
