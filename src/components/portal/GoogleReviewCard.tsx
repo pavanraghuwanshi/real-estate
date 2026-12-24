@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { ExternalLink, QrCode, Star } from "lucide-react";
 
 interface GoogleReviewCardProps {
@@ -18,6 +19,7 @@ export function GoogleReviewCard({
   heading,
   description,
 }: GoogleReviewCardProps) {
+  const reduceMotion = useReducedMotion();
   const qr = qrImageUrl?.trim();
   const link = reviewUrl?.trim();
   if (!qr && !link) return null;
@@ -40,7 +42,32 @@ export function GoogleReviewCard({
           <div className="inline-flex items-center gap-2 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-[11px] font-bold text-amber-800">
             <span className="flex items-center gap-0.5 text-amber-500">
               {Array.from({ length: 5 }).map((_, i) => (
-                <Star key={i} className="size-3.5 fill-amber-400 text-amber-400" />
+                <motion.span
+                  key={i}
+                  className="inline-flex"
+                  animate={
+                    reduceMotion
+                      ? undefined
+                      : {
+                          scale: [1, 1.28, 1],
+                          rotate: [0, -10, 10, 0],
+                          y: [0, -2, 0],
+                        }
+                  }
+                  transition={
+                    reduceMotion
+                      ? undefined
+                      : {
+                          duration: 1.6,
+                          repeat: Infinity,
+                          repeatDelay: 1.2,
+                          delay: i * 0.14,
+                          ease: "easeInOut",
+                        }
+                  }
+                >
+                  <Star className="size-3.5 fill-amber-400 text-amber-400" />
+                </motion.span>
               ))}
             </span>
             <span>Google Reviews</span>

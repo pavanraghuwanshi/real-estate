@@ -20,6 +20,8 @@ const PUBLIC_PATHS = [
   "/portal-legal",
   "/portal-contact",
   "/portal-page",
+  "/portal-list-property",
+  "/portal-post-requirement",
   "/forms",
   "/api/forms/submit",
   "/api/public",
