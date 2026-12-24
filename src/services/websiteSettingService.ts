@@ -115,6 +115,12 @@ export async function getWebsiteSettingsByAdminId(adminId: string, opts: { withD
     },
     newsItems: [],
     testimonials: [],
+    googleReview: {
+      qrImageUrl: "",
+      reviewUrl: "",
+      heading: "",
+      description: "",
+    },
     navbarVisibility: {
       home: true,
       buy: true,
@@ -320,6 +326,12 @@ export function buildWebsiteSettingsFields(payload: Partial<IWebsiteSettingDocum
     aboutUs: normalizedAboutUs,
     newsItems: normalizedNewsItems,
     testimonials: normalizedTestimonials,
+    googleReview: {
+      qrImageUrl: String((payload as any).googleReview?.qrImageUrl || "").trim(),
+      reviewUrl: String((payload as any).googleReview?.reviewUrl || "").trim(),
+      heading: String((payload as any).googleReview?.heading || "").trim(),
+      description: String((payload as any).googleReview?.description || "").trim(),
+    },
     navbarVisibility: normalizedNavbarVisibility,
     homeTemplate: normalizedHomeTemplate,
     enable3dEffects: normalizedEnable3dEffects,

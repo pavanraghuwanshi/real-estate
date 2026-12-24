@@ -133,6 +133,12 @@ export interface IWebsiteSettingDocument extends Document {
     url: string;
   }>;
   testimonials?: IWebsiteTestimonialItem[];
+  googleReview?: {
+    qrImageUrl?: string;
+    reviewUrl?: string;
+    heading?: string;
+    description?: string;
+  };
   navbarVisibility?: IWebsiteNavbarVisibility;
   homeTemplate?: "default" | "template1" | "template2";
   /** Interactive 3D effects for template2 (treated as enabled unless false). */
@@ -324,6 +330,12 @@ const WebsiteSettingSchema = new Schema<IWebsiteSettingDocument>(
         },
       },
     ],
+    googleReview: {
+      qrImageUrl: { type: String, trim: true, default: "" },
+      reviewUrl: { type: String, trim: true, default: "" },
+      heading: { type: String, trim: true, default: "" },
+      description: { type: String, trim: true, default: "" },
+    },
     homeTemplate: {
       type: String,
       enum: ["default", "template1", "template2"],

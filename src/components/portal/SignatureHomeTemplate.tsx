@@ -18,6 +18,7 @@
 import { getSiteContent } from "@/lib/siteContent";
 import { getSiteText, type SiteText } from "@/lib/siteText";
 import { BadgeRow, SiteButtons, WhyChooseSection, makeToHref } from "@/components/portal/SiteContentBlocks";
+import { GoogleReviewCard } from "@/components/portal/GoogleReviewCard";
 import React, { useState } from "react";
 import Link from "next/link";
 import {
@@ -1126,7 +1127,7 @@ export function SignatureHomeTemplate({
       )}
 
       {/* =========================== TESTIMONIALS ========================== */}
-      {testimonials.length > 0 && (
+      {(testimonials.length > 0 || settings?.googleReview?.qrImageUrl || settings?.googleReview?.reviewUrl) && (
         <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-16 sm:mt-24">
           <FadeUp>
             <SectionHeading
@@ -1139,6 +1140,7 @@ export function SignatureHomeTemplate({
               }
             />
           </FadeUp>
+          {testimonials.length > 0 && (
           <div className="grid md:grid-cols-3 gap-4">
             {testimonials.map((item, idx) => (
               <FadeUp key={`${item.name}-${idx}`} delay={idx * 0.08}>
@@ -1176,6 +1178,21 @@ export function SignatureHomeTemplate({
               </FadeUp>
             ))}
           </div>
+          )}
+
+          {(settings?.googleReview?.qrImageUrl || settings?.googleReview?.reviewUrl) && (
+            <FadeUp delay={0.12}>
+              <div className={testimonials.length > 0 ? "mt-8" : ""}>
+                <GoogleReviewCard
+                  qrImageUrl={settings?.googleReview?.qrImageUrl}
+                  reviewUrl={settings?.googleReview?.reviewUrl}
+                  companyName={displayName}
+                  heading={settings?.googleReview?.heading}
+                  description={settings?.googleReview?.description}
+                />
+              </div>
+            </FadeUp>
+          )}
         </section>
       )}
 

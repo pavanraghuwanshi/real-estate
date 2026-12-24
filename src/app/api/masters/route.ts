@@ -50,9 +50,7 @@ export async function GET(req: NextRequest) {
       hasPermission(authContext.role, "properties", "view") ||
       hasPermission(authContext.role, "properties", "create") ||
       hasPermission(authContext.role, "properties", "edit") ||
-      hasPermission(authContext.role, "leads", "view") ||
-      hasPermission(authContext.role, "website_management", "view") ||
-      hasPermission(authContext.role, "website_management", "edit");
+      hasPermission(authContext.role, "leads", "view");
 
     if (!canReadMasters) {
       return errorResponse("Forbidden: You lack permission to view master settings", 403);
