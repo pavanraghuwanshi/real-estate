@@ -1,5 +1,9 @@
 import { connectToDatabase } from "@/lib/mongodb/db";
 import { resolveEffectivePropertyCategory } from "@/lib/propertyFormHelpers";
+import {
+  normalizePropertyWebsiteSections,
+  type PropertyWebsiteSections,
+} from "@/lib/propertyWebsiteSections";
 import { normalizeSocialMediaUrls } from "@/lib/socialMediaUtils";
 import { Property, IPropertyDocument } from "@/models/Property";
 import { Project, IProjectDocument } from "@/models/Project";
@@ -118,6 +122,7 @@ export interface SanitizedPublicProperty {
       }>;
     }>;
   };
+  websiteSections?: PropertyWebsiteSections;
   featuredProperty: boolean;
   publishedAt?: string;
   project?: {
@@ -306,6 +311,9 @@ export function sanitizePublicProperty(doc: any): SanitizedPublicProperty {
         }
       : undefined,
     amenities: property.amenities || [],
+    websiteSections: normalizePropertyWebsiteSections(
+      property.publishing?.websiteSections,
+    ),
     media: (() => {
       const hiddenSet = new Set<string>(
         Array.isArray(property.media?.hiddenWebsiteImages)

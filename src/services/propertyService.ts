@@ -7,6 +7,10 @@ import { User } from "@/models/User";
 import { MasterOption } from "@/models/MasterOption";
 import { resolveEffectivePropertyCategory } from "@/lib/propertyFormHelpers";
 import { normalizeSocialMediaUrls } from "@/lib/socialMediaUtils";
+import {
+  normalizePropertyWebsiteSections,
+  type PropertyWebsiteSections,
+} from "@/lib/propertyWebsiteSections";
 
 export interface SsrPropertyItem {
   _id: string;
@@ -59,6 +63,7 @@ export interface SsrPropertyItem {
     featuredProperty: boolean;
     slug?: string;
     unpublishReason?: string;
+    websiteSections?: PropertyWebsiteSections;
   };
   media?: {
     featuredImage?: string;
@@ -290,6 +295,9 @@ export async function getSsrProperties({
       featuredProperty: Boolean(doc.publishing?.featuredProperty),
       slug: doc.publishing?.seo?.slug || doc.propertyId?.toLowerCase(),
       unpublishReason: doc.publishing?.unpublishReason,
+      websiteSections: normalizePropertyWebsiteSections(
+        doc.publishing?.websiteSections,
+      ),
     },
     media: {
       featuredImage: doc.media?.featuredImage || "",

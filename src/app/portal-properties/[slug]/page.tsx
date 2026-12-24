@@ -267,14 +267,16 @@ export default async function PublicPropertyDetailPage({
               <span className="hidden sm:inline text-slate-400">/</span>
               <span className="hidden sm:inline truncate text-slate-500 max-w-[50vw]">{property.title}</span>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="rounded-full bg-white border border-slate-200 px-3 py-1.5 text-[11px] font-semibold text-slate-600">
-                {w("pw_p_id", { id: property.propertyId })}
-              </span>
-              <span className="rounded-full bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white">
-                {w("pw_tx_for", { type: property.transactionType })}
-              </span>
-            </div>
+            {property.websiteSections?.propertyIdBadge !== false && (
+              <div className="flex items-center gap-2">
+                <span className="rounded-full bg-white border border-slate-200 px-3 py-1.5 text-[11px] font-semibold text-slate-600">
+                  {w("pw_p_id", { id: property.propertyId })}
+                </span>
+                <span className="rounded-full bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white">
+                  {w("pw_tx_for", { type: property.transactionType })}
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Title + price */}
@@ -301,84 +303,115 @@ export default async function PublicPropertyDetailPage({
                 <h1 className="mt-4 text-[28px] sm:text-5xl lg:text-6xl font-semibold tracking-tight text-slate-900 leading-[1.1] sm:leading-[1.02] break-words">
                   {property.title}
                 </h1>
-                <p className="mt-3 flex items-start sm:items-center gap-2 text-sm sm:text-base text-slate-500">
-                  {/* icon aligned with the first line when the address wraps */}
-                  <MapPin className="size-4 shrink-0 mt-0.5 sm:mt-0" strokeWidth={1.8} />
-                  <span>
-                    {[property.location.landmark, property.location.city, property.location.state]
-                      .filter(Boolean)
-                      .join(", ")}
-                  </span>
-                </p>
-              </div>
-              <div className="lg:text-right">
-                <div className="text-xs font-medium text-slate-500">
-                  {property.transactionType === "Rent" ? w("pw_p_rent_label") : w("pw_p_price_label")}
-                </div>
-                <div className="text-3xl sm:text-5xl font-semibold tracking-tight text-slate-900">
-                  {displayPrice}
-                </div>
-                {(unitRate || property.pricing.isNegotiable) && (
-                  <div className="mt-1 flex flex-wrap lg:justify-end gap-2 text-xs text-slate-500">
-                    {unitRate && <span>{unitRate}</span>}
-                    {property.pricing.isNegotiable && (
-                      <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-700">
-                        {w("pw_p_negotiable")}
-                      </span>
-                    )}
-                  </div>
+                {property.websiteSections?.location !== false && (
+                  <p className="mt-3 flex items-start sm:items-center gap-2 text-sm sm:text-base text-slate-500">
+                    {/* icon aligned with the first line when the address wraps */}
+                    <MapPin className="size-4 shrink-0 mt-0.5 sm:mt-0" strokeWidth={1.8} />
+                    <span>
+                      {[property.location.landmark, property.location.city, property.location.state]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </span>
+                  </p>
                 )}
               </div>
+              {property.websiteSections?.price !== false && (
+                <div className="lg:text-right">
+                  <div className="text-xs font-medium text-slate-500">
+                    {property.transactionType === "Rent" ? w("pw_p_rent_label") : w("pw_p_price_label")}
+                  </div>
+                  <div className="text-3xl sm:text-5xl font-semibold tracking-tight text-slate-900">
+                    {displayPrice}
+                  </div>
+                  {(unitRate || property.pricing.isNegotiable) && (
+                    <div className="mt-1 flex flex-wrap lg:justify-end gap-2 text-xs text-slate-500">
+                      {unitRate && <span>{unitRate}</span>}
+                      {property.pricing.isNegotiable && (
+                        <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-700">
+                          {w("pw_p_negotiable")}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </Reveal>
 
           {/* Main layout */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
-            <div className="lg:col-span-8 space-y-8 min-w-0">
-              {uniqueImages.length > 0 ? (
-                <GalleryImageSlider
-                  images={uniqueImages}
-                  title={property.title}
-                  badgeText={property.featuredProperty ? w("pw_p_featured") : w("pw_tx_for", { type: property.transactionType })}
-                />
-              ) : (
-                <div className="grid aspect-[16/10] place-items-center rounded-[32px] bg-gradient-to-br from-slate-200 to-slate-100">
-                  <Building className="size-16 text-slate-400" strokeWidth={1.2} />
-                </div>
+            <div className={`${property.websiteSections?.inquiryForm === false ? "lg:col-span-12" : "lg:col-span-8"} space-y-8 min-w-0`}>
+              {property.websiteSections?.gallery !== false && (
+                uniqueImages.length > 0 ? (
+                  <GalleryImageSlider
+                    images={uniqueImages}
+                    title={property.title}
+                    badgeText={property.featuredProperty ? w("pw_p_featured") : w("pw_tx_for", { type: property.transactionType })}
+                  />
+                ) : (
+                  <div className="grid aspect-[16/10] place-items-center rounded-[32px] bg-gradient-to-br from-slate-200 to-slate-100">
+                    <Building className="size-16 text-slate-400" strokeWidth={1.2} />
+                  </div>
+                )
               )}
 
-              <Reveal>
-                <h2 className={`${sectionTitle} mb-4`}>{w("pw_p_overview")}</h2>
-                <PropertyOverviewSpecs
-                  carpetArea={property.areaDetails?.carpetArea}
-                  areaUnit={property.areaDetails?.areaUnit}
-                  bedrooms={
-                    property.residentialSpecs?.showBedroomsOnWebsite !== false
-                      ? property.residentialSpecs?.bedrooms
-                      : undefined
-                  }
-                  bathrooms={
-                    property.residentialSpecs?.showBathroomsOnWebsite !== false
-                      ? property.residentialSpecs?.bathrooms
-                      : undefined
-                  }
-                  balconies={property.residentialSpecs?.balconies}
-                  furnishing={
-                    property.residentialSpecs?.showFurnishingOnWebsite !== false
-                      ? property.residentialSpecs?.furnishing
-                      : undefined
-                  }
-                  facing={property.residentialSpecs?.facing}
-                  floorNo={property.residentialSpecs?.floorNumber}
-                  totalFloors={property.residentialSpecs?.totalFloors}
-                  propertyType={property.propertyType}
-                  propertyCategory={property.propertyCategory}
-                  officeNumber={officeNumber}
-                  text={w}
-                />
-              </Reveal>
+              {property.websiteSections?.overview !== false && (
+                <Reveal>
+                  <h2 className={`${sectionTitle} mb-4`}>{w("pw_p_overview")}</h2>
+                  <PropertyOverviewSpecs
+                    carpetArea={
+                      property.websiteSections?.carpetArea !== false
+                        ? property.areaDetails?.carpetArea
+                        : undefined
+                    }
+                    areaUnit={property.areaDetails?.areaUnit}
+                    bedrooms={
+                      property.websiteSections?.bedrooms !== false &&
+                      property.residentialSpecs?.showBedroomsOnWebsite !== false
+                        ? property.residentialSpecs?.bedrooms
+                        : undefined
+                    }
+                    bathrooms={
+                      property.websiteSections?.bathrooms !== false &&
+                      property.residentialSpecs?.showBathroomsOnWebsite !== false
+                        ? property.residentialSpecs?.bathrooms
+                        : undefined
+                    }
+                    balconies={
+                      property.websiteSections?.balconies !== false
+                        ? property.residentialSpecs?.balconies
+                        : undefined
+                    }
+                    furnishing={
+                      property.websiteSections?.furnishing !== false &&
+                      property.residentialSpecs?.showFurnishingOnWebsite !== false
+                        ? property.residentialSpecs?.furnishing
+                        : undefined
+                    }
+                    facing={
+                      property.websiteSections?.facing !== false
+                        ? property.residentialSpecs?.facing
+                        : undefined
+                    }
+                    floorNo={
+                      property.websiteSections?.floor !== false
+                        ? property.residentialSpecs?.floorNumber
+                        : undefined
+                    }
+                    totalFloors={
+                      property.websiteSections?.floor !== false
+                        ? property.residentialSpecs?.totalFloors
+                        : undefined
+                    }
+                    propertyType={property.propertyType}
+                    propertyCategory={property.propertyCategory}
+                    officeNumber={officeNumber}
+                    text={w}
+                  />
+                </Reveal>
+              )}
 
-              {property.areaDetails?.areaDescription && (
+              {property.websiteSections?.description !== false && property.areaDetails?.areaDescription && (
                 <Reveal>
                   <div className={sectionCard}>
                     <h2 className={sectionTitle}>{w("pw_p_about")}</h2>
@@ -389,7 +422,7 @@ export default async function PublicPropertyDetailPage({
                 </Reveal>
               )}
 
-              {showAmenitiesSection && (
+              {property.websiteSections?.amenities !== false && showAmenitiesSection && (
                 <Reveal>
                   <div className={sectionCard}>
                     <h2 className={sectionTitle}>{w("pw_p_amenities")}</h2>
@@ -413,7 +446,7 @@ export default async function PublicPropertyDetailPage({
                 </Reveal>
               )}
 
-              {(() => {
+              {property.websiteSections?.videos !== false && (() => {
                 const socialUrls = normalizeSocialMediaUrls(
                   property.media?.socialMediaUrls,
                   property.media?.socialMediaUrl,
@@ -438,13 +471,18 @@ export default async function PublicPropertyDetailPage({
             </div>
 
             {/* Sticky sidebar */}
+            {property.websiteSections?.inquiryForm !== false && (
             <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
               <PropertyDetailInquiryForm
                 propertyId={property.id}
                 propertyTitle={property.title}
                 propertyCode={property.propertyId}
                 adminId={targetAdminId}
-                brochureUrl={property.media?.brochureUrl}
+                brochureUrl={
+                  property.websiteSections?.brochure !== false
+                    ? property.media?.brochureUrl
+                    : undefined
+                }
               />
               {(officeNumber || whatsapp) && (
                 <div className="grid grid-cols-2 gap-2">
@@ -469,6 +507,7 @@ export default async function PublicPropertyDetailPage({
                 </div>
               )}
             </aside>
+            )}
           </div>
 
           {/* Floor plans */}
@@ -492,15 +531,55 @@ export default async function PublicPropertyDetailPage({
                     defaultPropertyTitle={property.title}
                     propertyCategory={property.propertyCategory}
                     propertyType={property.propertyType}
-                    carpetArea={property.areaDetails?.carpetArea}
+                    carpetArea={
+                      property.websiteSections?.overview !== false &&
+                      property.websiteSections?.carpetArea !== false
+                        ? property.areaDetails?.carpetArea
+                        : undefined
+                    }
                     areaUnit={property.areaDetails?.areaUnit}
-                    bedrooms={property.residentialSpecs?.bedrooms}
-                    bathrooms={property.residentialSpecs?.bathrooms}
-                    furnishing={property.residentialSpecs?.furnishing}
-                    facing={property.residentialSpecs?.facing}
-                    city={property.location.city}
-                    amenities={property.amenities}
-                    propertyImages={property.media.images}
+                    bedrooms={
+                      property.websiteSections?.overview !== false &&
+                      property.websiteSections?.bedrooms !== false &&
+                      property.residentialSpecs?.showBedroomsOnWebsite !== false
+                        ? property.residentialSpecs?.bedrooms
+                        : undefined
+                    }
+                    bathrooms={
+                      property.websiteSections?.overview !== false &&
+                      property.websiteSections?.bathrooms !== false &&
+                      property.residentialSpecs?.showBathroomsOnWebsite !== false
+                        ? property.residentialSpecs?.bathrooms
+                        : undefined
+                    }
+                    furnishing={
+                      property.websiteSections?.overview !== false &&
+                      property.websiteSections?.furnishing !== false &&
+                      property.residentialSpecs?.showFurnishingOnWebsite !== false
+                        ? property.residentialSpecs?.furnishing
+                        : undefined
+                    }
+                    facing={
+                      property.websiteSections?.overview !== false &&
+                      property.websiteSections?.facing !== false
+                        ? property.residentialSpecs?.facing
+                        : undefined
+                    }
+                    city={
+                      property.websiteSections?.location !== false
+                        ? property.location.city
+                        : undefined
+                    }
+                    amenities={
+                      property.websiteSections?.amenities !== false
+                        ? property.amenities
+                        : []
+                    }
+                    propertyImages={
+                      property.websiteSections?.gallery !== false
+                        ? property.media.images
+                        : []
+                    }
                   />
                 </div>
               </section>

@@ -252,6 +252,12 @@ export async function PATCH(
       if (body.publishing.featuredProperty !== undefined) {
         updateFields["publishing.featuredProperty"] = body.publishing.featuredProperty;
       }
+      if (body.publishing.websiteSections && typeof body.publishing.websiteSections === "object") {
+        updateFields["publishing.websiteSections"] = {
+          ...(toPlainObject(property.publishing)?.websiteSections || {}),
+          ...body.publishing.websiteSections,
+        };
+      }
     }
 
     // Pre-Leased Investment ROI update

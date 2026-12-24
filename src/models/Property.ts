@@ -170,6 +170,25 @@ export interface IPropertyDocument extends Document {
       slug: string;
       canonicalUrl?: string;
     };
+    websiteSections?: {
+      propertyIdBadge?: boolean;
+      price?: boolean;
+      location?: boolean;
+      gallery?: boolean;
+      overview?: boolean;
+      carpetArea?: boolean;
+      bedrooms?: boolean;
+      bathrooms?: boolean;
+      balconies?: boolean;
+      furnishing?: boolean;
+      facing?: boolean;
+      floor?: boolean;
+      description?: boolean;
+      amenities?: boolean;
+      videos?: boolean;
+      brochure?: boolean;
+      inquiryForm?: boolean;
+    };
   };
 
   createdById: Types.ObjectId;
@@ -390,6 +409,25 @@ const PropertySchema = new Schema<IPropertyDocument>(
         metaDescription: { type: String },
         slug: { type: String, trim: true, lowercase: true },
         canonicalUrl: { type: String },
+      },
+      websiteSections: {
+        propertyIdBadge: { type: Boolean, default: true },
+        price: { type: Boolean, default: true },
+        location: { type: Boolean, default: true },
+        gallery: { type: Boolean, default: true },
+        overview: { type: Boolean, default: true },
+        carpetArea: { type: Boolean, default: true },
+        bedrooms: { type: Boolean, default: true },
+        bathrooms: { type: Boolean, default: true },
+        balconies: { type: Boolean, default: true },
+        furnishing: { type: Boolean, default: true },
+        facing: { type: Boolean, default: true },
+        floor: { type: Boolean, default: true },
+        description: { type: Boolean, default: true },
+        amenities: { type: Boolean, default: true },
+        videos: { type: Boolean, default: true },
+        brochure: { type: Boolean, default: true },
+        inquiryForm: { type: Boolean, default: true },
       },
     },
 
