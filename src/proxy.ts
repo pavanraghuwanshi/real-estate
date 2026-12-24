@@ -24,6 +24,8 @@ const PUBLIC_PATHS = [
   "/api/forms/submit",
   "/api/public",
   "/api/files",
+  // Meta calls this directly; the handler checks the verify token / signature itself.
+  "/api/whatsapp/webhook",
   // Handler checks the session itself; "exit preview" must work after the session ends.
   "/api/website-management/preview",
 ];

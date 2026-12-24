@@ -6,6 +6,10 @@ import { AdminSocialSettings } from "@/models/AdminSocialSettings";
 import { jsonResponse, errorResponse } from "@/lib/apiResponse";
 import { recordAuditEvent } from "@/services/auditService";
 import { getAdminSocialSettingsData } from "@/services/socialSettingsService";
+import {
+  generateWhatsAppVerifyToken,
+  verifyWhatsAppCredentials,
+} from "@/services/whatsappService";
 import mongoose from "mongoose";
 
 export const dynamic = "force-dynamic";
@@ -91,6 +95,10 @@ export async function POST(req: NextRequest) {
 
     // Strictly scope updates to the authenticated Admin's own ID
     const targetAdminId = new mongoose.Types.ObjectId(authContext.user._id);
+
+    if (platform === "whatsapp") {
+      return await saveWhatsAppConfig(authContext, targetAdminId, config || {});
+    }
 
     let settings = await AdminSocialSettings.findOne({
       adminId: targetAdminId,
@@ -196,4 +204,131 @@ export async function POST(req: NextRequest) {
       500,
     );
   }
+}
+
+const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+
+/**
+ * Saves the Admin's WhatsApp Business (Cloud API) configuration. Credentials
+ * are verified against the Graph API before the channel is marked active, and
+ * the stored access token / app secret are never returned to the client.
+ */
+async function saveWhatsAppConfig(
+  authContext: NonNullable<Awaited<ReturnType<typeof getAuthenticatedContext>>>,
+  targetAdminId: mongoose.Types.ObjectId,
+  config: Record<string, unknown>,
+) {
+  let settings = await AdminSocialSettings.findOne({
+    adminId: targetAdminId,
+  }).select("+whatsapp.accessToken +whatsapp.appSecret");
+  if (!settings) {
+    settings = new AdminSocialSettings({ adminId: targetAdminId });
+  }
+
+  const current: any = settings.whatsapp || {};
+  let action: "disconnect" | "regenerate_verify_token" | "auto_reply" | "connect";
+
+  if (config.isActive === false || config.isConnected === false) {
+    action = "disconnect";
+    settings.set("whatsapp.isActive", false);
+    settings.set("whatsapp.accessToken", undefined);
+    settings.set("whatsapp.appSecret", undefined);
+  } else if (config.regenerateVerifyToken === true) {
+    action = "regenerate_verify_token";
+    settings.set("whatsapp.webhookVerifyToken", generateWhatsAppVerifyToken());
+    // Meta must re-verify the callback URL with the new token.
+    settings.set("whatsapp.webhookVerifiedAt", undefined);
+  } else if (config.action === "auto_reply") {
+    action = "auto_reply";
+    if (typeof config.autoReplyEnabled === "boolean") {
+      settings.set("whatsapp.autoReplyEnabled", config.autoReplyEnabled);
+    }
+    if (config.autoReplyBusinessName !== undefined) {
+      const name = str(config.autoReplyBusinessName);
+      if (name.length > 60) {
+        return errorResponse("Business name must be 60 characters or fewer", 400);
+      }
+      settings.set("whatsapp.autoReplyBusinessName", name || undefined);
+    }
+  } else {
+    action = "connect";
+    const phoneNumberId = str(config.phoneNumberId) || current.phoneNumberId || "";
+    const businessAccountId =
+      config.businessAccountId !== undefined
+        ? str(config.businessAccountId)
+        : current.businessAccountId || "";
+    // A blank token / secret means "keep the one already stored".
+    const accessToken = str(config.accessToken) || current.accessToken || "";
+    const appSecret = str(config.appSecret) || current.appSecret || "";
+
+    if (!/^\d{5,25}$/.test(phoneNumberId)) {
+      return errorResponse("Phone Number ID must be the numeric ID from WhatsApp Manager", 400);
+    }
+    if (businessAccountId && !/^\d{5,25}$/.test(businessAccountId)) {
+      return errorResponse("WhatsApp Business Account ID must be numeric", 400);
+    }
+    if (!accessToken) {
+      return errorResponse("Access token is required", 400);
+    }
+
+    const verification = await verifyWhatsAppCredentials(phoneNumberId, accessToken);
+    if (!verification.ok) {
+      return errorResponse(`WhatsApp verification failed: ${verification.error}`, 400);
+    }
+
+    settings.set("whatsapp.phoneNumberId", phoneNumberId);
+    settings.set("whatsapp.businessAccountId", businessAccountId);
+    settings.set("whatsapp.accessToken", accessToken);
+    settings.set("whatsapp.appSecret", appSecret || undefined);
+    settings.set("whatsapp.displayPhoneNumber", verification.displayPhoneNumber);
+    settings.set("whatsapp.verifiedName", verification.verifiedName);
+    settings.set("whatsapp.lastVerifiedAt", new Date());
+    settings.set("whatsapp.isActive", true);
+    if (!current.webhookVerifyToken) {
+      settings.set("whatsapp.webhookVerifyToken", generateWhatsAppVerifyToken());
+    }
+  }
+
+  await settings.save();
+
+  await recordAuditEvent({
+    actor: {
+      userId: authContext.user._id.toString(),
+      name: authContext.user.name,
+      email: authContext.user.email,
+      roleSlug: authContext.role.slug,
+      parentAdminId: authContext.user.parentAdminId?.toString(),
+    },
+    action: "update",
+    entity: "admin_social_settings",
+    entityId: settings._id.toString(),
+    newValues: { platform: "whatsapp", action, targetAdminId: targetAdminId.toString() },
+  });
+
+  const wa: any = settings.whatsapp || {};
+  return jsonResponse({
+    message:
+      action === "disconnect"
+        ? "WhatsApp disconnected"
+        : action === "regenerate_verify_token"
+          ? "Webhook verify token regenerated"
+          : action === "auto_reply"
+            ? "Auto-reply settings saved"
+            : "WhatsApp configuration verified and saved",
+    whatsapp: {
+      isActive: Boolean(wa.isActive),
+      phoneNumberId: wa.phoneNumberId || "",
+      businessAccountId: wa.businessAccountId || "",
+      displayPhoneNumber: wa.displayPhoneNumber || "",
+      verifiedName: wa.verifiedName || "",
+      webhookVerifyToken: wa.webhookVerifyToken || "",
+      webhookVerifiedAt: wa.webhookVerifiedAt || null,
+      lastVerifiedAt: wa.lastVerifiedAt || null,
+      autoReplyEnabled: wa.autoReplyEnabled !== false,
+      autoReplyBusinessName: wa.autoReplyBusinessName || "",
+      lastSendError: wa.lastSendError?.message ? wa.lastSendError : null,
+      hasAccessToken: Boolean(wa.accessToken),
+      hasAppSecret: Boolean(wa.appSecret),
+    },
+  });
 }

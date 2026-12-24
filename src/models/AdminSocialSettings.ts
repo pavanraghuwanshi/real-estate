@@ -40,6 +40,26 @@ export interface IAdminSocialSettingsDocument extends Document {
     isConnected: boolean;
   };
 
+  whatsapp: {
+    phoneNumberId?: string;
+    businessAccountId?: string;
+    accessToken?: string;
+    appSecret?: string;
+    webhookVerifyToken?: string;
+    /** Last time Meta completed the callback-URL verification handshake. */
+    webhookVerifiedAt?: Date;
+    displayPhoneNumber?: string;
+    verifiedName?: string;
+    lastVerifiedAt?: Date;
+    /** Qualifying auto-reply to incoming chats (on unless switched off). */
+    autoReplyEnabled?: boolean;
+    /** Name used in auto-replies; falls back to the website's company name. */
+    autoReplyBusinessName?: string;
+    /** Most recent failure sending an auto-reply, cleared on the next success. */
+    lastSendError?: { message?: string; code?: number; at?: Date };
+    isActive: boolean;
+  };
+
   createdAt: Date;
   updatedAt: Date;
 }
@@ -84,6 +104,25 @@ const AdminSocialSettingsSchema = new Schema<IAdminSocialSettingsDocument>(
       connectedEmail: { type: String },
       calendarEmail: { type: String },
       isConnected: { type: Boolean, default: false },
+    },
+    whatsapp: {
+      phoneNumberId: { type: String },
+      businessAccountId: { type: String },
+      accessToken: { type: String, select: false },
+      appSecret: { type: String, select: false },
+      webhookVerifyToken: { type: String },
+      webhookVerifiedAt: { type: Date },
+      displayPhoneNumber: { type: String },
+      verifiedName: { type: String },
+      lastVerifiedAt: { type: Date },
+      autoReplyEnabled: { type: Boolean, default: true },
+      autoReplyBusinessName: { type: String, trim: true },
+      lastSendError: {
+        message: { type: String },
+        code: { type: Number },
+        at: { type: Date },
+      },
+      isActive: { type: Boolean, default: false },
     },
   },
   { timestamps: true },

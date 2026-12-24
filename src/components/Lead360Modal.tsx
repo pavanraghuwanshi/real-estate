@@ -45,7 +45,7 @@ export default function Lead360Modal({
 
   // Active filter tab: "all", "meetings", "feedback", "upcoming"
   const [activeTab, setActiveTab] = useState<
-    "all" | "meetings" | "feedback" | "upcoming"
+    "all" | "meetings" | "feedback" | "upcoming" | "whatsapp"
   >("all");
   const [searchEvent, setSearchEvent] = useState("");
   const [sortOrder, setSortOrder] = useState<"oldest" | "newest">("oldest");
@@ -105,11 +105,20 @@ export default function Lead360Modal({
   const metrics = data?.metrics;
   const appointments: any[] = data?.appointments || [];
   const confirmations: any[] = data?.confirmations || [];
+  const whatsappMessages: any[] = data?.whatsappMessages || [];
+  // One entry per finished WhatsApp auto-reply (each enquiry the client made).
+  const whatsappEnquiries: any[] = (lead?.activityTimeline || []).filter(
+    (a: any) =>
+      a.action === "whatsapp_qualified" || a.action === "whatsapp_handoff",
+  );
+  const hasWhatsApp = whatsappMessages.length > 0 || whatsappEnquiries.length > 0;
 
   // Calculate velocity and touchpoints
-  const totalTouchpoints = 1 + appointments.length + confirmations.length;
+  const totalTouchpoints =
+    1 + appointments.length + confirmations.length + whatsappEnquiries.length;
   const completedTouchpoints =
     1 +
+    whatsappEnquiries.length +
     appointments.filter((a) => a.status === "Completed" || a.outcome).length +
     confirmations.length;
   const velocityPercent = Math.min(
@@ -392,6 +401,22 @@ export default function Lead360Modal({
                       {upcomingCount}
                     </span>
                   </button>
+                  {hasWhatsApp && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("whatsapp")}
+                      className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition ${
+                        activeTab === "whatsapp"
+                          ? "bg-white text-slate-900 shadow-2xs"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      WhatsApp{" "}
+                      <span className="ml-1 text-[11px] text-slate-400">
+                        {whatsappEnquiries.length}
+                      </span>
+                    </button>
+                  )}
                 </div>
 
                 {/* Right Search & Sort */}
@@ -524,7 +549,9 @@ export default function Lead360Modal({
                         Object.keys(lead.rawSubmissionData).length > 0 && (
                           <div className="px-4 pb-4 pt-1 border-t border-slate-100 bg-slate-50/50">
                             <div className="text-[11px] font-bold text-slate-700 mb-1.5">
-                              Submitted Inbound Answers:
+                              {hasWhatsApp
+                                ? "Latest WhatsApp answers (every enquiry is listed below):"
+                                : "Submitted Inbound Answers:"}
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                               {Object.entries(lead.rawSubmissionData).map(
@@ -548,6 +575,18 @@ export default function Lead360Modal({
                     </div>
                   </div>
                 )}
+
+                {/* WhatsApp: each enquiry, then the full chat */}
+                {(activeTab === "all" || activeTab === "whatsapp") &&
+                  hasWhatsApp && (
+                    <WhatsAppHistory
+                      enquiries={whatsappEnquiries}
+                      messages={whatsappMessages}
+                      newestFirst={sortOrder === "newest"}
+                      collapsed={collapsedCards}
+                      onToggle={toggleCollapse}
+                    />
+                  )}
 
                 {/* Step 2+: Chained Meetings / Appointments */}
                 {(activeTab === "all" ||
@@ -696,5 +735,190 @@ export default function Lead360Modal({
         </div>
       </div>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* WhatsApp history                                                    */
+/* ------------------------------------------------------------------ */
+
+function formatWhen(value: string | Date) {
+  const d = new Date(value);
+  return `${d.toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  })}, ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+}
+
+const ENQUIRY_FIELDS = [
+  ["listing", "Interested in"],
+  ["lookingTo", "Looking to"],
+  ["area", "Area"],
+  ["budget", "Budget"],
+] as const;
+
+/** Enquiry details: structured metadata, or parsed from older descriptions. */
+function enquiryDetails(entry: any): { label: string; value: string }[] {
+  const meta = entry.metadata || {};
+  const fromMeta = ENQUIRY_FIELDS.filter(([k]) => meta[k]).map(([k, label]) => ({
+    label,
+    value: String(meta[k]),
+  }));
+  if (fromMeta.length) return fromMeta;
+  const text = String(entry.description || "").replace(
+    /^WhatsApp auto-reply (completed|handed over to an agent)\.\s*/,
+    "",
+  );
+  return text
+    .split(/(?=\b(?:Interested in|Looking to|Area|Budget): )/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const at = part.indexOf(": ");
+      return at > 0
+        ? { label: part.slice(0, at), value: part.slice(at + 2) }
+        : { label: "", value: part };
+    });
+}
+
+function WhatsAppHistory({
+  enquiries,
+  messages,
+  newestFirst,
+  collapsed,
+  onToggle,
+}: {
+  enquiries: any[];
+  messages: any[];
+  newestFirst: boolean;
+  collapsed: Record<string, boolean>;
+  onToggle: (id: string) => void;
+}) {
+  const ordered = newestFirst ? [...enquiries].reverse() : enquiries;
+  // The chat is long; keep it closed until asked for.
+  const chatOpen = collapsed["wa_chat"] === true;
+
+  return (
+    <>
+      {ordered.map((entry, idx) => {
+        const handedOff = entry.action === "whatsapp_handoff";
+        const details = enquiryDetails(entry);
+        return (
+          <div key={entry._id || `wa_${idx}`} className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-[#25D366] text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5">
+              <MessageCircle className="w-4 h-4" />
+            </div>
+            <div className="flex-1 rounded-xl border border-slate-200/80 bg-white shadow-2xs p-4">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h4 className="text-sm font-bold text-slate-900">
+                  WhatsApp enquiry
+                </h4>
+                <span
+                  className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                    handedOff
+                      ? "bg-amber-100 text-amber-700"
+                      : "bg-emerald-100 text-emerald-700"
+                  }`}
+                >
+                  {handedOff ? "Handed to agent" : "Qualified"}
+                </span>
+                <span className="text-xs text-slate-400 flex items-center gap-1">
+                  <Clock className="w-3 h-3" />
+                  {formatWhen(entry.timestamp)}
+                </span>
+              </div>
+              {details.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs mt-3">
+                  {details.map((d, i) => (
+                    <div
+                      key={i}
+                      className="p-2 rounded bg-slate-50 border border-slate-200"
+                    >
+                      {d.label && (
+                        <span className="text-slate-400 block text-[10px] uppercase font-bold">
+                          {d.label}
+                        </span>
+                      )}
+                      <span className="font-semibold text-slate-800">
+                        {d.value}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })}
+
+      {messages.length > 0 && (
+        <div className="flex items-start gap-3">
+          <div className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5">
+            <MessageCircle className="w-4 h-4" />
+          </div>
+          <div className="flex-1 rounded-xl border border-slate-200/80 bg-white shadow-2xs overflow-hidden">
+            <button
+              type="button"
+              onClick={() => onToggle("wa_chat")}
+              className="w-full p-4 hover:bg-slate-50/50 transition flex items-center justify-between text-left"
+            >
+              <div className="flex items-center gap-2 flex-wrap">
+                <h4 className="text-sm font-bold text-slate-900">
+                  WhatsApp conversation
+                </h4>
+                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600">
+                  {messages.length} messages
+                </span>
+                <span className="text-xs text-slate-400">
+                  {formatWhen(messages[0].eventAt)} –{" "}
+                  {formatWhen(messages[messages.length - 1].eventAt)}
+                </span>
+              </div>
+              <span className="text-slate-400 p-1">
+                {chatOpen ? (
+                  <ChevronUp className="w-4 h-4" />
+                ) : (
+                  <ChevronDown className="w-4 h-4" />
+                )}
+              </span>
+            </button>
+            {chatOpen && (
+              <div className="border-t border-slate-100 bg-[#efeae2] px-3 py-4 space-y-2 max-h-[28rem] overflow-y-auto">
+                {messages.map((m, i) => {
+                  const outbound = m.direction === "outbound";
+                  return (
+                    <div
+                      key={m._id || i}
+                      className={`flex ${outbound ? "justify-end" : "justify-start"}`}
+                    >
+                      <div
+                        className={`max-w-[80%] rounded-lg px-3 py-2 text-xs shadow-2xs ${
+                          outbound ? "bg-[#d9fdd3]" : "bg-white"
+                        }`}
+                      >
+                        {outbound && (
+                          <div className="text-[10px] font-semibold text-emerald-700 mb-0.5">
+                            Auto-reply
+                          </div>
+                        )}
+                        <div className="whitespace-pre-wrap break-words text-slate-800">
+                          {m.text || `[${m.type}]`}
+                        </div>
+                        <div className="text-[10px] text-slate-400 text-right mt-1">
+                          {formatWhen(m.eventAt)}
+                          {outbound && m.status ? ` · ${m.status}` : ""}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </>
   );
 }
