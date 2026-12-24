@@ -7,11 +7,13 @@
  */
 
 import React, { useState } from "react";
-import { CheckCircle2, FilePen, History, Loader2, PencilLine, RotateCcw, Trash2, X } from "lucide-react";
+import { CheckCircle2, FilePen, History, Loader2, PencilLine, RotateCcw, Tag, Trash2, X } from "lucide-react";
 
 export interface SiteHistoryInfo {
   history: Array<{ id: string; label: string; template: string; liveFrom: string | null; liveUntil: string | null }>;
   live: { label: string; template: string; since: string | null };
+  /** What the draft is an edit of: id "" = the live website, else a history version. */
+  draftBase?: { id: string; label: string };
   max: number;
 }
 
@@ -49,6 +51,8 @@ export function SiteHistoryPanel({
   onDelete,
   onGoLive,
   onDiscard,
+  onRename,
+  onEditLive,
 }: {
   info: SiteHistoryInfo | null;
   busyId: string;
@@ -60,8 +64,13 @@ export function SiteHistoryPanel({
   onDelete: (id: string) => void;
   onGoLive: () => void;
   onDiscard: () => void;
+  /** id "" = the live website. */
+  onRename: (id: string) => void;
+  onEditLive: () => void;
 }) {
   const list = info?.history || [];
+  const baseId = info?.draftBase?.id || "";
+  const editing = baseId ? `“${info?.draftBase?.label}” from History` : `the live website “${info?.live.label ?? ""}”`;
   const btn =
     "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition disabled:opacity-40 cursor-pointer";
   return (
@@ -80,8 +89,10 @@ export function SiteHistoryPanel({
       ) : (
         <div className="space-y-3">
           <p className="text-[11px] text-slate-500">
-            Each time you go live, the website that was live is saved here exactly as it was. Up to {info.max} versions
-            are kept. Make any of them live again, or open it as a draft to preview or change it first.
+            The website marked <b className="text-emerald-700">LIVE</b> is what visitors see. Edit it and press Go live:
+            it is updated with the same name, no copy is made. Names change only when you rename (
+            <Tag className="inline size-3" />
+            ).
           </p>
 
           <div className="rounded-xl border border-blue-300 bg-blue-50 p-3.5">
@@ -92,9 +103,13 @@ export function SiteHistoryPanel({
                 </div>
                 <div className="mt-0.5 pl-6 text-[11px] text-blue-800">
                   {draft.exists || draft.unsaved
-                    ? `${draft.savedAt ? `Last saved ${fmt(draft.savedAt)}` : "Saved"}${
+                    ? `Changes to ${editing}. ${draft.savedAt ? `Last saved ${fmt(draft.savedAt)}` : "Saved"}${
                         draft.unsaved ? " · newer changes are being saved" : ""
-                      }. It is what the preview on the right shows. It moves to "Live now" when you press Go live, and the current live website comes into this list.`
+                      }. ${
+                        baseId
+                          ? "Go live makes this version live and moves the current live website into this list."
+                          : "Go live updates the live website with these changes. No copy is made."
+                      }`
                     : "No draft yet. Any change you make in the customizer is saved here (not live) and shown in the preview."}
                 </div>
               </div>
@@ -114,19 +129,50 @@ export function SiteHistoryPanel({
             </div>
           </div>
 
-          <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3.5">
-            <div className="flex items-center gap-2 text-xs font-bold text-emerald-900">
-              <CheckCircle2 className="size-4" /> Live now: {info.live.label}
+          <div className="pt-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Your websites</div>
+
+          <div className="rounded-xl border-2 border-emerald-400 bg-emerald-50 p-3.5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 text-xs font-bold text-emerald-900">
+                  <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white">LIVE</span>
+                  {info.live.label}
+                  {!baseId && (draft.exists || draft.unsaved) && (
+                    <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">being edited</span>
+                  )}
+                </div>
+                <div className="mt-0.5 text-[11px] text-emerald-800">Visitors see this · live since {fmt(info.live.since)}</div>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {busyId === "live" && <Loader2 className="size-4 animate-spin text-slate-400" />}
+                <button
+                  type="button"
+                  disabled={!!busyId}
+                  onClick={onEditLive}
+                  className={`${btn} border-blue-200 bg-white text-blue-700 hover:bg-blue-50`}
+                  title="Change the live website (visitors see it after Go live)"
+                >
+                  <PencilLine className="size-3.5" /> Edit
+                </button>
+                <button
+                  type="button"
+                  disabled={!!busyId}
+                  onClick={() => onRename("")}
+                  className={`${btn} border-slate-200 bg-white text-slate-600 hover:bg-slate-50`}
+                  title="Rename"
+                >
+                  <Tag className="size-3.5" />
+                </button>
+              </div>
             </div>
-            <div className="mt-0.5 pl-6 text-[11px] text-emerald-800">Live since {fmt(info.live.since)}</div>
           </div>
 
           <div className="pt-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Earlier live versions ({list.length}/{info.max})
+            Not live ({list.length}/{info.max})
           </div>
           {list.length === 0 && (
             <p className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-xs text-slate-400">
-              No earlier versions yet. The current website is saved here the first time you go live.
+              Nothing here yet. A website comes here when another one is made live in its place.
             </p>
           )}
 
@@ -135,7 +181,10 @@ export function SiteHistoryPanel({
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-slate-900">
-                    {i + 1}. {h.label}
+                    {h.label}
+                    {baseId === h.id && (
+                      <span className="ml-2 rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">being edited</span>
+                    )}
                   </div>
                   <div className="mt-0.5 text-[11px] text-slate-500">
                     Was live {fmt(h.liveFrom)} → {fmt(h.liveUntil)}
@@ -148,9 +197,9 @@ export function SiteHistoryPanel({
                     disabled={!!busyId}
                     onClick={() => onOpenDraft(h.id)}
                     className={`${btn} border-blue-200 bg-white text-blue-700 hover:bg-blue-50`}
-                    title="Copy into the draft to preview or change it (not live)"
+                    title="Edit this version in the draft (not live until you press Go live)"
                   >
-                    <PencilLine className="size-3.5" /> Open as draft
+                    <PencilLine className="size-3.5" /> Edit
                   </button>
                   <button
                     type="button"
@@ -159,6 +208,15 @@ export function SiteHistoryPanel({
                     className={`${btn} border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700`}
                   >
                     <RotateCcw className="size-3.5" /> Make live
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!!busyId}
+                    onClick={() => onRename(h.id)}
+                    className={`${btn} border-slate-200 bg-white text-slate-600 hover:bg-slate-50`}
+                    title="Rename"
+                  >
+                    <Tag className="size-3.5" />
                   </button>
                   <button
                     type="button"

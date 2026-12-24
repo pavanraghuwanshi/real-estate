@@ -139,6 +139,7 @@ function toHistoryInfo(data: any): SiteHistoryInfo {
   return {
     history: Array.isArray(data?.history) ? data.history : [],
     live: data?.live || { label: "Website", template: "", since: null },
+    draftBase: data?.draftBase?.id ? data.draftBase : { id: "", label: data?.live?.label || "Website" },
     max: typeof data?.max === "number" ? data.max : 5,
   };
 }
@@ -379,7 +380,7 @@ export function WebmasterModal({
   const [historyInfo, setHistoryInfo] = useState<SiteHistoryInfo | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyBusyId, setHistoryBusyId] = useState("");
-  const [fullChooser, setFullChooser] = useState<{ name: string } | null>(null);
+  const [fullChooser, setFullChooser] = useState<{ keepCopy: boolean } | null>(null);
   // A new template was picked: after the next draft save the preview opens the home page.
   const showHomeAfterSave = useRef(false);
   const lastTemplate = useRef<string | undefined>(undefined);
@@ -569,19 +570,19 @@ export function WebmasterModal({
   };
 
   /** POST publish; a full history opens the chooser instead. */
-  const publish = async (name: string, removeIds: string[] = []) => {
+  const publish = async (keepCopy: boolean, removeIds: string[] = []) => {
     setDraftBusy("publish");
     try {
       const res = await fetch(draftApi, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "publish", name, removeIds }),
+        body: JSON.stringify({ action: "publish", keepCopy, removeIds }),
       });
       const json = await res.json().catch(() => ({}));
       if (res.status === 409 && json.code === "HISTORY_FULL") {
         setHistoryInfo(toHistoryInfo(json.data));
-        setFullChooser({ name });
+        setFullChooser({ keepCopy });
         return;
       }
       if (!res.ok || !json.success) throw new Error(json.error || "Could not go live");
@@ -599,16 +600,35 @@ export function WebmasterModal({
   };
 
   const goLive = async () => {
+    // Fresh state: which version the draft is an edit of decides what going live does.
+    let info = historyInfo;
+    try {
+      info = toHistoryInfo((await callDraftApi("GET")).data);
+      setHistoryInfo(info);
+    } catch {
+      /* use what we have */
+    }
+    const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+    const liveName = info?.live.label || "Website";
+    const fromHistory = info?.draftBase?.id ? info.draftBase : null;
+    const intro = fromHistory
+      ? `<b>“${esc(fromHistory.label)}”</b> (from History) goes live with your changes. The website live now, <b>“${esc(
+          liveName,
+        )}”</b>, takes its place in History.`
+      : `Your changes update the live website <b>“${esc(liveName)}”</b>. No copy is made.`;
     const res = await Swal.fire({
       icon: "question",
       title: "Make your changes live?",
-      html: `<p style="font-size:13px;margin:0 0 10px">Visitors will see the draft website right away.${
+      html: `<p style="font-size:13px;margin:0 0 10px">${intro}${
         unsaved ? " Your latest changes will be saved first." : ""
-      } The website that is live now is saved in <b>History</b>, so you can bring it back any time. Did you check the preview?</p>`,
-      input: "text",
-      inputLabel: "Name this version (optional)",
-      inputPlaceholder: "e.g. Diwali offer design",
-      inputAttributes: { maxlength: "60" },
+      } Did you check the preview?</p>${
+        fromHistory
+          ? ""
+          : `<label style="display:flex;gap:8px;align-items:flex-start;justify-content:center;font-size:12px;color:#475569;cursor:pointer"><input id="golive-keep-copy" type="checkbox" style="margin-top:2px" /> Also keep the website as it is now in History (as a backup)</label>`
+      }`,
+      preConfirm: () => ({
+        keepCopy: Boolean((document.getElementById("golive-keep-copy") as HTMLInputElement | null)?.checked),
+      }),
       showCancelButton: true,
       confirmButtonText: "Yes, go live",
       cancelButtonText: "Cancel",
@@ -619,14 +639,14 @@ export function WebmasterModal({
     });
     if (!res.isConfirmed) return;
     if (unsaved && !(await saveDraft(true))) return;
-    await publish(typeof res.value === "string" ? res.value : "");
+    await publish(Boolean(res.value?.keepCopy));
   };
 
   const restoreVersion = async (id: string) => {
     const label = historyInfo?.history?.find((h) => h.id === id)?.label || "this version";
     const ok = await confirmPopup({
       title: `Make “${label}” live?`,
-      text: "Visitors will see this version right away. The website that is live now moves to History. Your draft is not changed.",
+      text: "Visitors will see this version right away. The website that is live now takes its place in History (they swap, nothing is copied). Your draft is not changed.",
       confirmText: "Yes, make it live",
     });
     if (!ok) return;
@@ -649,7 +669,7 @@ export function WebmasterModal({
     if (hasDraft || unsaved) {
       const ok = await confirmPopup({
         title: "Replace your current draft?",
-        text: "The version from History will replace the draft you are working on. The live website is not changed.",
+        text: "The version from History will replace the draft you are working on. The live website is not changed until you press Go live.",
         confirmText: "Yes, open it",
         danger: true,
       });
@@ -672,6 +692,49 @@ export function WebmasterModal({
     } finally {
       setHistoryBusyId("");
     }
+  };
+
+  /** Renames the live website (id "") or a history version. */
+  const renameVersion = async (id: string) => {
+    const current = id ? historyInfo?.history?.find((h) => h.id === id)?.label : historyInfo?.live.label;
+    const res = await Swal.fire({
+      title: "Rename",
+      input: "text",
+      inputValue: current || "",
+      inputAttributes: { maxlength: "60" },
+      inputValidator: (v) => (!String(v || "").trim() ? "Please enter a name" : null),
+      showCancelButton: true,
+      confirmButtonText: "Save",
+      confirmButtonColor: "#2563eb",
+      cancelButtonColor: "#64748b",
+      reverseButtons: true,
+    });
+    if (!res.isConfirmed) return;
+    setHistoryBusyId(id || "live");
+    try {
+      const json = await callDraftApi("POST", JSON.stringify({ action: "rename", id, name: res.value }));
+      applyDraftResponse(json);
+      toast.success(json.message || "Name saved");
+    } catch (err: any) {
+      toast.error(err?.message || "Could not rename");
+    } finally {
+      setHistoryBusyId("");
+    }
+  };
+
+  /** Edit the live website: the draft becomes changes to it (a draft from History is replaced, after asking). */
+  const editLive = async () => {
+    if (historyInfo?.draftBase?.id && (hasDraft || unsaved)) {
+      const ok = await confirmPopup({
+        title: "Replace your current draft?",
+        text: `Your draft has changes to “${historyInfo.draftBase.label}” from History. They will be removed and you start editing the live website.`,
+        confirmText: "Yes, edit live",
+        danger: true,
+      });
+      if (!ok) return;
+      if (!(await clearDraft("Now editing the live website"))) return;
+    }
+    setHistoryOpen(false);
   };
 
   const deleteVersion = async (id: string) => {
@@ -715,6 +778,7 @@ export function WebmasterModal({
       setSavedSnapshot(JSON.stringify(liveBase));
       setHasDraft(false);
       setDraftSavedAt(null);
+      setHistoryInfo((h) => (h ? { ...h, draftBase: { id: "", label: h.live.label } } : h));
       setOwnMenuMode(false);
       setPreviewReload((n) => n + 1);
       toast.success(successText || json.message || "Draft discarded");
@@ -5062,6 +5126,8 @@ export function WebmasterModal({
           onOpenDraft={(id) => void openVersionAsDraft(id)}
           onDelete={(id) => void deleteVersion(id)}
           draft={{ exists: hasDraft, savedAt: draftSavedAt, unsaved }}
+          onRename={(id) => void renameVersion(id)}
+          onEditLive={() => void editLive()}
           onGoLive={() => {
             setHistoryOpen(false);
             void goLive();
@@ -5077,7 +5143,7 @@ export function WebmasterModal({
           info={historyInfo}
           busy={draftBusy === "publish"}
           onCancel={() => setFullChooser(null)}
-          onConfirm={(removeIds) => void publish(fullChooser.name, removeIds)}
+          onConfirm={(removeIds) => void publish(fullChooser.keepCopy, removeIds)}
         />
       )}
 

@@ -37,23 +37,39 @@ beforeEach(() => {
 });
 
 describe("website history", () => {
-  it("going live moves the old live website to history unchanged", async () => {
-    await publishSettingsDraft(ADMIN, { name: "New look" });
+  it("editing the live website updates it in place: same name, no copy", async () => {
+    await publishSettingsDraft(ADMIN);
     expect(doc.branding.companyName).toBe("New");
     expect(doc.homeTemplate).toBe("template2");
     expect(doc.settingsDraft).toBeNull();
-    expect(doc.liveName).toBe("New look");
+    expect(doc.liveName).toBe("Old site");
+    expect(doc.settingsHistory).toHaveLength(0);
+  });
+
+  it("keepCopy keeps the old live website in history as a backup", async () => {
+    await publishSettingsDraft(ADMIN, { keepCopy: true });
+    expect(doc.branding.companyName).toBe("New");
+    expect(doc.liveName).toBe("Old site");
     expect(doc.settingsHistory).toHaveLength(1);
-    expect(doc.settingsHistory[0].label).toBe("Old site");
+    expect(doc.settingsHistory[0].label).toBe("Old site (backup)");
     expect(doc.settingsHistory[0].fields.branding.companyName).toBe("Old");
     expect(doc.settingsHistory[0].fields.homeTemplate).toBe("template1");
   });
 
+  it("a draft opened from history goes live in its place; the live website takes its spot", async () => {
+    doc.settingsHistory = [entry("a"), entry("b")];
+    doc.settingsDraft.baseId = "a";
+    await publishSettingsDraft(ADMIN);
+    expect(doc.branding.companyName).toBe("New");
+    expect(doc.liveName).toBe("a");
+    expect(doc.settingsHistory.map((h: any) => h.label)).toEqual(["Old site", "b"]);
+  });
+
   it("refuses to go live when history is full, unless versions are removed", async () => {
     doc.settingsHistory = Array.from({ length: SETTINGS_HISTORY_MAX }, (_, i) => entry(`v${i}`));
-    await expect(publishSettingsDraft(ADMIN)).rejects.toBeInstanceOf(HistoryFullError);
+    await expect(publishSettingsDraft(ADMIN, { keepCopy: true })).rejects.toBeInstanceOf(HistoryFullError);
     expect(doc.branding.companyName).toBe("Old");
-    await publishSettingsDraft(ADMIN, { removeIds: ["v3"] });
+    await publishSettingsDraft(ADMIN, { keepCopy: true, removeIds: ["v3"] });
     expect(doc.branding.companyName).toBe("New");
     expect(doc.settingsHistory).toHaveLength(SETTINGS_HISTORY_MAX);
     expect(doc.settingsHistory.map((h: any) => h.id)).not.toContain("v3");
@@ -66,5 +82,16 @@ describe("website history", () => {
     expect(doc.branding.companyName).toBe("Classic");
     expect(doc.settingsHistory).toHaveLength(1);
     expect(doc.settingsHistory[0].fields.branding.companyName).toBe("Old");
+    expect(doc.settingsHistory[0].label).toBe("Old site");
+    expect(doc.liveName).toBe("Classic");
+  });
+
+  it("names stay unique when a website moves to history", async () => {
+    doc.settingsHistory = [
+      { id: "a", label: "Old site", template: "default", fields: {} },
+      { id: "b", label: "Other", template: "default", fields: { branding: { companyName: "Other" } } },
+    ];
+    await restoreSettingsVersion(ADMIN, "b");
+    expect(doc.settingsHistory.map((h: any) => h.label)).toEqual(["Old site (2)", "Old site"]);
   });
 });

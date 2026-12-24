@@ -50,12 +50,20 @@ export function readDraftPreviewToken(token?: string | null): string | null {
   return adminId;
 }
 
-/** The saved draft ({ fields, updatedAt }), or null when everything is live. */
-export async function getSettingsDraft(adminId: string): Promise<{ fields: Record<string, any>; updatedAt: string } | null> {
+/**
+ * The saved draft, or null when everything is live. `baseId` says which
+ * version the draft is an edit of: "" = the live website, otherwise the id of
+ * the history version it was opened from.
+ */
+export async function getSettingsDraft(
+  adminId: string,
+): Promise<{ fields: Record<string, any>; updatedAt: string; baseId: string } | null> {
   await connectToDatabase();
   const doc: any = await WebsiteSetting.findOne(adminFilter(adminId)).select("settingsDraft").lean();
   const d = doc?.settingsDraft;
-  return d && d.fields && typeof d.fields === "object" ? { fields: d.fields, updatedAt: d.updatedAt || "" } : null;
+  return d && d.fields && typeof d.fields === "object"
+    ? { fields: d.fields, updatedAt: d.updatedAt || "", baseId: String(d.baseId || "") }
+    : null;
 }
 
 /**
@@ -67,7 +75,9 @@ export async function saveSettingsDraft(adminId: string, payload: any) {
   const fields: Record<string, any> = buildWebsiteSettingsFields(payload || {});
   if (payload?.seo && typeof payload.seo === "object") fields.seo = normalizeSeo(payload.seo);
   for (const k of Object.keys(fields)) if (fields[k] === undefined) delete fields[k];
-  const draft = { fields, updatedAt: new Date().toISOString() };
+  // Keep what the draft is an edit of (live website or a history version).
+  const current: any = await WebsiteSetting.findOne(adminFilter(adminId)).select("settingsDraft.baseId").lean();
+  const draft = { fields, updatedAt: new Date().toISOString(), baseId: String(current?.settingsDraft?.baseId || "") };
   await WebsiteSetting.updateOne(
     adminFilter(adminId),
     { $set: { settingsDraft: draft } },
@@ -122,12 +132,24 @@ function snapshotOf(doc: any): Record<string, any> {
 
 const iso = (d: any) => (d ? new Date(d).toISOString() : null);
 
-/** The live website as a history entry. */
-function liveAsHistoryEntry(doc: any) {
+/** The live website's name (its template's name until the admin names it). */
+function liveLabel(doc: any): string {
+  return (doc?.liveName || "").trim() || TEMPLATE_NAMES[doc?.homeTemplate || "template2"] || "Website";
+}
+
+/** `label`, or `label (2)`, `label (3)`… so no two versions in `list` share a name. */
+function uniqueLabel(label: string, list: any[]) {
+  const taken = new Set(list.map((h) => String(h?.label || "").toLowerCase()));
+  if (!taken.has(label.toLowerCase())) return label;
+  for (let n = 2; ; n++) if (!taken.has(`${label} (${n})`.toLowerCase())) return `${label} (${n})`;
+}
+
+/** The live website as a history entry, keeping its name (made unique among `others`). */
+function liveAsHistoryEntry(doc: any, others: any[], suffix = "") {
   const template = doc?.homeTemplate || "template2";
   return {
     id: crypto.randomBytes(6).toString("hex"),
-    label: (doc?.liveName || "").trim() || TEMPLATE_NAMES[template] || "Website",
+    label: uniqueLabel(`${liveLabel(doc)}${suffix}`, others),
     template,
     fields: snapshotOf(doc),
     liveFrom: iso(doc?.liveSince || doc?.createdAt),
@@ -150,49 +172,64 @@ async function loadDoc(adminId: string) {
   return (await WebsiteSetting.findOne(adminFilter(adminId)).lean()) as any;
 }
 
-/** History list (newest first) plus the current live version's name / date. */
+
+/** History list (newest first), the current live version, and what the draft is an edit of. */
 export async function getSettingsHistory(adminId: string) {
   const doc = await loadDoc(adminId);
+  const history = summarize(doc?.settingsHistory);
+  const baseId = String(doc?.settingsDraft?.baseId || "");
+  const base = baseId ? history.find((h) => h.id === baseId) : null;
   return {
-    history: summarize(doc?.settingsHistory),
-    live: {
-      label: (doc?.liveName || "").trim() || TEMPLATE_NAMES[doc?.homeTemplate || "template2"] || "Website",
-      template: doc?.homeTemplate || "template2",
-      since: iso(doc?.liveSince),
-    },
+    history,
+    live: { label: liveLabel(doc), template: doc?.homeTemplate || "template2", since: iso(doc?.liveSince) },
+    // The draft edits a history version only while that version is still in history.
+    draftBase: base ? { id: base.id, label: base.label } : { id: "", label: liveLabel(doc) },
     max: SETTINGS_HISTORY_MAX,
   };
 }
 
 /**
- * Puts the saved draft live. The version that was live moves to history
- * unchanged. `removeIds` are history entries the admin chose to delete to
- * make room; throws HistoryFullError when there is still no room.
+ * Puts the saved draft live. No copies are made of the version being edited:
+ *  - Draft is an edit of the live website → the live website is updated in
+ *    place. Nothing goes to history, unless `keepCopy` asks to keep the old
+ *    live website there as a backup.
+ *  - Draft was opened from history version X → X (with the edits) goes live
+ *    and leaves history; the website that was live takes its place in history.
+ * `removeIds` are history entries the admin chose to delete to make room;
+ * throws HistoryFullError when something must go to history and there is no room.
  */
 export async function publishSettingsDraft(
   adminId: string,
-  opts: { removeIds?: string[]; name?: string } = {},
-): Promise<{ published: boolean }> {
+  opts: { removeIds?: string[]; keepCopy?: boolean } = {},
+): Promise<{ published: boolean; movedToHistory: boolean }> {
   const doc = await loadDoc(adminId);
   const fields = doc?.settingsDraft?.fields;
-  if (!fields || typeof fields !== "object") return { published: false };
+  if (!fields || typeof fields !== "object") return { published: false, movedToHistory: false };
+  const all: any[] = Array.isArray(doc.settingsHistory) ? doc.settingsHistory : [];
+  const baseId = String(doc.settingsDraft?.baseId || "");
+  const base = baseId ? all.find((h) => String(h.id) === baseId) : null;
   const remove = new Set((opts.removeIds || []).map(String));
-  const kept = (Array.isArray(doc.settingsHistory) ? doc.settingsHistory : []).filter((h: any) => !remove.has(String(h.id)));
-  if (kept.length >= SETTINGS_HISTORY_MAX) throw new HistoryFullError();
+  if (base) remove.add(String(base.id)); // it becomes the live website
+  const kept = all.filter((h) => !remove.has(String(h.id)));
+  const moveLive = Boolean(base) || Boolean(opts.keepCopy);
+  if (moveLive && kept.length >= SETTINGS_HISTORY_MAX) throw new HistoryFullError();
+  // Names never change on go live: an edited history version keeps its name, the live website keeps its own.
+  const name = base ? String(base.label || "") : (doc?.liveName || "").trim();
   await WebsiteSetting.updateOne(
     adminFilter(adminId),
     {
       $set: {
         ...fields,
         settingsDraft: null,
-        settingsHistory: [liveAsHistoryEntry(doc), ...kept],
-        liveSince: new Date(),
-        liveName: (opts.name || "").trim().slice(0, 60),
+        settingsHistory: moveLive ? [liveAsHistoryEntry(doc, kept, base ? "" : " (backup)"), ...kept] : kept,
+        // Editing the live website keeps its "live since" date.
+        liveSince: moveLive ? new Date() : doc?.liveSince || new Date(),
+        liveName: name,
       },
     },
     { strict: false },
   );
-  return { published: true };
+  return { published: true, movedToHistory: moveLive };
 }
 
 /** Makes a history version live again; the current live version takes its place in history. */
@@ -202,7 +239,8 @@ export async function restoreSettingsVersion(adminId: string, id: string) {
   const idx = list.findIndex((h) => String(h.id) === String(id));
   if (idx < 0) throw new Error("This version is no longer in history.");
   const entry = list[idx];
-  const next = [liveAsHistoryEntry(doc), ...list.filter((_, i) => i !== idx)];
+  const rest = list.filter((_, i) => i !== idx);
+  const next = [liveAsHistoryEntry(doc, rest), ...rest];
   await WebsiteSetting.updateOne(
     adminFilter(adminId),
     {
@@ -217,14 +255,40 @@ export async function restoreSettingsVersion(adminId: string, id: string) {
   );
 }
 
-/** Copies a history version into the draft (to preview / edit it); history is unchanged. */
+/**
+ * Opens a history version in the draft (to preview / edit it); history is
+ * unchanged. Going live then makes that version live (no copy is left behind).
+ */
 export async function openSettingsVersionAsDraft(adminId: string, id: string) {
   const doc = await loadDoc(adminId);
   const entry = (Array.isArray(doc?.settingsHistory) ? doc.settingsHistory : []).find((h: any) => String(h.id) === String(id));
   if (!entry) throw new Error("This version is no longer in history.");
-  const draft = { fields: entry.fields || {}, updatedAt: new Date().toISOString() };
+  const draft = { fields: entry.fields || {}, updatedAt: new Date().toISOString(), baseId: String(entry.id) };
   await WebsiteSetting.updateOne(adminFilter(adminId), { $set: { settingsDraft: draft } }, { strict: false });
   return draft;
+}
+
+/** Renames the live website (id "") or a history version. */
+export async function renameSettingsVersion(adminId: string, id: string, rawName: string) {
+  const name = String(rawName || "").trim().slice(0, 60);
+  if (!name) throw new Error("Please enter a name.");
+  const doc = await loadDoc(adminId);
+  const list: any[] = Array.isArray(doc?.settingsHistory) ? doc.settingsHistory : [];
+  const others = list.filter((h) => String(h.id) !== String(id));
+  const clash = [...others.map((h) => String(h.label || "")), ...(id ? [liveLabel(doc)] : [])].some(
+    (l) => l.toLowerCase() === name.toLowerCase(),
+  );
+  if (clash) throw new Error(`Another version is already called “${name}”.`);
+  if (!id) {
+    await WebsiteSetting.updateOne(adminFilter(adminId), { $set: { liveName: name } }, { strict: false });
+    return;
+  }
+  if (others.length === list.length) throw new Error("This version is no longer in history.");
+  await WebsiteSetting.updateOne(
+    { ...adminFilter(adminId), "settingsHistory.id": String(id) },
+    { $set: { "settingsHistory.$.label": name } },
+    { strict: false },
+  );
 }
 
 export async function deleteSettingsVersion(adminId: string, id: string) {

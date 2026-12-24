@@ -10,6 +10,7 @@ import {
   getSettingsHistory,
   openSettingsVersionAsDraft,
   publishSettingsDraft,
+  renameSettingsVersion,
   restoreSettingsVersion,
   saveSettingsDraft,
 } from "@/services/siteDraftService";
@@ -22,9 +23,11 @@ export const dynamic = "force-dynamic";
  * Website customizer draft.
  *  GET    → { hasDraft, updatedAt, history, live, max }
  *  PUT    <whole customizer form> → save as draft (live website unchanged)
- *  POST   { action: "publish", removeIds?, name? } → draft goes live, old live → history
+ *  POST   { action: "publish", removeIds?, keepCopy? } → draft goes live (names never change)
+ *                                       (edit of live: updated in place; opened from history: swapped)
  *         { action: "restore", id }   → a history version goes live again
  *         { action: "openDraft", id } → copy a history version into the draft
+ *         { action: "rename", id, name } → id "" renames the live website
  *         { action: "deleteHistory", id }
  *  DELETE → discard the draft
  */
@@ -96,10 +99,14 @@ export async function POST(request: NextRequest) {
     switch (body?.action) {
       case "publish": {
         const removeIds = Array.isArray(body?.removeIds) ? body.removeIds.filter((x: unknown) => typeof x === "string") : [];
-        const name = typeof body?.name === "string" ? body.name : "";
+        const keepCopy = body?.keepCopy === true;
         try {
-          const result = await publishSettingsDraft(g.adminId, { removeIds, name });
-          message = result.published ? "Your changes are live. The previous website is saved in History." : "There was no draft to publish.";
+          const result = await publishSettingsDraft(g.adminId, { removeIds, keepCopy });
+          message = !result.published
+            ? "There was no draft to publish."
+            : result.movedToHistory
+              ? "Your changes are live. The website that was live is saved in History."
+              : "Your changes are live.";
         } catch (err) {
           if (err instanceof HistoryFullError) {
             return NextResponse.json(
@@ -122,6 +129,15 @@ export async function POST(request: NextRequest) {
         if (!id) return NextResponse.json({ success: false, error: "Version missing" }, { status: 400 });
         draftFields = (await openSettingsVersionAsDraft(g.adminId, id)).fields;
         message = "Version opened as a draft. It is not live.";
+        break;
+      case "rename":
+        try {
+          await renameSettingsVersion(g.adminId, id, typeof body?.name === "string" ? body.name : "");
+        } catch (err: any) {
+          return NextResponse.json({ success: false, error: err?.message || "Could not rename" }, { status: 400 });
+        }
+        if (!id) refresh();
+        message = "Name saved.";
         break;
       case "deleteHistory":
         if (!id) return NextResponse.json({ success: false, error: "Version missing" }, { status: 400 });
