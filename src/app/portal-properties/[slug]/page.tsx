@@ -303,38 +303,57 @@ export default async function PublicPropertyDetailPage({
                 <h1 className="mt-4 text-[28px] sm:text-5xl lg:text-6xl font-semibold tracking-tight text-slate-900 leading-[1.1] sm:leading-[1.02] break-words">
                   {property.title}
                 </h1>
-                {property.websiteSections?.location !== false && (
-                  <p className="mt-3 flex items-start sm:items-center gap-2 text-sm sm:text-base text-slate-500">
-                    {/* icon aligned with the first line when the address wraps */}
-                    <MapPin className="size-4 shrink-0 mt-0.5 sm:mt-0" strokeWidth={1.8} />
-                    <span>
-                      {[property.location.landmark, property.location.city, property.location.state]
-                        .filter(Boolean)
-                        .join(", ")}
-                    </span>
-                  </p>
-                )}
+                {(() => {
+                  const showAddr = property.websiteSections?.address !== false;
+                  const showCity = property.websiteSections?.city !== false;
+                  const parts = [
+                    showAddr ? property.location.address : null,
+                    showAddr ? property.location.landmark : null,
+                    showCity ? property.location.city : null,
+                    showCity ? property.location.state : null,
+                  ].filter(Boolean);
+                  if (parts.length === 0) return null;
+                  return (
+                    <p className="mt-3 flex items-start sm:items-center gap-2 text-sm sm:text-base text-slate-500">
+                      {/* icon aligned with the first line when the address wraps */}
+                      <MapPin className="size-4 shrink-0 mt-0.5 sm:mt-0" strokeWidth={1.8} />
+                      <span>{parts.join(", ")}</span>
+                    </p>
+                  );
+                })()}
               </div>
-              {property.websiteSections?.price !== false && (
-                <div className="lg:text-right">
-                  <div className="text-xs font-medium text-slate-500">
-                    {property.transactionType === "Rent" ? w("pw_p_rent_label") : w("pw_p_price_label")}
-                  </div>
-                  <div className="text-3xl sm:text-5xl font-semibold tracking-tight text-slate-900">
-                    {displayPrice}
-                  </div>
-                  {(unitRate || property.pricing.isNegotiable) && (
-                    <div className="mt-1 flex flex-wrap lg:justify-end gap-2 text-xs text-slate-500">
-                      {unitRate && <span>{unitRate}</span>}
-                      {property.pricing.isNegotiable && (
-                        <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-700">
-                          {w("pw_p_negotiable")}
-                        </span>
-                      )}
+              {(() => {
+                const isRentTx =
+                  property.transactionType === "Rent" ||
+                  property.transactionType === "Lease";
+                const showPriceBlock =
+                  property.websiteSections?.price !== false &&
+                  (isRentTx
+                    ? property.websiteSections?.monthlyRent !== false
+                    : property.websiteSections?.salePrice !== false);
+                if (!showPriceBlock) return null;
+                const showRate = property.websiteSections?.ratePerSqFt !== false;
+                return (
+                  <div className="lg:text-right">
+                    <div className="text-xs font-medium text-slate-500">
+                      {property.transactionType === "Rent" ? w("pw_p_rent_label") : w("pw_p_price_label")}
                     </div>
-                  )}
-                </div>
-              )}
+                    <div className="text-3xl sm:text-5xl font-semibold tracking-tight text-slate-900">
+                      {displayPrice}
+                    </div>
+                    {((showRate && unitRate) || property.pricing.isNegotiable) && (
+                      <div className="mt-1 flex flex-wrap lg:justify-end gap-2 text-xs text-slate-500">
+                        {showRate && unitRate && <span>{unitRate}</span>}
+                        {property.pricing.isNegotiable && (
+                          <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-700">
+                            {w("pw_p_negotiable")}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           </Reveal>
 
@@ -408,15 +427,42 @@ export default async function PublicPropertyDetailPage({
                     officeNumber={officeNumber}
                     text={w}
                   />
+                  {property.websiteSections?.totalArea !== false &&
+                    (property.areaDetails?.builtUpArea ||
+                      property.areaDetails?.superBuiltUpArea ||
+                      property.areaDetails?.plotArea) && (
+                      <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700">
+                        <span>Total Area:</span>
+                        <span className="text-slate-900">
+                          {(
+                            property.areaDetails.builtUpArea ||
+                            property.areaDetails.superBuiltUpArea ||
+                            property.areaDetails.plotArea
+                          )?.toLocaleString("en-IN")}{" "}
+                          {property.areaDetails.areaUnit || "Sq. Ft."}
+                        </span>
+                      </div>
+                    )}
                 </Reveal>
               )}
 
-              {property.websiteSections?.description !== false && property.areaDetails?.areaDescription && (
+              {property.websiteSections?.areaDescription !== false && property.areaDetails?.areaDescription && (
                 <Reveal>
                   <div className={sectionCard}>
-                    <h2 className={sectionTitle}>{w("pw_p_about")}</h2>
+                    <h2 className={sectionTitle}>Area Description</h2>
                     <p className="mt-3 text-[15px] leading-relaxed text-slate-600 whitespace-pre-wrap break-words">
                       {property.areaDetails.areaDescription}
+                    </p>
+                  </div>
+                </Reveal>
+              )}
+
+              {property.websiteSections?.aboutUs !== false && property.aboutUs && (
+                <Reveal>
+                  <div className={sectionCard}>
+                    <h2 className={sectionTitle}>{w("pw_p_about") || "About Us"}</h2>
+                    <p className="mt-3 text-[15px] leading-relaxed text-slate-600 whitespace-pre-wrap break-words">
+                      {property.aboutUs}
                     </p>
                   </div>
                 </Reveal>
@@ -445,6 +491,24 @@ export default async function PublicPropertyDetailPage({
                   </div>
                 </Reveal>
               )}
+
+              {property.websiteSections?.googleMaps !== false &&
+                property.location?.googleMapsEmbedUrl && (
+                  <Reveal>
+                    <div className={sectionCard}>
+                      <h2 className={sectionTitle}>Location Map</h2>
+                      <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200">
+                        <iframe
+                          src={property.location.googleMapsEmbedUrl}
+                          title={`${property.title} Map`}
+                          className="w-full h-72 border-0"
+                          loading="lazy"
+                          referrerPolicy="no-referrer-when-downgrade"
+                        />
+                      </div>
+                    </div>
+                  </Reveal>
+                )}
 
               {property.websiteSections?.videos !== false && (() => {
                 const socialUrls = normalizeSocialMediaUrls(
@@ -566,7 +630,7 @@ export default async function PublicPropertyDetailPage({
                         : undefined
                     }
                     city={
-                      property.websiteSections?.location !== false
+                      property.websiteSections?.city !== false
                         ? property.location.city
                         : undefined
                     }

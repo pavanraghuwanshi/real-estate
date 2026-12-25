@@ -55,6 +55,7 @@ export interface SanitizedPublicProperty {
     areaUnit: string;
     areaDescription?: string;
   };
+  aboutUs?: string;
   location: {
     address: string;
     landmark?: string;
@@ -259,6 +260,7 @@ export function sanitizePublicProperty(doc: any): SanitizedPublicProperty {
       areaUnit: property.areaDetails?.areaUnit || "Sq. Ft.",
       areaDescription: typeof property.areaDetails?.areaDescription === "string" ? property.areaDetails.areaDescription : "",
     },
+    aboutUs: typeof property.aboutUs === "string" ? property.aboutUs : "",
     location: {
       address: property.location?.address || "",
       landmark: property.location?.landmark,
