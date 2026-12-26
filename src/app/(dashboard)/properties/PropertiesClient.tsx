@@ -170,6 +170,16 @@ export function PropertiesClient({
     Record<string, PropertyWebsiteSections>
   >({});
 
+  const shouldShowVisibilityField = (
+    key: keyof PropertyWebsiteSections,
+    transactionType?: string,
+  ) => {
+    const isRentOrLease = /rent|lease/i.test(String(transactionType || ""));
+    if (key === "monthlyRent") return isRentOrLease;
+    if (key === "salePrice") return !isRentOrLease;
+    return true;
+  };
+
   const handleOpenVisibilityModal = (p: SsrPropertyItem) => {
     const rawSections =
       savedVisibilityMap[p._id] || (p as any).publishing?.websiteSections;
@@ -3378,7 +3388,9 @@ export function PropertiesClient({
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                  {PROPERTY_WEBSITE_SECTION_LIST.map((sec) => {
+                  {PROPERTY_WEBSITE_SECTION_LIST.filter((sec) =>
+                    shouldShowVisibilityField(sec.key, formData.transactionType),
+                  ).map((sec) => {
                     const checked =
                       sec.key === "bedrooms"
                         ? formData.showBedroomsOnWebsite && formWebsiteSections.bedrooms !== false
@@ -4389,7 +4401,9 @@ export function PropertiesClient({
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                  {PROPERTY_WEBSITE_SECTION_LIST.map((sec) => {
+                  {PROPERTY_WEBSITE_SECTION_LIST.filter((sec) =>
+                    shouldShowVisibilityField(sec.key, formData.transactionType),
+                  ).map((sec) => {
                     const checked =
                       sec.key === "bedrooms"
                         ? formData.showBedroomsOnWebsite && formWebsiteSections.bedrooms !== false
@@ -4948,7 +4962,12 @@ export function PropertiesClient({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {PROPERTY_WEBSITE_SECTION_LIST.map((sec) => {
+                {PROPERTY_WEBSITE_SECTION_LIST.filter((sec) =>
+                  shouldShowVisibilityField(
+                    sec.key,
+                    visibilityModalProperty.transactionType,
+                  ),
+                ).map((sec) => {
                   const checked = websiteSectionsDraft[sec.key] !== false;
                   return (
                     <label

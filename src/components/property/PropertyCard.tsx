@@ -80,6 +80,19 @@ export function PropertyCard({
   };
   const pricePerSqFt = calculatePricePerSqFt();
 
+  const vis = property.websiteSections;
+  const isRentOrLease = /rent|lease/i.test(String(property.transactionType || ""));
+  const showPriceBlock =
+    vis?.price !== false &&
+    (isRentOrLease ? vis?.monthlyRent !== false : vis?.salePrice !== false);
+  const showRate = vis?.ratePerSqFt !== false;
+  const showAreaChip = vis?.overview !== false && vis?.carpetArea !== false;
+  const showGallery = vis?.gallery !== false;
+  const locationParts = [
+    vis?.address !== false ? property.location?.landmark : null,
+    vis?.city !== false ? property.location?.city : null,
+  ].filter(Boolean);
+
   const areaText = property.areaDetails?.carpetArea
     ? `${property.areaDetails.carpetArea} ${property.areaDetails.areaUnit || "Sq. Ft."}`
     : w("pw_card_area_na");
@@ -107,7 +120,7 @@ export function PropertyCard({
         {/* Image */}
         <div className="relative m-2 aspect-[4/3] overflow-hidden rounded-[22px] bg-slate-100">
           <Link href={propertyUrl} className="block h-full w-full">
-            {property.media?.featuredImage ? (
+            {showGallery && property.media?.featuredImage ? (
               <Image
                 src={property.media.featuredImage}
                 alt={property.title}
@@ -159,12 +172,12 @@ export function PropertyCard({
           <h3 className="text-lg font-semibold leading-snug text-slate-900 line-clamp-1 group-hover:text-ink-green transition-colors">
             <Link href={propertyUrl}>{property.title}</Link>
           </h3>
-          <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500 line-clamp-1">
-            <MapPin className="size-3.5 shrink-0" strokeWidth={1.8} />
-            <span>
-              {[property.location?.landmark, property.location?.city].filter(Boolean).join(", ")}
-            </span>
-          </p>
+          {locationParts.length > 0 && (
+            <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500 line-clamp-1">
+              <MapPin className="size-3.5 shrink-0" strokeWidth={1.8} />
+              <span>{locationParts.join(", ")}</span>
+            </p>
+          )}
 
           <div className="mt-4 flex flex-wrap gap-2">
             {showBedrooms && (
@@ -177,9 +190,11 @@ export function PropertyCard({
                 <Bath className="size-3.5" /> {w("pw_baths", { n: property.residentialSpecs!.bathrooms ?? "" })}
               </span>
             )}
-            <span className={chipCls} title={property.areaDetails?.areaDescription || undefined}>
-              <Maximize2 className="size-3.5" /> {areaText}
-            </span>
+            {showAreaChip && (
+              <span className={chipCls} title={property.areaDetails?.areaDescription || undefined}>
+                <Maximize2 className="size-3.5" /> {areaText}
+              </span>
+            )}
           </div>
 
           {(property.agency?.agencyName || property.agency?.phone) && (
@@ -212,28 +227,34 @@ export function PropertyCard({
           )}
 
           <div className="mt-auto pt-5 flex items-end justify-between gap-3">
-            <div className="min-w-0">
-              <div className="text-xl font-semibold tracking-tight text-slate-900 truncate">
-                {displayPrice}
+            {showPriceBlock ? (
+              <div className="min-w-0">
+                <div className="text-xl font-semibold tracking-tight text-slate-900 truncate">
+                  {displayPrice}
+                </div>
+                {showRate && pricePerSqFt && (
+                  <div className="text-[11px] text-slate-500">{pricePerSqFt}</div>
+                )}
               </div>
-              {pricePerSqFt && (
-                <div className="text-[11px] text-slate-500">{pricePerSqFt}</div>
-              )}
-            </div>
+            ) : (
+              <div />
+            )}
             <div className="flex shrink-0 items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  if (onEnquireClick) {
-                    onEnquireClick(property);
-                  } else {
-                    window.location.href = `${propertyUrl}#enquire`;
-                  }
-                }}
-                className="rounded-full border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-slate-900 hover:text-slate-900 transition-colors cursor-pointer"
-              >
-                {w("pw_card_enquire")}
-              </button>
+              {vis?.inquiryForm !== false && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onEnquireClick) {
+                      onEnquireClick(property);
+                    } else {
+                      window.location.href = `${propertyUrl}#enquire`;
+                    }
+                  }}
+                  className="rounded-full border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-slate-900 hover:text-slate-900 transition-colors cursor-pointer"
+                >
+                  {w("pw_card_enquire")}
+                </button>
+              )}
               <Link
                 href={propertyUrl}
                 aria-label={`View ${property.title}`}

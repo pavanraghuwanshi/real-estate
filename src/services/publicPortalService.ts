@@ -230,6 +230,12 @@ export function resolveUserPublicSlug(admin: any): string {
  */
 export function sanitizePublicProperty(doc: any): SanitizedPublicProperty {
   const property = doc.toObject ? doc.toObject() : doc;
+  const vis = normalizePropertyWebsiteSections(
+    property.publishing?.websiteSections,
+  );
+  const isRentOrLease = /rent|lease/i.test(String(property.transactionType || ""));
+  const showPrice =
+    vis.price && (isRentOrLease ? vis.monthlyRent : vis.salePrice);
 
   return {
     id: property._id.toString(),
@@ -243,33 +249,59 @@ export function sanitizePublicProperty(doc: any): SanitizedPublicProperty {
     propertyType: property.propertyType,
     transactionType: property.transactionType,
     pricing: {
-      price: property.pricing?.price,
-      pricePerUnitArea: property.pricing?.pricePerUnitArea,
+      price: showPrice ? property.pricing?.price : undefined,
+      pricePerUnitArea:
+        showPrice && vis.ratePerSqFt
+          ? property.pricing?.pricePerUnitArea
+          : undefined,
       pricingMode:
         property.pricing?.pricingMode === "per_sqft" ? "per_sqft" : "overall",
-      isNegotiable: Boolean(property.pricing?.isNegotiable),
-      monthlyRent: property.pricing?.monthlyRent,
-      securityDeposit: property.pricing?.securityDeposit,
-      maintenanceCharges: property.pricing?.maintenanceCharges,
+      isNegotiable: showPrice ? Boolean(property.pricing?.isNegotiable) : false,
+      monthlyRent: showPrice ? property.pricing?.monthlyRent : undefined,
+      securityDeposit: showPrice ? property.pricing?.securityDeposit : undefined,
+      maintenanceCharges: showPrice
+        ? property.pricing?.maintenanceCharges
+        : undefined,
     },
     areaDetails: {
-      carpetArea: property.areaDetails?.carpetArea,
-      builtUpArea: property.areaDetails?.builtUpArea,
-      superBuiltUpArea: property.areaDetails?.superBuiltUpArea,
-      plotArea: property.areaDetails?.plotArea,
+      carpetArea:
+        vis.overview && vis.carpetArea
+          ? property.areaDetails?.carpetArea
+          : undefined,
+      builtUpArea:
+        vis.overview && vis.totalArea
+          ? property.areaDetails?.builtUpArea
+          : undefined,
+      superBuiltUpArea:
+        vis.overview && vis.totalArea
+          ? property.areaDetails?.superBuiltUpArea
+          : undefined,
+      plotArea:
+        vis.overview && vis.totalArea
+          ? property.areaDetails?.plotArea
+          : undefined,
       areaUnit: property.areaDetails?.areaUnit || "Sq. Ft.",
-      areaDescription: typeof property.areaDetails?.areaDescription === "string" ? property.areaDetails.areaDescription : "",
+      areaDescription:
+        vis.areaDescription &&
+        typeof property.areaDetails?.areaDescription === "string"
+          ? property.areaDetails.areaDescription
+          : "",
     },
-    aboutUs: typeof property.aboutUs === "string" ? property.aboutUs : "",
+    aboutUs:
+      vis.aboutUs && typeof property.aboutUs === "string"
+        ? property.aboutUs
+        : "",
     location: {
-      address: property.location?.address || "",
-      landmark: property.location?.landmark,
-      city: property.location?.city || "",
-      state: property.location?.state,
-      pincode: property.location?.pincode,
-      lat: property.location?.lat,
-      lng: property.location?.lng,
-      googleMapsEmbedUrl: property.location?.googleMapsEmbedUrl,
+      address: vis.address ? property.location?.address || "" : "",
+      landmark: vis.address ? property.location?.landmark : "",
+      city: vis.city ? property.location?.city || "" : "",
+      state: vis.city ? property.location?.state : "",
+      pincode: vis.address ? property.location?.pincode : undefined,
+      lat: vis.googleMaps ? property.location?.lat : undefined,
+      lng: vis.googleMaps ? property.location?.lng : undefined,
+      googleMapsEmbedUrl: vis.googleMaps
+        ? property.location?.googleMapsEmbedUrl
+        : undefined,
     },
     residentialSpecs: property.residentialSpecs
       ? {
