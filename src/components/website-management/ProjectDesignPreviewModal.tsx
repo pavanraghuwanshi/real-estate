@@ -292,8 +292,9 @@ export function ProjectTemplateThumb({ id, className = "h-24" }: { id: ProjectTe
     case "complete":
       return (
         <div className={`${base} bg-white border border-slate-200`}>
-          <div className="h-1/3 rounded bg-slate-700 p-1">
-            <div className="h-1.5 w-1/2 rounded bg-white/80" />
+          <div className="flex h-2/5 items-center gap-1.5 rounded bg-slate-800 p-1 [perspective:120px]">
+            <div className="h-1.5 flex-1 rounded bg-white/80" />
+            <div className="h-full w-2/5 rounded bg-slate-400 [transform:rotateY(-24deg)]" />
           </div>
           <div className="flex flex-1 gap-1.5">
             <div className="flex-1 space-y-1">

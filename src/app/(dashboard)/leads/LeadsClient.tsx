@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback, useMemo } from "react";
+import Link from "next/link";
 import {
   PhoneIncoming,
   Search,
@@ -71,7 +72,7 @@ interface LeadItem {
   clientPhone: string;
   clientEmail?: string;
   clientAddress?: string;
-  source: "Meta" | "LinkedIn" | "GoogleAds" | "DynamicForm" | "Manual";
+  source: "Meta" | "LinkedIn" | "GoogleAds" | "WhatsApp" | "DynamicForm" | "Manual";
   campaignName?: string;
   status: "Pending" | "Assigned" | "In-Progress" | "Completed" | "Rejected";
   budget?: number;
@@ -909,6 +910,12 @@ export function LeadsClient({
             Google Ads
           </span>
         );
+      case "WhatsApp":
+        return (
+          <span className="bg-green-100 text-green-800 px-2 py-0.5 rounded text-[11px] font-semibold">
+            WhatsApp
+          </span>
+        );
       case "DynamicForm":
         return (
           <span className="bg-purple-100 text-purple-700 px-2 py-0.5 rounded text-[11px] font-semibold">
@@ -984,6 +991,15 @@ export function LeadsClient({
         </div>
 
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+          {isAdminOrSubAdmin && (
+            <Link
+              href="/leads/clients"
+              className="flex h-9 items-center gap-1.5 px-3.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition shadow-xs whitespace-nowrap"
+            >
+              <Users className="w-3.5 h-3.5 text-slate-500" />
+              <span>Clients</span>
+            </Link>
+          )}
           {canCreateLead && (
             <button
               type="button"
@@ -1074,6 +1090,7 @@ export function LeadsClient({
               <option value="Meta">Meta (Facebook/Instagram)</option>
               <option value="LinkedIn">LinkedIn Lead Gen</option>
               <option value="GoogleAds">Google Ads</option>
+              <option value="WhatsApp">WhatsApp</option>
               <option value="DynamicForm">Dynamic Form Builder</option>
               <option value="Manual">Manual Entry</option>
             </select>
@@ -1203,7 +1220,7 @@ export function LeadsClient({
                     {/* Column 1: Lead Title */}
                     <TableCell>
                       <div
-                        className="font-semibold text-slate-900 max-w-[220px] truncate"
+                        className="font-semibold text-slate-900 max-w-[220px] whitespace-normal break-words"
                         title={lead.leadTitle}
                       >
                         {lead.leadTitle}

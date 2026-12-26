@@ -10,7 +10,7 @@
  * when the settings are saved (normalizeSiteContent on the server).
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -387,16 +387,363 @@ function MenuPageHeadingInputs({ link, onChange }: { link: any; onChange: (patch
   );
 }
 
+type MasterChoice = { value: string; label: string };
+type CatalogFilterOptions = {
+  propertyTypes: MasterChoice[];
+  propertyCategories: string[];
+  projectTypes: MasterChoice[];
+};
+
+const DEFAULT_PROPERTY_CATEGORIES = [
+  "Residential",
+  "Commercial",
+  "Land",
+  "Special Investment",
+];
+
+const DEFAULT_PROPERTY_TYPES: MasterChoice[] = [
+  { value: "apartment", label: "Apartment" },
+  { value: "villa", label: "Villa" },
+  { value: "independent_house", label: "Independent House" },
+  { value: "penthouse", label: "Penthouse" },
+  { value: "studio_apartment", label: "Studio Apartment" },
+  { value: "office_space", label: "Office Space" },
+  { value: "retail_shop", label: "Retail Shop" },
+  { value: "warehouse", label: "Warehouse" },
+  { value: "plot", label: "Plot" },
+  { value: "commercial_land", label: "Commercial Land" },
+  { value: "agricultural_land", label: "Agricultural Land" },
+];
+
+const DEFAULT_PROJECT_TYPES: MasterChoice[] = [
+  { value: "Residential", label: "Residential" },
+  { value: "Commercial", label: "Commercial" },
+  { value: "Mixed-Use", label: "Mixed-Use" },
+  { value: "Township", label: "Township" },
+  { value: "Plotted", label: "Plotted" },
+];
+
+function splitCsv(val: string | null): string[] {
+  if (!val) return [];
+  return val
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function parseCatalogFilterFromHref(href: string) {
+  const raw = (href || "").trim();
+  const [pathPart, query = ""] = raw.split("#")[0].split("?");
+  const params = new URLSearchParams(query);
+  if (params.get("catalog") === "1" && pathPart === "/portal-listings") {
+    return {
+      isFiltered: true,
+      target: "properties" as const,
+      propertyTypes: splitCsv(params.get("propertyType")),
+      propertyCategories: splitCsv(params.get("category")),
+      projectTypes: [] as string[],
+    };
+  }
+  if (params.get("catalog") === "1" && pathPart === "/portal-projects") {
+    return {
+      isFiltered: true,
+      target: "projects" as const,
+      propertyTypes: [] as string[],
+      propertyCategories: [] as string[],
+      projectTypes: splitCsv(params.get("projectType")),
+    };
+  }
+  return {
+    isFiltered: false,
+    target: "properties" as const,
+    propertyTypes: [] as string[],
+    propertyCategories: [] as string[],
+    projectTypes: [] as string[],
+  };
+}
+
+function buildCatalogFilterHref(
+  target: "properties" | "projects",
+  propertyTypes: string[],
+  propertyCategories: string[],
+  projectTypes: string[],
+) {
+  const q = new URLSearchParams();
+  q.set("catalog", "1");
+  if (target === "properties") {
+    if (propertyTypes.length > 0) q.set("propertyType", propertyTypes.join(","));
+    if (propertyCategories.length > 0) q.set("category", propertyCategories.join(","));
+    return `/portal-listings?${q.toString()}`;
+  }
+  if (projectTypes.length > 0) q.set("projectType", projectTypes.join(","));
+  return `/portal-projects?${q.toString()}`;
+}
+
+function MenuLinkTargetControl({
+  nameLabel,
+  nameValue,
+  namePlaceholder,
+  onChangeName,
+  nameBadge,
+  href,
+  labelText,
+  onChangeHref,
+  presets,
+  noneLabel,
+  catalogOptions,
+}: {
+  nameLabel: React.ReactNode;
+  nameValue: string;
+  namePlaceholder: string;
+  onChangeName: (v: string) => void;
+  nameBadge?: React.ReactNode;
+  href: string;
+  labelText: string;
+  onChangeHref: (href: string) => void;
+  presets: Array<{ label: string; href: string }>;
+  noneLabel?: string;
+  catalogOptions: CatalogFilterOptions;
+}) {
+  const parsed = parseCatalogFilterFromHref(href);
+  const [filterEnabled, setFilterEnabled] = useState(parsed.isFiltered);
+  const [target, setTarget] = useState<"properties" | "projects">(parsed.target);
+  const [selectedPropTypes, setSelectedPropTypes] = useState<string[]>(parsed.propertyTypes);
+  const [selectedPropCategories, setSelectedPropCategories] = useState<string[]>(parsed.propertyCategories);
+  const [selectedProjTypes, setSelectedProjTypes] = useState<string[]>(parsed.projectTypes);
+
+  useEffect(() => {
+    const next = parseCatalogFilterFromHref(href);
+    if (next.isFiltered) {
+      setFilterEnabled(true);
+      setTarget(next.target);
+      setSelectedPropTypes(next.propertyTypes);
+      setSelectedPropCategories(next.propertyCategories);
+      setSelectedProjTypes(next.projectTypes);
+    }
+  }, [href]);
+
+  const toggleInList = (list: string[], val: string) =>
+    list.includes(val) ? list.filter((x) => x !== val) : [...list, val];
+
+  const applyFilter = (
+    nextTarget: "properties" | "projects",
+    pTypes: string[],
+    pCats: string[],
+    projTypes: string[],
+  ) => {
+    onChangeHref(buildCatalogFilterHref(nextTarget, pTypes, pCats, projTypes));
+  };
+
+  return (
+    <div className="space-y-2.5">
+      <div className="grid grid-cols-1 md:grid-cols-[1fr_1.4fr] gap-2.5 items-end">
+        <div className="min-w-0">
+          <label className="mb-1 block text-[10px] font-semibold text-slate-500">
+            {nameLabel} {nameBadge}
+          </label>
+          <Text value={nameValue} onChange={onChangeName} placeholder={namePlaceholder} />
+        </div>
+
+        <div className="min-w-0">
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <label className="text-[10px] font-semibold text-slate-500 truncate">
+              {labelText}
+            </label>
+            <label className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[10px] font-semibold text-slate-700 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={filterEnabled}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setFilterEnabled(checked);
+                  if (checked) {
+                    applyFilter(target, selectedPropTypes, selectedPropCategories, selectedProjTypes);
+                  } else {
+                    setSelectedPropTypes([]);
+                    setSelectedPropCategories([]);
+                    setSelectedProjTypes([]);
+                    onChangeHref("");
+                  }
+                }}
+                className="size-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+              />
+              <span>Show Properties / Projects</span>
+            </label>
+          </div>
+
+          {!filterEnabled ? (
+            <PagePicker
+              value={href}
+              onChange={onChangeHref}
+              presets={presets}
+              noneLabel={noneLabel}
+            />
+          ) : (
+            <div className="flex h-[34px] items-center rounded-lg border border-blue-200 bg-blue-50/60 px-2.5 text-[11px] font-medium text-blue-800 truncate">
+              Filtered {target === "properties" ? "Properties" : "Projects"} page active
+            </div>
+          )}
+        </div>
+      </div>
+
+      {filterEnabled && (
+        <div className="rounded-lg border border-blue-200 bg-blue-50/40 p-3 space-y-2.5">
+          {/* 2-option selector: Properties or Projects */}
+          <div className="flex items-center gap-2">
+            {(
+              [
+                { id: "properties", label: "Properties" },
+                { id: "projects", label: "Projects" },
+              ] as const
+            ).map((opt) => {
+              const active = target === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setTarget(opt.id);
+                    applyFilter(opt.id, selectedPropTypes, selectedPropCategories, selectedProjTypes);
+                  }}
+                  className={`px-3 py-1 rounded-md text-[11px] font-semibold border transition cursor-pointer ${
+                    active
+                      ? "bg-blue-600 text-white border-blue-600"
+                      : "bg-white text-slate-700 border-slate-200 hover:border-blue-300"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {target === "properties" ? (
+            <div className="space-y-2">
+              <div>
+                <div className="text-[10px] font-semibold text-slate-700 mb-1">
+                  Property Type (from Master Settings) *{" "}
+                  <span className="font-normal text-slate-500">(multi-select)</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto rounded-md border border-slate-200 bg-white p-2">
+                  {catalogOptions.propertyTypes.map((opt) => {
+                    const checked = selectedPropTypes.includes(opt.value);
+                    return (
+                      <label
+                        key={opt.value}
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium cursor-pointer transition ${
+                          checked
+                            ? "border-blue-600 bg-blue-50 text-blue-800"
+                            : "border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => {
+                            const next = toggleInList(selectedPropTypes, opt.value);
+                            setSelectedPropTypes(next);
+                            applyFilter("properties", next, selectedPropCategories, selectedProjTypes);
+                          }}
+                          className="size-3 accent-blue-600 cursor-pointer"
+                        />
+                        {opt.label}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <div className="text-[10px] font-semibold text-slate-700 mb-1">
+                  Property Category *{" "}
+                  <span className="font-normal text-slate-500">(multi-select)</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5 rounded-md border border-slate-200 bg-white p-2">
+                  {catalogOptions.propertyCategories.map((cat) => {
+                    const checked = selectedPropCategories.includes(cat);
+                    return (
+                      <label
+                        key={cat}
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium cursor-pointer transition ${
+                          checked
+                            ? "border-blue-600 bg-blue-50 text-blue-800"
+                            : "border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => {
+                            const next = toggleInList(selectedPropCategories, cat);
+                            setSelectedPropCategories(next);
+                            applyFilter("properties", selectedPropTypes, next, selectedProjTypes);
+                          }}
+                          className="size-3 accent-blue-600 cursor-pointer"
+                        />
+                        {cat}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div>
+              <div className="text-[10px] font-semibold text-slate-700 mb-1">
+                Project Type (Category) *{" "}
+                <span className="font-normal text-slate-500">(multi-select)</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto rounded-md border border-slate-200 bg-white p-2">
+                {catalogOptions.projectTypes.map((opt) => {
+                  const checked = selectedProjTypes.includes(opt.value);
+                  return (
+                    <label
+                      key={opt.value}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium cursor-pointer transition ${
+                        checked
+                          ? "border-blue-600 bg-blue-50 text-blue-800"
+                          : "border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => {
+                          const next = toggleInList(selectedProjTypes, opt.value);
+                          setSelectedProjTypes(next);
+                          applyFilter("projects", selectedPropTypes, selectedPropCategories, next);
+                        }}
+                        className="size-3 accent-blue-600 cursor-pointer"
+                      />
+                      {opt.label}
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="text-[10px] text-slate-500 truncate" title={href}>
+            Target URL: <span className="font-mono text-slate-700">{href || "—"}</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function MenuEditor({
   menu,
   onChange,
   presets,
   standardNames,
+  catalogOptions,
 }: {
   menu: any[];
   onChange: (next: any[]) => void;
   presets: Array<{ label: string; href: string }>;
   standardNames: string;
+  catalogOptions: CatalogFilterOptions;
 }) {
   // Picking a page for a row with no name yet fills in the page's name.
   const nameFor = (href: string) =>
@@ -414,25 +761,19 @@ function MenuEditor({
         const isDropdown = children.length > 0;
         return (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div>
-                <label className="mb-0.5 block text-[10px] font-semibold text-slate-500">
-                  Name in the menu {isDropdown && <span className="text-blue-600">(dropdown)</span>}
-                </label>
-                <Text value={m.label} onChange={(label) => update({ label })} placeholder="e.g. Buy, Services, Lease & Rent" />
-              </div>
-              <div>
-                <label className="mb-0.5 block text-[10px] font-semibold text-slate-500">
-                  {isDropdown ? "Also opens a page (optional)" : "Opens page"}
-                </label>
-                <PagePicker
-                  value={m.href}
-                  onChange={(href) => update(m.label ? { href } : { href, label: nameFor(href) })}
-                  presets={presets}
-                  noneLabel={isDropdown ? "No page, only opens the dropdown" : "Choose a page…"}
-                />
-              </div>
-            </div>
+            <MenuLinkTargetControl
+              nameLabel="Name in the menu"
+              nameBadge={isDropdown ? <span className="text-blue-600">(dropdown)</span> : undefined}
+              nameValue={m.label || ""}
+              namePlaceholder="e.g. Buy, Services, Lease & Rent"
+              onChangeName={(label) => update({ label })}
+              href={m.href || ""}
+              labelText={isDropdown ? "Also opens a page (optional)" : "Opens page"}
+              onChangeHref={(href) => update(m.label ? { href } : { href, label: nameFor(href) })}
+              presets={presets}
+              noneLabel={isDropdown ? "No page, only opens the dropdown" : "Choose a page…"}
+              catalogOptions={catalogOptions}
+            />
             <MenuPageHeadingInputs link={m} onChange={update} />
             <div className="rounded-lg bg-slate-50 p-2.5">
               <div className="mb-1.5 text-[10px] font-semibold text-slate-500">
@@ -446,14 +787,17 @@ function MenuEditor({
                 addLabel="Add page to dropdown"
                 render={(c: any, updateChild) => (
                   <>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <Text value={c.label} onChange={(label) => updateChild({ label })} placeholder="Name, e.g. Homes for sale" />
-                      <PagePicker
-                        value={c.href}
-                        onChange={(href) => updateChild(c.label ? { href } : { href, label: nameFor(href) })}
-                        presets={presets}
-                      />
-                    </div>
+                    <MenuLinkTargetControl
+                      nameLabel="Dropdown item name"
+                      nameValue={c.label || ""}
+                      namePlaceholder="Name, e.g. Homes for sale"
+                      onChangeName={(label) => updateChild({ label })}
+                      href={c.href || ""}
+                      labelText="Opens page"
+                      onChangeHref={(href) => updateChild(c.label ? { href } : { href, label: nameFor(href) })}
+                      presets={presets}
+                      catalogOptions={catalogOptions}
+                    />
                     <MenuPageHeadingInputs link={c} onChange={updateChild} />
                   </>
                 )}
@@ -483,6 +827,53 @@ export function NavbarMenuBuilder({
     pages.filter((p) => p?.name).map((p) => ({ name: p.name, slug: slugify(p.slug) || slugify(p.name) })),
   );
   const standardMenu = standardSiteMenu({ ...settings, siteContent: undefined });
+
+  const [catalogOptions, setCatalogOptions] = useState<CatalogFilterOptions>({
+    propertyTypes: DEFAULT_PROPERTY_TYPES,
+    propertyCategories: DEFAULT_PROPERTY_CATEGORIES,
+    projectTypes: DEFAULT_PROJECT_TYPES,
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/masters?limit=1000", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (cancelled || !json) return;
+        const rows: any[] = Array.isArray(json.data) ? json.data : Array.isArray(json) ? json : [];
+        const activePropTypes = rows
+          .filter((o) => o?.category === "property_types" && o?.isActive)
+          .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
+        const activeProjTypes = rows
+          .filter((o) => o?.category === "project_types" && o?.isActive)
+          .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
+
+        setCatalogOptions({
+          propertyTypes:
+            activePropTypes.length > 0
+              ? activePropTypes.map((o) => ({
+                  value: String(o.value),
+                  label:
+                    o.value === "na_plot" || String(o.label || "").trim().toLowerCase() === "na plot"
+                      ? "Commercial Plot"
+                      : String(o.label),
+                }))
+              : DEFAULT_PROPERTY_TYPES,
+          propertyCategories: DEFAULT_PROPERTY_CATEGORIES,
+          projectTypes:
+            activeProjTypes.length > 0
+              ? activeProjTypes.map((o) => ({
+                  value: String(o.label),
+                  label: String(o.label),
+                }))
+              : DEFAULT_PROJECT_TYPES,
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -535,6 +926,7 @@ export function NavbarMenuBuilder({
         onChange={onChange}
         presets={presets}
         standardNames={standardMenu.map((m) => (m.children.length ? `${m.label} ▾` : m.label)).join(" · ")}
+        catalogOptions={catalogOptions}
       />
     </div>
   );

@@ -33,6 +33,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { TrashToggleButton } from "@/components/ui/TrashToggleButton";
+import { ShareLinkButton } from "@/components/common/ShareLinkButton";
 import { SsrProjectItem } from "@/services/projectService";
 import { SsrMasterOption } from "@/services/masterService";
 import { SafeUser } from "@/types";
@@ -169,7 +170,7 @@ export function ProjectsClient({
   const refreshMasterOptions = async () => {
     try {
       setIsMastersLoading(true);
-      const res = await fetch("/api/masters");
+      const res = await fetch("/api/masters?limit=1000", { cache: "no-store" });
       if (res.ok) {
         const json = await res.json();
         if (Array.isArray(json.data) && json.data.length > 0) {
@@ -186,7 +187,7 @@ export function ProjectsClient({
   // Master Settings Options Extracted & Filtered
   const projectTypeSelectOptions: SearchOption[] = useMemo(() => {
     const active = liveMasterOptions
-      .filter((o) => o.category === "property_types" && o.isActive)
+      .filter((o) => o.category === "project_types" && o.isActive)
       .sort((a, b) => a.displayOrder - b.displayOrder);
     if (active.length > 0) {
       return active.map((o) => ({ value: o.label, label: o.label }));
@@ -196,6 +197,7 @@ export function ProjectsClient({
       { value: "Commercial", label: "Commercial" },
       { value: "Mixed-Use", label: "Mixed-Use" },
       { value: "Township", label: "Township" },
+      { value: "Plotted", label: "Plotted" },
     ];
   }, [liveMasterOptions]);
 
@@ -1601,6 +1603,18 @@ export function ProjectsClient({
                           <FileText className="size-4" />
                         </button>
                       )}
+                      <ShareLinkButton
+                        path={`/portal-projects/${p.slug || p.projectId.toLowerCase()}${
+                          p.agencySlug || currentUser?.agencySlug || currentUser?.username
+                            ? `?agency=${encodeURIComponent(p.agencySlug || currentUser?.agencySlug || currentUser?.username || "")}`
+                            : p.adminId
+                              ? `?adminId=${encodeURIComponent(p.adminId)}`
+                              : ""
+                        }`}
+                        title={p.name}
+                        tooltip="Share Project Link"
+                        className="p-1 text-slate-500 hover:text-sky-600 hover:bg-sky-50 rounded transition cursor-pointer"
+                      />
                       {canEditProject && (
                         <button
                           type="button"

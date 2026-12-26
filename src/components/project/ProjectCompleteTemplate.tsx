@@ -4,24 +4,36 @@
  * "Complete Project Page" design: every piece of information from
  * the project form, in the order of the client's brief, with the
  * enquiry actions always in view (side panel on computers, bottom bar on
- * phones). Sections without information are left out.
+ * phones). Sections without information are left out. The 3D pieces are in
+ * ProjectComplete3D.
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
   BookOpen,
+  Building2,
   CalendarCheck,
+  CalendarDays,
   Check,
   Download,
   ExternalLink,
   FileText,
+  Home,
   IndianRupee,
+  KeyRound,
+  LandPlot,
+  Layers,
   MapPin,
+  Navigation,
   Phone,
   PhoneCall,
   Play,
+  Ruler,
+  ShieldCheck,
+  Sofa,
+  Tag,
   UserRound,
 } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa6";
@@ -35,6 +47,16 @@ import {
 import { ImageViewer, type ViewerImage } from "@/components/project/ImageViewer";
 import { ProjectCard } from "@/components/project/ProjectCard";
 import { amenityMeta, youtubeEmbed } from "@/components/project/ProjectLandingTemplates";
+import {
+  BlueprintSheet,
+  BuildProgress3D,
+  Coverflow,
+  GridFloor,
+  HoardingHero,
+  ScrollDeck,
+  darkPanelStyle,
+} from "@/components/project/ProjectComplete3D";
+import { Reveal, Tilt3D, tint } from "@/components/portal/site-ui";
 import { SocialMediaShowcase } from "@/components/portal/SocialMediaShowcase";
 import { SiteImage } from "@/components/portal/SiteImage";
 import { useSiteText } from "@/components/portal/SiteTextProvider";
@@ -56,8 +78,6 @@ interface ProjectCompleteTemplateProps {
   youtubeChannelUrl?: string;
 }
 
-const GALLERY_PREVIEW = 8;
-
 function formatDate(iso: string | undefined, withDay = false) {
   if (!iso) return "";
   const d = new Date(iso);
@@ -76,31 +96,54 @@ const areaText = (area: string) =>
 
 const paragraphs = "whitespace-pre-line text-[15px] leading-relaxed text-slate-600";
 
+const card = "rounded-[24px] border border-slate-200/80 bg-white";
+const cardShadow = "shadow-[0_24px_50px_-36px_rgba(15,23,42,0.45)]";
+
+/** Each block of a section swings up into place as the visitor reaches it. */
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <section
-      id={id}
-      aria-labelledby={`${id}-title`}
-      className="scroll-mt-40 border-t border-slate-200 py-10 first:border-t-0 first:pt-0 sm:py-12"
-    >
-      <h2 id={`${id}-title`} className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">
+    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-40 pb-14 sm:pb-20">
+      <h2
+        id={`${id}-title`}
+        className="text-balance break-words text-[28px] font-semibold leading-tight tracking-tight text-slate-900 sm:text-4xl"
+      >
         {title}
       </h2>
-      <div className="mt-6 space-y-8">{children}</div>
+      <div className="mt-6 space-y-6 sm:mt-8">
+        {React.Children.toArray(children).map((child, i) => (
+          <Reveal key={i}>{child}</Reveal>
+        ))}
+      </div>
     </section>
   );
 }
 
+function IconBox({ Icon }: { Icon: React.ElementType }) {
+  return (
+    <span
+      className="grid size-11 shrink-0 place-items-center rounded-[14px] text-ink-green transition-transform duration-700 motion-safe:group-hover:[transform:perspective(300px)_rotateY(360deg)]"
+      style={{ background: tint(16, "var(--brass)") }}
+    >
+      <Icon className="size-5" strokeWidth={1.7} />
+    </span>
+  );
+}
+
 function SubHeading({ children }: { children: React.ReactNode }) {
-  return <h3 className="mb-3 text-base font-semibold text-slate-900">{children}</h3>;
+  return <h3 className="mb-4 text-lg font-semibold tracking-tight text-slate-900">{children}</h3>;
 }
 
 function CheckList({ items }: { items: string[] }) {
   return (
-    <ul className="grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
+    <ul className="grid gap-x-8 gap-y-3.5 sm:grid-cols-2">
       {items.map((item) => (
         <li key={item} className="flex items-start gap-2.5 text-[15px] leading-relaxed text-slate-700">
-          <Check className="mt-1 size-4 shrink-0 text-ink-green" strokeWidth={2.4} />
+          <span
+            className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-ink-green"
+            style={{ background: tint(24, "var(--brass)") }}
+          >
+            <Check className="size-3" strokeWidth={3} />
+          </span>
           {item}
         </li>
       ))}
@@ -110,7 +153,7 @@ function CheckList({ items }: { items: string[] }) {
 
 function DetailRows({ rows }: { rows: Array<{ label: string; value: React.ReactNode }> }) {
   return (
-    <dl className="divide-y divide-slate-100">
+    <dl className={`divide-y divide-slate-100 px-5 py-2 sm:px-6 ${card}`}>
       {rows.map((row, i) => (
         <div key={i} className="grid gap-1 py-3 sm:grid-cols-[14rem_1fr] sm:gap-6">
           <dt className="text-sm text-slate-500">{row.label}</dt>
@@ -140,7 +183,7 @@ function VideoTile({ url, title, label }: { url: string; title: string; label: s
   }
   return (
     <figure>
-      <div className="relative aspect-video overflow-hidden rounded-2xl bg-slate-900">
+      <div className="relative aspect-video overflow-hidden rounded-[24px] bg-slate-900">
         {playing ? (
           <iframe
             src={`${embed}?autoplay=1`}
@@ -162,7 +205,7 @@ function VideoTile({ url, title, label }: { url: string; title: string; label: s
               loading="lazy"
               className="absolute inset-0 h-full w-full object-cover opacity-80"
             />
-            <span className="relative grid size-14 place-items-center rounded-full bg-white text-slate-900 transition-transform group-hover:scale-105">
+            <span className="relative grid size-14 place-items-center rounded-full bg-white text-slate-900 transition-transform shadow-xl group-hover:scale-110">
               <Play className="size-6 fill-current" />
             </span>
           </button>
@@ -189,7 +232,8 @@ export function ProjectCompleteTemplate({
   const [enquiry, setEnquiry] = useState<OpenEnquiry | null>(null);
   const [viewer, setViewer] = useState<{ images: ViewerImage[]; index: number } | null>(null);
   const [galleryKind, setGalleryKind] = useState<"all" | GalleryKind>("all");
-  const [showAllPhotos, setShowAllPhotos] = useState(false);
+  const [activeSection, setActiveSection] = useState("overview");
+  const navList = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-project-bar", "");
@@ -226,26 +270,30 @@ export function ProjectCompleteTemplate({
   const areaMeta = getPropertyAreaMeta(project.projectType, project.pricingMode);
 
   const facts = [
-    { label: w("pw_cp_f_category"), value: project.category },
+    { id: "category", Icon: Tag, label: w("pw_cp_f_category"), value: project.category },
     {
+      id: "type",
+      Icon: Home,
       label: w("pw_cp_f_type"),
       value: project.projectType.toLowerCase() === project.category.toLowerCase() ? "" : project.projectType,
     },
-    { label: w("pw_cp_f_land"), value: c.facts.landArea },
-    { label: w("pw_cp_f_towers"), value: c.facts.towers },
-    { label: w("pw_cp_f_floors"), value: c.facts.floors },
-    { label: w("pw_cp_f_units"), value: c.facts.units || (project.totalUnits ? String(project.totalUnits) : "") },
+    { id: "land", Icon: LandPlot, label: w("pw_cp_f_land"), value: c.facts.landArea },
+    { id: "towers", Icon: Building2, label: w("pw_cp_f_towers"), value: c.facts.towers },
+    { id: "floors", Icon: Layers, label: w("pw_cp_f_floors"), value: c.facts.floors },
+    { id: "units", Icon: KeyRound, label: w("pw_cp_f_units"), value: c.facts.units || (project.totalUnits ? String(project.totalUnits) : "") },
     {
+      id: "area",
+      Icon: Ruler,
       label: areaMeta.shortLabel || w("pw_cp_f_area"),
       value: project.carpetArea
         ? `${project.carpetArea.toLocaleString("en-IN")} ${areaMeta.unitLabel || "sq.ft"}`
         : "",
     },
-    { label: w("pw_cp_f_areainfo"), value: project.areaDescription || "" },
-    { label: w("pw_cp_f_launch"), value: formatDate(project.launchDate) },
-    { label: w("pw_cp_f_possession"), value: possession },
-    { label: w("pw_cp_f_furnishing"), value: project.furnishing || "" },
-    { label: w("pw_cp_f_rera"), value: project.reraNumber || "" },
+    { id: "areainfo", Icon: Ruler, label: w("pw_cp_f_areainfo"), value: project.areaDescription || "" },
+    { id: "launch", Icon: CalendarDays, label: w("pw_cp_f_launch"), value: formatDate(project.launchDate) },
+    { id: "possession", Icon: CalendarCheck, label: w("pw_cp_f_possession"), value: possession },
+    { id: "furnishing", Icon: Sofa, label: w("pw_cp_f_furnishing"), value: project.furnishing || "" },
+    { id: "rera", Icon: ShieldCheck, label: w("pw_cp_f_rera"), value: project.reraNumber || "" },
   ].filter((f) => f.value);
 
   const plans: ProjectPlan[] = [
@@ -278,6 +326,7 @@ export function ProjectCompleteTemplate({
       ...project.media.images.map((url) => ({ kind: "photo" as const, url, caption: "" })),
     ].filter((g) => g.url && !seen.has(g.url) && seen.add(g.url));
   }, [c.gallery, project.media]);
+  const heroImages = Array.from(new Set([cover, ...gallery.map((g) => g.url)].filter(Boolean))).slice(0, 6);
   const galleryKinds = GALLERY_KINDS.filter((k) => gallery.some((g) => g.kind === k));
   const shownGallery = galleryKind === "all" ? gallery : gallery.filter((g) => g.kind === galleryKind);
   const galleryImages: ViewerImage[] = shownGallery.map((g) => ({
@@ -340,6 +389,30 @@ export function ProjectCompleteTemplate({
     hasDownloads && { id: "downloads", label: w("pw_cp_nav_downloads") },
   ].filter((n): n is { id: string; label: string } => Boolean(n));
   const shows = (id: string) => nav.some((n) => n.id === id);
+  const navIds = nav.map((n) => n.id).join(",");
+
+  // mark the section being read in the section links
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const seen = entries.find((e) => e.isIntersecting);
+        if (seen) setActiveSection(seen.target.id);
+      },
+      { rootMargin: "-180px 0px -65% 0px" },
+    );
+    navIds.split(",").forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, [navIds]);
+  useEffect(() => {
+    const list = navList.current;
+    const link = list?.querySelector<HTMLElement>("[aria-current]");
+    if (list && link) {
+      list.scrollTo({ left: link.offsetLeft - (list.clientWidth - link.clientWidth) / 2, behavior: "smooth" });
+    }
+  }, [activeSection]);
 
   const actions: Array<{ type: ProjectEnquiryType; Icon: React.ElementType }> = [
     { type: "Schedule_Visit", Icon: CalendarCheck },
@@ -357,87 +430,109 @@ export function ProjectCompleteTemplate({
   const secondary =
     "inline-flex items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 hover:border-slate-900 transition-colors cursor-pointer";
 
+  const heroSecondary =
+    "inline-flex items-center justify-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white hover:bg-white hover:text-slate-900 transition-colors cursor-pointer";
+
   return (
     <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
       {/* 01 Cover, name, location, developer, status, primary actions */}
-      <header className="pt-4">
+      <header className="pt-3 xl:-mx-14">
         <Link
           href={backHref}
-          className="inline-flex items-center gap-1.5 py-2 text-sm font-medium text-slate-600 hover:text-slate-900"
+          className="inline-flex items-center gap-1.5 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 xl:ml-14"
         >
           <ArrowLeft className="size-4" /> {w("pw_cp_back")}
         </Link>
-        <div className="mt-2 grid gap-6 lg:grid-cols-12 lg:items-center lg:gap-10">
-          <div className="relative aspect-[4/3] overflow-hidden rounded-[28px] bg-deep-green sm:aspect-[16/9] lg:order-2 lg:col-span-7 lg:aspect-[4/3]">
-            {cover && (
-              <SiteImage src={cover} alt={project.name} sizes="(max-width: 1024px) 100vw, 58vw" eager />
-            )}
-            {c.developer.logoUrl && (
-              <span className="absolute bottom-4 left-4 block h-14 w-28 rounded-xl bg-white p-2">
-                <span className="relative block h-full w-full">
-                  <SiteImage
-                    src={c.developer.logoUrl}
-                    alt={project.developerName}
-                    sizes="112px"
-                    className="object-contain"
-                  />
-                </span>
-              </span>
-            )}
-          </div>
-          <div className="lg:col-span-5">
-            <p className="text-sm font-medium text-slate-600">
-              {[project.constructionStatus, project.category].filter(Boolean).join(" · ")}
-            </p>
-            <h1 className="mt-2 break-words text-4xl font-semibold leading-[1.08] tracking-tight text-slate-900 sm:text-5xl">
-              {project.name}
-            </h1>
-            {project.developerName && (
-              <p className="mt-3 text-base text-slate-600">{w("pw_cp_by", { developer: project.developerName })}</p>
-            )}
-            {place && (
-              <p className="mt-1 flex items-start gap-1.5 text-base text-slate-600">
-                <MapPin className="mt-1 size-4 shrink-0" /> {place}
-              </p>
-            )}
-            <div className="mt-6">
-              {hasPrice && (
-                <p className="text-sm text-slate-500">{perSqft ? w("pw_cp_rate") : w("pw_cp_from")}</p>
-              )}
-              <p className="text-3xl font-semibold tracking-tight text-slate-900">{price}</p>
-              {project.priceNote && <p className="mt-1 text-sm text-slate-500">{project.priceNote}</p>}
+        <div className="mt-1">
+          <HoardingHero
+            images={heroImages}
+            alt={project.name}
+            top={
+              <div className="flex flex-wrap items-center gap-2">
+                {c.developer.logoUrl && (
+                  <span className="block h-14 w-28 rounded-[16px] bg-white p-2">
+                    <span className="relative block h-full w-full">
+                      <SiteImage
+                        src={c.developer.logoUrl}
+                        alt={project.developerName}
+                        sizes="112px"
+                        className="object-contain"
+                      />
+                    </span>
+                  </span>
+                )}
+                {[project.constructionStatus, project.category].filter(Boolean).map((text) => (
+                  <span key={text} className="rounded-full bg-black/45 px-3.5 py-1.5 text-[13px] font-medium backdrop-blur">
+                    {text}
+                  </span>
+                ))}
+              </div>
+            }
+          >
+            <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-12">
+              <div className="min-w-0">
+                <h1
+                  className={`text-balance break-words font-semibold leading-[0.95] tracking-[-0.035em] ${
+                    project.name.length > 22 ? "text-4xl sm:text-5xl xl:text-6xl" : "text-5xl sm:text-7xl xl:text-8xl"
+                  }`}
+                >
+                  {project.name}
+                </h1>
+                <div className="mt-5 flex flex-wrap gap-x-6 gap-y-1 text-base text-white/85">
+                  {place && (
+                    <p className="flex items-start gap-1.5">
+                      <MapPin className="mt-1 size-4 shrink-0" /> {place}
+                    </p>
+                  )}
+                  {project.developerName && <p>{w("pw_cp_by", { developer: project.developerName })}</p>}
+                </div>
+              </div>
+              <div className="lg:text-right">
+                {hasPrice && (
+                  <p className="text-sm text-white/75">{perSqft ? w("pw_cp_rate") : w("pw_cp_from")}</p>
+                )}
+                <p className="text-3xl font-semibold tracking-tight sm:text-4xl">{price}</p>
+                {project.priceNote && <p className="mt-1 text-sm text-white/75">{project.priceNote}</p>}
+              </div>
             </div>
-            <div className="mt-6 flex flex-wrap gap-2.5">
-              <button type="button" onClick={() => ask("Project")} className={primary}>
+            <div className="mt-7 flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                onClick={() => ask("Project")}
+                className="inline-flex items-center justify-center rounded-full bg-white px-7 py-3 text-sm font-semibold text-slate-900 transition-transform hover:-translate-y-0.5 cursor-pointer"
+              >
                 {label("Project")}
               </button>
-              <button type="button" onClick={() => ask("Schedule_Visit")} className={secondary}>
+              <button type="button" onClick={() => ask("Schedule_Visit")} className={heroSecondary}>
                 <CalendarCheck className="size-4" /> {label("Schedule_Visit")}
               </button>
-              <button type="button" onClick={() => ask("Brochure")} className={secondary}>
+              <button type="button" onClick={() => ask("Brochure")} className={heroSecondary}>
                 <BookOpen className="size-4" /> {label("Brochure")}
               </button>
               {context.whatsappNumber && (
-                <button type="button" onClick={() => ask("WhatsApp")} className={secondary}>
-                  <FaWhatsapp className="size-4 text-[#128C4B]" /> {label("WhatsApp")}
+                <button type="button" onClick={() => ask("WhatsApp")} className={`max-sm:hidden ${heroSecondary}`}>
+                  <FaWhatsapp className="size-4" /> {label("WhatsApp")}
                 </button>
               )}
             </div>
-          </div>
+          </HoardingHero>
         </div>
       </header>
 
       {/* Section links */}
       <nav
         aria-label={project.name}
-        className="sticky top-[84px] z-30 -mx-4 mt-8 border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:px-2"
+        className="sticky top-[88px] z-30 mt-8 overflow-hidden rounded-full border border-slate-200 bg-white/95 p-1.5 shadow-[0_18px_40px_-28px_rgba(15,23,42,0.5)] backdrop-blur"
       >
-        <ul className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <ul ref={navList} className="relative flex gap-1 overflow-x-auto rounded-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {nav.map((n) => (
             <li key={n.id} className="shrink-0">
               <a
                 href={`#${n.id}`}
-                className="block whitespace-nowrap px-3 py-3.5 text-sm font-medium text-slate-600 hover:text-slate-900"
+                aria-current={activeSection === n.id ? "location" : undefined}
+                className={`block whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-medium transition-colors ${
+                  activeSection === n.id ? "bg-ink-green text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                }`}
               >
                 {n.label}
               </a>
@@ -446,46 +541,79 @@ export function ProjectCompleteTemplate({
         </ul>
       </nav>
 
-      <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-14">
+      <div className="mt-12 grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-12">
         <div className="min-w-0">
           {/* 02 Overview and highlights */}
           <Section id="overview" title={w("pw_cp_overview", { name: project.name })}>
-            {project.description && <p className={paragraphs}>{project.description}</p>}
-            {project.aboutUs && project.aboutUs !== project.description && (
-              <p className={paragraphs}>{project.aboutUs}</p>
+            {project.description && (
+              <p className="max-w-[68ch] whitespace-pre-line text-lg leading-relaxed text-slate-700">{project.description}</p>
             )}
-            <DetailRows rows={facts} />
+            {project.aboutUs && project.aboutUs !== project.description && (
+              <p className={`max-w-[75ch] ${paragraphs}`}>{project.aboutUs}</p>
+            )}
+            {facts.length > 0 && (
+              <BlueprintSheet>
+                <dl className="flex flex-wrap gap-px">
+                  {facts.map(({ id, Icon, label: name, value }) => (
+                    <div
+                      key={id}
+                      className="min-w-0 flex-[1_1_9rem] p-4 outline outline-1 outline-white/20 sm:flex-[1_1_13rem] sm:p-6"
+                    >
+                      <dt className="flex items-center gap-2 text-[13px] text-white/75">
+                        <Icon className="size-4 shrink-0" strokeWidth={1.6} /> {name}
+                      </dt>
+                      <dd
+                        className={`mt-3 whitespace-pre-line break-words font-semibold leading-snug tracking-tight ${
+                          value.length > 16 ? "text-base" : "text-xl sm:text-2xl"
+                        }`}
+                      >
+                        {value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </BlueprintSheet>
+            )}
             {c.highlights.length > 0 && (
-              <div>
+              <div className={`p-5 sm:p-7 ${card}`}>
                 <SubHeading>{w("pw_cp_highlights")}</SubHeading>
                 <CheckList items={c.highlights} />
               </div>
             )}
             {hasConstruction && (
-              <div>
-                <SubHeading>{w("pw_cp_progress")}</SubHeading>
-                {(construction.stage || construction.progress !== undefined) && (
-                  <p className="text-[15px] font-medium text-slate-900">
-                    {[
-                      construction.stage,
-                      construction.progress !== undefined
-                        ? w("pw_cp_progress_done", { n: construction.progress })
-                        : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                )}
-                {construction.progress !== undefined && (
-                  <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-slate-200" aria-hidden>
-                    <div className="h-full bg-ink-green" style={{ width: `${construction.progress}%` }} />
-                  </div>
-                )}
-                {construction.details && <p className={`mt-4 ${paragraphs}`}>{construction.details}</p>}
+              <div
+                className={`grid items-center gap-6 overflow-hidden p-5 sm:p-7 ${card} ${cardShadow} ${
+                  construction.progress !== undefined ? "md:grid-cols-[1fr_16rem]" : ""
+                }`}
+              >
+                <div className="min-w-0">
+                  <SubHeading>{w("pw_cp_progress")}</SubHeading>
+                  {construction.progress !== undefined && (
+                    <>
+                      <p className="text-4xl font-semibold tracking-tight text-slate-900">
+                        {w("pw_cp_progress_done", { n: construction.progress })}
+                      </p>
+                      <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-slate-200" aria-hidden>
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${construction.progress}%`,
+                            background: "linear-gradient(90deg, var(--ink-green), var(--brass))",
+                          }}
+                        />
+                      </div>
+                    </>
+                  )}
+                  {construction.stage && (
+                    <p className="mt-4 text-[15px] font-semibold text-slate-900">{construction.stage}</p>
+                  )}
+                  {construction.details && <p className={`mt-2 ${paragraphs}`}>{construction.details}</p>}
+                </div>
+                {construction.progress !== undefined && <BuildProgress3D percent={construction.progress} />}
               </div>
             )}
             {hasDeveloper && (
-              <div>
+              <div className={`p-5 sm:p-7 ${card}`}>
                 <SubHeading>{w("pw_cp_developer")}</SubHeading>
                 {project.developerName && (
                   <p className="text-[15px] font-medium text-slate-900">{project.developerName}</p>
@@ -504,12 +632,12 @@ export function ProjectCompleteTemplate({
           {shows("prices") && (
             <Section id="prices" title={w("pw_cp_prices")}>
               {c.configurations.length > 0 && (
-                <div className="rounded-2xl border border-slate-200 bg-white">
+                <div className={`overflow-hidden ${card} ${cardShadow}`}>
                   <table className="block w-full text-left text-[15px] md:table">
-                    <thead className="hidden border-b border-slate-200 text-sm text-slate-500 md:table-header-group">
+                    <thead className="hidden bg-ink-green text-sm text-white md:table-header-group">
                       <tr>
                         {["name", "area", "tower", "price", "avail"].map((k) => (
-                          <th key={k} scope="col" className="px-4 py-3 font-medium">
+                          <th key={k} scope="col" className="px-5 py-4 font-medium">
                             {w(`pw_cp_c_${k}`)}
                           </th>
                         ))}
@@ -520,11 +648,11 @@ export function ProjectCompleteTemplate({
                     </thead>
                     <tbody className="block divide-y divide-slate-100 md:table-row-group">
                       {c.configurations.map((row, i) => (
-                        <tr key={i} className="grid grid-cols-2 gap-x-4 gap-y-1.5 p-4 md:table-row md:p-0">
-                          <th scope="row" className="font-semibold text-slate-900 md:px-4 md:py-4">
+                        <tr key={i} className="grid grid-cols-2 gap-x-4 gap-y-1.5 p-5 transition-colors hover:bg-slate-50 md:table-row md:p-0">
+                          <th scope="row" className="text-lg font-semibold text-slate-900 md:px-5 md:py-5">
                             {row.name}
                           </th>
-                          <td className="text-slate-700 max-md:text-right md:px-4 md:py-4">
+                          <td className="text-slate-700 max-md:text-right md:px-5 md:py-5">
                             {row.area && (
                               <>
                                 <span className="tabular-nums">{areaText(row.area)}</span>
@@ -532,12 +660,12 @@ export function ProjectCompleteTemplate({
                               </>
                             )}
                           </td>
-                          <td className="text-slate-700 max-md:order-3 md:px-4 md:py-4">{row.towerFloor}</td>
-                          <td className="whitespace-nowrap font-semibold tabular-nums text-slate-900 max-md:order-1 md:px-4 md:py-4">
+                          <td className="text-slate-700 max-md:order-3 md:px-5 md:py-5">{row.towerFloor}</td>
+                          <td className="whitespace-nowrap font-semibold tabular-nums text-slate-900 max-md:order-1 md:px-5 md:py-5">
                             {row.price ? formatPrice(row.price) : w("pw_cp_por")}
                           </td>
                           <td
-                            className={`text-sm font-medium max-md:order-2 max-md:text-right md:px-4 md:py-4 ${
+                            className={`text-sm font-medium max-md:order-2 max-md:text-right md:px-5 md:py-5 ${
                               row.availability === "Sold Out"
                                 ? "text-slate-500"
                                 : row.availability === "Limited Availability"
@@ -547,11 +675,11 @@ export function ProjectCompleteTemplate({
                           >
                             {row.availability}
                           </td>
-                          <td className="text-right max-md:order-4 md:px-4 md:py-4">
+                          <td className="text-right max-md:order-4 md:px-5 md:py-5">
                             <button
                               type="button"
                               onClick={() => ask("Latest_Price", row.name)}
-                              className="py-1 text-sm font-semibold text-ink-green underline underline-offset-4 cursor-pointer"
+                              className="rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-900 transition-colors hover:border-ink-green hover:bg-ink-green hover:text-white cursor-pointer"
                             >
                               {w("pw_cp_c_ask")}
                               <span className="sr-only"> {row.name}</span>
@@ -599,7 +727,8 @@ export function ProjectCompleteTemplate({
                   <SubHeading>{group.label}</SubHeading>
                   <div className={`grid gap-5 ${group.kind === "master" ? "" : "sm:grid-cols-2"}`}>
                     {group.items.map((plan, i) => (
-                      <figure key={i} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                      <Tilt3D key={i} max={5} className={`${card} ${cardShadow}`}>
+                      <figure className="overflow-hidden rounded-[inherit]">
                         {plan.imageUrl ? (
                           <button
                             type="button"
@@ -638,6 +767,7 @@ export function ProjectCompleteTemplate({
                           </a>
                         </figcaption>
                       </figure>
+                      </Tilt3D>
                     ))}
                   </div>
                 </div>
@@ -649,19 +779,24 @@ export function ProjectCompleteTemplate({
           {shows("amenities") && (
             <Section id="amenities" title={w("pw_cp_amenities")}>
               {project.amenities.length > 0 && (
-                <ul className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+                <ScrollDeck>
+                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
                   {project.amenities.map((a) => {
                     const { Icon } = amenityMeta(a);
                     return (
-                      <li key={a} className="flex items-center gap-3 text-[15px] text-slate-800">
-                        <Icon className="size-5 shrink-0 text-ink-green" strokeWidth={1.7} /> {a}
+                      <li
+                        key={a}
+                        className={`group flex min-w-0 flex-col gap-4 p-4 text-[15px] font-medium leading-snug text-slate-900 transition-[transform,box-shadow] duration-300 hover:shadow-[0_24px_40px_-24px_rgba(15,23,42,0.45)] motion-safe:hover:-translate-y-1 sm:p-5 ${card}`}
+                      >
+                        <IconBox Icon={Icon} /> <span className="break-words">{a}</span>
                       </li>
                     );
                   })}
                 </ul>
+                </ScrollDeck>
               )}
               {c.facilities.length > 0 && (
-                <div>
+                <div className={`p-5 sm:p-7 ${card}`}>
                   <SubHeading>{w("pw_cp_facilities")}</SubHeading>
                   <CheckList items={c.facilities} />
                 </div>
@@ -685,7 +820,7 @@ export function ProjectCompleteTemplate({
                 {hasMap && !exactPlace && <p className="mt-1 text-sm text-slate-500">{w("pw_cp_map_area")}</p>}
                 {hasMap && (
                   <>
-                    <div className="mt-4 aspect-[4/3] overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 sm:aspect-[16/9]">
+                    <div className="mt-4 aspect-[4/3] overflow-hidden rounded-[24px] border border-slate-200 bg-slate-100 shadow-[0_24px_50px_-36px_rgba(15,23,42,0.45)] sm:aspect-[16/9]">
                       <iframe
                         src={mapSrc}
                         title={`${project.name}: ${w("pw_cp_location")}`}
@@ -707,22 +842,25 @@ export function ProjectCompleteTemplate({
               </div>
               {c.nearby.length > 0 && (
                 <div>
-                  <DetailRows
-                    rows={c.nearby.map((n) => ({
-                      label: n.kind,
-                      value: (
-                        <span className="flex justify-between gap-4">
-                          <span>{n.name}</span>
-                          {n.distance && (
-                            <span className="shrink-0 font-normal tabular-nums text-slate-600">
-                              {n.distance}
-                              {n.approximate ? ` ${w("pw_cp_approx")}` : ""}
-                            </span>
-                          )}
+                  <ul className="grid gap-3 sm:grid-cols-2">
+                    {c.nearby.map((n, i) => (
+                      <li key={i} className={`group flex items-center gap-3.5 p-4 ${card}`}>
+                        <IconBox Icon={Navigation} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[13px] text-slate-500">{n.kind}</span>
+                          <span className="block break-words text-[15px] font-semibold text-slate-900">{n.name}</span>
                         </span>
-                      ),
-                    }))}
-                  />
+                        {n.distance && (
+                          <span className="shrink-0 text-right text-sm font-semibold tabular-nums text-slate-900">
+                            {n.distance}
+                            {n.approximate && (
+                              <span className="block text-xs font-normal text-slate-500">{w("pw_cp_approx")}</span>
+                            )}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
                   {c.nearby.some((n) => n.distance && n.approximate) && (
                     <p className="mt-2 text-sm text-slate-500">{w("pw_cp_approx_note")}</p>
                   )}
@@ -743,10 +881,7 @@ export function ProjectCompleteTemplate({
                           key={k}
                           type="button"
                           aria-pressed={galleryKind === k}
-                          onClick={() => {
-                            setGalleryKind(k);
-                            setShowAllPhotos(false);
-                          }}
+                          onClick={() => setGalleryKind(k)}
                           className={`rounded-full border px-4 py-2 text-sm font-medium cursor-pointer ${
                             galleryKind === k
                               ? "border-slate-900 bg-slate-900 text-white"
@@ -758,30 +893,11 @@ export function ProjectCompleteTemplate({
                       ))}
                     </div>
                   )}
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
-                    {(showAllPhotos ? shownGallery : shownGallery.slice(0, GALLERY_PREVIEW)).map((g, i) => (
-                      <button
-                        key={g.url}
-                        type="button"
-                        aria-label={galleryImages[i].caption}
-                        onClick={() => setViewer({ images: galleryImages, index: i })}
-                        className={`relative aspect-[4/3] cursor-zoom-in overflow-hidden rounded-2xl bg-slate-200 ${
-                          i === 0 ? "col-span-2 row-span-2 aspect-auto min-h-[220px]" : ""
-                        }`}
-                      >
-                        <SiteImage
-                          src={g.url}
-                          alt=""
-                          sizes={i === 0 ? "(max-width: 640px) 100vw, 45vw" : "(max-width: 640px) 50vw, 22vw"}
-                        />
-                      </button>
-                    ))}
-                  </div>
-                  {!showAllPhotos && shownGallery.length > GALLERY_PREVIEW && (
-                    <button type="button" onClick={() => setShowAllPhotos(true)} className={`mt-4 ${secondary}`}>
-                      {w("pw_cp_g_more", { n: shownGallery.length })}
-                    </button>
-                  )}
+                  <Coverflow
+                    key={galleryKind}
+                    images={galleryImages}
+                    onOpen={(index) => setViewer({ images: galleryImages, index })}
+                  />
                   {shownGallery.some((g) => g.kind === "render") && (
                     <p className="mt-3 text-sm text-slate-500">{w("pw_cp_render_note")}</p>
                   )}
@@ -817,39 +933,40 @@ export function ProjectCompleteTemplate({
           {/* 08 Investment information, RERA / legal */}
           {shows("investment") && (
             <Section id="investment" title={hasInvestment ? w("pw_cp_investment") : w("pw_cp_legal")}>
-              {inv.highlights.length > 0 && (
-                <div>
-                  <SubHeading>{w("pw_cp_i_highlights")}</SubHeading>
-                  <CheckList items={inv.highlights} />
+              {(inv.highlights.length > 0 || inv.growthFactors.length > 0) && (
+                <div className="flex flex-wrap gap-4">
+                  {[
+                    { title: w("pw_cp_i_highlights"), items: inv.highlights },
+                    { title: w("pw_cp_i_growth"), items: inv.growthFactors },
+                  ]
+                    .filter((b) => b.items.length)
+                    .map((b) => (
+                      <div key={b.title} className={`min-w-0 flex-[1_1_18rem] p-5 sm:p-7 ${card}`}>
+                        <SubHeading>{b.title}</SubHeading>
+                        <CheckList items={b.items} />
+                      </div>
+                    ))}
                 </div>
               )}
-              {inv.growthFactors.length > 0 && (
-                <div>
-                  <SubHeading>{w("pw_cp_i_growth")}</SubHeading>
-                  <CheckList items={inv.growthFactors} />
-                </div>
-              )}
-              {inv.rental && (
-                <div>
-                  <SubHeading>{w("pw_cp_i_rental")}</SubHeading>
-                  <p className={paragraphs}>{inv.rental}</p>
-                </div>
-              )}
-              {inv.returns && (
-                <div>
-                  <SubHeading>{w("pw_cp_i_returns")}</SubHeading>
-                  <p className={paragraphs}>{inv.returns}</p>
-                  <p className="mt-2 text-sm text-slate-500">{w("pw_cp_i_basis", { basis: inv.returnsBasis })}</p>
-                </div>
-              )}
-              {inv.options && (
-                <div>
-                  <SubHeading>{w("pw_cp_i_options")}</SubHeading>
-                  <p className={paragraphs}>{inv.options}</p>
+              {(inv.rental || inv.returns || inv.options) && (
+                <div className="flex flex-wrap gap-4">
+                  {[
+                    { title: w("pw_cp_i_rental"), text: inv.rental, note: "" },
+                    { title: w("pw_cp_i_returns"), text: inv.returns, note: w("pw_cp_i_basis", { basis: inv.returnsBasis }) },
+                    { title: w("pw_cp_i_options"), text: inv.options, note: "" },
+                  ]
+                    .filter((b) => b.text)
+                    .map((b) => (
+                      <div key={b.title} className={`min-w-0 flex-[1_1_15rem] p-5 sm:p-6 ${card}`}>
+                        <SubHeading>{b.title}</SubHeading>
+                        <p className={`break-words ${paragraphs}`}>{b.text}</p>
+                        {b.note && <p className="mt-2 text-sm text-slate-500">{b.note}</p>}
+                      </div>
+                    ))}
                 </div>
               )}
               {inv.developerClaims && (
-                <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                <div className={`p-5 sm:p-7 ${card}`}>
                   <SubHeading>{w("pw_cp_i_dev")}</SubHeading>
                   <p className={paragraphs}>{inv.developerClaims}</p>
                   <p className="mt-3 text-sm text-slate-500">
@@ -858,9 +975,9 @@ export function ProjectCompleteTemplate({
                 </div>
               )}
               {inv.advisorView && (
-                <div className="rounded-2xl bg-ink-green p-5 text-white">
+                <div className="rounded-[24px] p-6 text-white sm:p-8" style={darkPanelStyle}>
                   <h3 className="mb-3 text-base font-semibold">{w("pw_cp_i_view", { company })}</h3>
-                  <p className="whitespace-pre-line text-[15px] leading-relaxed text-white/90">{inv.advisorView}</p>
+                  <p className="whitespace-pre-line text-lg leading-relaxed text-white/90">{inv.advisorView}</p>
                 </div>
               )}
               {hasInvestment && <p className="text-sm text-slate-500">{w("pw_cp_i_note")}</p>}
@@ -889,20 +1006,26 @@ export function ProjectCompleteTemplate({
           {/* 09 Downloads */}
           {hasDownloads && (
             <Section id="downloads" title={w("pw_cp_downloads")}>
-              <div>
-                <p className="text-[15px] text-slate-600">{w("pw_cp_d_text")}</p>
-                <div className="mt-4 flex flex-wrap gap-3">
-                  {project.media.brochureUrl && (
-                    <button type="button" onClick={() => ask("Brochure")} className={secondary}>
-                      <Download className="size-4" /> {w("pw_cp_d_brochure")}
-                    </button>
-                  )}
-                  {c.priceListUrl && (
-                    <button type="button" onClick={() => ask("Latest_Price")} className={secondary}>
-                      <Download className="size-4" /> {w("pw_cp_d_price")}
-                    </button>
-                  )}
-                </div>
+              <p className="text-[15px] text-slate-600">{w("pw_cp_d_text")}</p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {[
+                  { type: "Brochure" as const, Icon: BookOpen, text: w("pw_cp_d_brochure"), url: project.media.brochureUrl },
+                  { type: "Latest_Price" as const, Icon: IndianRupee, text: w("pw_cp_d_price"), url: c.priceListUrl },
+                ]
+                  .filter((d) => d.url)
+                  .map(({ type, Icon, text }) => (
+                    <Tilt3D key={type} className={`${card} ${cardShadow}`}>
+                      <button
+                        type="button"
+                        onClick={() => ask(type)}
+                        className="group flex w-full items-center gap-4 rounded-[inherit] p-5 text-left cursor-pointer"
+                      >
+                        <IconBox Icon={Icon} />
+                        <span className="min-w-0 flex-1 break-words text-base font-semibold text-slate-900">{text}</span>
+                        <Download className="size-5 shrink-0 text-slate-500 transition-transform group-hover:translate-y-0.5" />
+                      </button>
+                    </Tilt3D>
+                  ))}
               </div>
             </Section>
           )}
@@ -910,13 +1033,15 @@ export function ProjectCompleteTemplate({
 
         {/* Enquiry actions, always in view on computers */}
         <aside className="hidden lg:block">
-          <div className="sticky top-[156px] max-h-[calc(100dvh-172px)] overflow-y-auto rounded-[24px] border border-slate-200 bg-white p-5">
-            {hasPrice && <p className="text-sm text-slate-500">{perSqft ? w("pw_cp_rate") : w("pw_cp_from")}</p>}
-            <p className="text-2xl font-semibold tracking-tight text-slate-900">{price}</p>
-            <button type="button" onClick={() => ask("Project")} className={`mt-4 w-full ${primary}`}>
+          <div className="sticky top-[156px] max-h-[calc(100dvh-172px)] overflow-y-auto rounded-[28px] border border-slate-200 bg-white p-2.5 shadow-[0_30px_60px_-36px_rgba(15,23,42,0.5)]">
+            <div className="rounded-[20px] p-5 text-white" style={darkPanelStyle}>
+              {hasPrice && <p className="text-sm text-white/75">{perSqft ? w("pw_cp_rate") : w("pw_cp_from")}</p>}
+              <p className="text-[28px] font-semibold leading-tight tracking-tight">{price}</p>
+            </div>
+            <button type="button" onClick={() => ask("Project")} className={`mt-2.5 w-full ${primary}`}>
               {label("Project")}
             </button>
-            <ul className="mt-3 divide-y divide-slate-100">
+            <ul className="mt-2 divide-y divide-slate-100 px-2.5">
               {actions.map(({ type, Icon }) => (
                 <li key={type}>
                   <button
@@ -948,10 +1073,12 @@ export function ProjectCompleteTemplate({
       <section
         id="contact"
         aria-labelledby="contact-title"
-        className="mt-6 scroll-mt-40 grid gap-8 rounded-[28px] bg-ink-green p-5 text-white sm:p-10 lg:grid-cols-2 lg:gap-12"
+        className="relative mt-2 grid scroll-mt-40 gap-8 overflow-hidden rounded-[28px] p-5 text-white sm:rounded-[40px] sm:p-10 lg:grid-cols-2 lg:gap-12 lg:p-14 xl:-mx-14"
+        style={darkPanelStyle}
       >
-        <div>
-          <h2 id="contact-title" className="text-3xl font-semibold tracking-tight">
+        <GridFloor />
+        <div className="relative">
+          <h2 id="contact-title" className="text-balance break-words text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">
             {w("pw_cp_final", { name: project.name })}
           </h2>
           <p className="mt-3 max-w-md text-[15px] leading-relaxed text-white/85">
@@ -976,7 +1103,7 @@ export function ProjectCompleteTemplate({
             </button>
           </div>
         </div>
-        <div className="rounded-[24px] bg-white p-5 text-slate-900 sm:p-6">
+        <div className="relative rounded-[24px] bg-white p-5 text-slate-900 shadow-[0_50px_90px_-30px_rgba(0,0,0,0.7)] sm:p-7">
           <ProjectEnquiryForm project={target} context={context} />
         </div>
       </section>
@@ -989,7 +1116,7 @@ export function ProjectCompleteTemplate({
 
       {related.length > 0 && (
         <section aria-labelledby="related-title" className="mt-14">
-          <h2 id="related-title" className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">
+          <h2 id="related-title" className="text-[28px] font-semibold leading-tight tracking-tight text-slate-900 sm:text-4xl">
             {w("pw_cp_related")}
           </h2>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">

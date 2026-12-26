@@ -20,6 +20,7 @@ import {
 import { appendTenantQuery } from "@/lib/portalUtils";
 import { motion } from "motion/react";
 import { GlassStat, PageHero, Reveal } from "@/components/portal/site-ui";
+import { GoogleReviewCard } from "@/components/portal/GoogleReviewCard";
 import { useSiteText } from "@/components/portal/SiteTextProvider";
 import { menuPageHeading } from "@/lib/siteContent";
 
@@ -449,6 +450,18 @@ export function PortalTestimonialsClient({
                 </article></Reveal>
               );
             })}
+          </div>
+        )}
+
+        {(settings?.googleReview?.qrImageUrl || settings?.googleReview?.reviewUrl) && (
+          <div className="mt-10">
+            <GoogleReviewCard
+              qrImageUrl={settings?.googleReview?.qrImageUrl}
+              reviewUrl={settings?.googleReview?.reviewUrl}
+              companyName={displayName}
+              heading={settings?.googleReview?.heading}
+              description={settings?.googleReview?.description}
+            />
           </div>
         )}
       </section>

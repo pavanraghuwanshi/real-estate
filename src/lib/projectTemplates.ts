@@ -54,9 +54,9 @@ export const PROJECT_TEMPLATES: Array<{
   {
     id: "complete",
     name: "Complete Project Page",
-    tagline: "Full information · lead focused",
+    tagline: "3D design · full information",
     description:
-      "Every ticked detail of the project form in order: overview, configurations and prices, plans, amenities, location, gallery, investment, legal and downloads, with enquiry actions always in view.",
+      "Rotating 3D hoarding hero, blueprint fact sheet, picture carousel and construction tower, with every ticked detail of the project form in order: overview, configurations and prices, plans, amenities, location, gallery, investment, legal and downloads, with enquiry actions always in view.",
   },
   {
     id: "pdf",

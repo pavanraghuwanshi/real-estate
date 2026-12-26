@@ -170,6 +170,32 @@ export interface IPropertyDocument extends Document {
       slug: string;
       canonicalUrl?: string;
     };
+    websiteSections?: {
+      propertyIdBadge?: boolean;
+      price?: boolean;
+      salePrice?: boolean;
+      monthlyRent?: boolean;
+      ratePerSqFt?: boolean;
+      address?: boolean;
+      city?: boolean;
+      googleMaps?: boolean;
+      gallery?: boolean;
+      overview?: boolean;
+      carpetArea?: boolean;
+      totalArea?: boolean;
+      bedrooms?: boolean;
+      bathrooms?: boolean;
+      balconies?: boolean;
+      furnishing?: boolean;
+      facing?: boolean;
+      floor?: boolean;
+      areaDescription?: boolean;
+      aboutUs?: boolean;
+      amenities?: boolean;
+      videos?: boolean;
+      brochure?: boolean;
+      inquiryForm?: boolean;
+    };
   };
 
   createdById: Types.ObjectId;
@@ -390,6 +416,32 @@ const PropertySchema = new Schema<IPropertyDocument>(
         metaDescription: { type: String },
         slug: { type: String, trim: true, lowercase: true },
         canonicalUrl: { type: String },
+      },
+      websiteSections: {
+        propertyIdBadge: { type: Boolean, default: true },
+        price: { type: Boolean, default: true },
+        salePrice: { type: Boolean, default: true },
+        monthlyRent: { type: Boolean, default: true },
+        ratePerSqFt: { type: Boolean, default: true },
+        address: { type: Boolean, default: true },
+        city: { type: Boolean, default: true },
+        googleMaps: { type: Boolean, default: true },
+        gallery: { type: Boolean, default: true },
+        overview: { type: Boolean, default: true },
+        carpetArea: { type: Boolean, default: true },
+        totalArea: { type: Boolean, default: true },
+        bedrooms: { type: Boolean, default: true },
+        bathrooms: { type: Boolean, default: true },
+        balconies: { type: Boolean, default: true },
+        furnishing: { type: Boolean, default: true },
+        facing: { type: Boolean, default: true },
+        floor: { type: Boolean, default: true },
+        areaDescription: { type: Boolean, default: true },
+        aboutUs: { type: Boolean, default: true },
+        amenities: { type: Boolean, default: true },
+        videos: { type: Boolean, default: true },
+        brochure: { type: Boolean, default: true },
+        inquiryForm: { type: Boolean, default: true },
       },
     },
 

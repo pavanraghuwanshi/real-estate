@@ -18,6 +18,7 @@ import {
 import { SanitizedPublicProject } from "@/services/publicPortalService";
 import { appendTenantQuery, formatPrice, resolvePortalTenant } from "@/lib/portalUtils";
 import { isPlatformHost } from "@/lib/domains/normalize";
+import { ShareLinkButton } from "@/components/common/ShareLinkButton";
 import { motion } from "motion/react";
 
 interface ProjectCardProps {
@@ -66,9 +67,11 @@ export function ProjectCard({
         : w("pw_pc_price_na");
   const pretty = (v?: string) => (v || "").replace(/_/g, " ");
   const configurations = Array.from(new Set(project.content.configurations.map((c) => c.name)));
-  const placeLine = [project.content.locality || project.location?.landmark, project.location?.city]
-    .filter(Boolean)
-    .join(", ");
+  const city = project.location?.city || "";
+  // the full address arrives only when it is ticked "Show on website"
+  const area = (project.content.locality || project.location?.landmark || project.location?.address || "").trim();
+  const placeLine =
+    city && !area.toLowerCase().includes(city.toLowerCase()) ? [area, city].filter(Boolean).join(", ") : area;
 
   return (
     <div className="h-full">
@@ -106,9 +109,17 @@ export function ProjectCard({
               </span>
             )}
           </div>
-          <span className="absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-white/15 backdrop-blur-md border border-white/30 text-white transition-transform group-hover:rotate-45">
-            <ArrowUpRight className="size-4" />
-          </span>
+          <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5">
+            <ShareLinkButton
+              path={projectUrl}
+              title={project.name}
+              tooltip="Share project"
+              className="grid size-9 place-items-center rounded-full bg-white/15 backdrop-blur-md border border-white/30 text-white hover:bg-white/30 transition cursor-pointer"
+            />
+            <span className="grid size-9 place-items-center rounded-full bg-white/15 backdrop-blur-md border border-white/30 text-white transition-transform group-hover:rotate-45">
+              <ArrowUpRight className="size-4" />
+            </span>
+          </div>
 
           <div className="absolute inset-x-0 bottom-0 p-4 text-white">
             {project.developerName && (
@@ -117,15 +128,17 @@ export function ProjectCard({
               </div>
             )}
             <h3 className="text-lg font-semibold leading-snug line-clamp-1">{project.name}</h3>
-            <p className="mt-0.5 flex items-center gap-1 text-xs text-white/80 line-clamp-1">
-              <MapPin className="size-3.5 shrink-0" strokeWidth={1.8} />
-              {placeLine}
-            </p>
           </div>
         </Link>
 
         {/* Body */}
         <div className="flex flex-1 flex-col px-5 pb-5 pt-3">
+          {placeLine && (
+            <p title={placeLine} className="mb-3 flex items-center gap-1.5 text-sm text-slate-600">
+              <MapPin className="size-4 shrink-0 text-[#f04e37]" strokeWidth={1.8} />
+              <span className="truncate">{placeLine}</span>
+            </p>
+          )}
           <div className="flex flex-wrap gap-2 text-xs">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 font-medium capitalize text-slate-600">
               <Building2 className="size-3.5" /> {pretty(project.category)}

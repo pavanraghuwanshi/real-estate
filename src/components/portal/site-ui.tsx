@@ -21,13 +21,13 @@ import {
   motion,
   useMotionTemplate,
   useMotionValue,
-  useReducedMotion,
   useSpring,
   useTransform,
 } from "motion/react";
 import { ArrowUpRight, ChevronRight, Sparkles } from "lucide-react";
 import { FloatingContactDock } from "@/components/portal/FloatingContactDock";
 import { SiteTextProvider } from "@/components/portal/SiteTextProvider";
+import { useReducedMotionSafe } from "@/hooks/useReducedMotionSafe";
 import { enhanceWhatsAppClick } from "@/lib/whatsappContext";
 import {
   heroCoverImageStyle,
@@ -74,7 +74,7 @@ const Site3DContext = createContext<boolean>(true);
 /** True when 3D effects should render (agency setting + reduced motion). */
 export function useSite3D(override?: boolean) {
   const ctx = useContext(Site3DContext);
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   const enabled = override ?? ctx;
   return Boolean(enabled) && !reduce;
 }
@@ -201,14 +201,14 @@ export function Reveal({
   className?: string;
 }) {
   const is3d = useSite3D();
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   return (
     <motion.div
       className={className}
       initial={{ opacity: 0, y: reduce ? 0 : 24, rotateX: is3d ? 12 : 0 }}
       whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
       viewport={{ once: true, margin: "-60px" }}
-      transition={{ duration: 0.6, delay, ease: "easeOut" }}
+      transition={reduce ? { duration: 0 } : { duration: 0.6, delay, ease: "easeOut" }}
       style={is3d ? { transformPerspective: 1200 } : undefined}
     >
       {children}
@@ -270,7 +270,7 @@ function Box3D({ w, h, d, x = 0, z = 0, y = 0, windows = true }: BoxProps) {
 
 /** Slowly rotating 3D tower cluster rendered purely with CSS transforms. */
 export function Tower3D({ scale = 1, className = "" }: { scale?: number; className?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   return (
     <div
       aria-hidden

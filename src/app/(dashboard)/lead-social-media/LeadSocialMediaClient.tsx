@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
+import { useRouter } from "next/navigation";
 import {
   FaFacebookF,
   FaGoogle,
@@ -8,6 +9,7 @@ import {
   FaCalendarAlt,
   FaSync,
   FaCheckCircle,
+  FaWhatsapp,
 } from "react-icons/fa";
 import { toast } from "sonner";
 import { SocialPlatformCard, SocialPlatform } from "./SocialPlatformCard";
@@ -15,6 +17,7 @@ import { MetaAdsModal } from "./MetaAdsModal";
 import { GoogleAdsModal } from "./GoogleAdsModal";
 import { GoogleCalendarModal } from "./GoogleCalendarModal";
 import { LinkedInAdsModal } from "./LinkedInAdsModal";
+import { LeadEmailAlertsCard } from "./LeadEmailAlertsCard";
 
 interface LeadSocialMediaInitialData {
   adminId: string;
@@ -23,6 +26,7 @@ interface LeadSocialMediaInitialData {
     meta: number;
     googleAds: number;
     linkedIn: number;
+    whatsapp?: number;
     calendar: number;
   };
   googleAdsConfig: {
@@ -57,6 +61,7 @@ export function LeadSocialMediaClient({
       meta: 0,
       googleAds: 0,
       linkedIn: 0,
+      whatsapp: 0,
       calendar: 0,
     },
   );
@@ -92,6 +97,11 @@ export function LeadSocialMediaClient({
       "",
     clientId: initialData?.settings?.googleCalendar?.clientId || "",
   });
+
+  const router = useRouter();
+  const [isWhatsAppActive, setIsWhatsAppActive] = useState(
+    Boolean(initialData?.settings?.whatsapp?.isActive),
+  );
 
   // Dialog open states
   const [isMetaOpen, setIsMetaOpen] = useState(false);
@@ -150,6 +160,8 @@ export function LeadSocialMediaClient({
           formId: settings.linkedIn.formId || "",
         });
       }
+
+      setIsWhatsAppActive(Boolean(settings?.whatsapp?.isActive));
 
       if (settings?.googleCalendar) {
         setCalendarConfig({
@@ -364,6 +376,15 @@ export function LeadSocialMediaClient({
       icon: <FaCalendarAlt className="size-5" />,
       color: "bg-emerald-600",
     },
+    {
+      id: "whatsapp",
+      name: "WhatsApp Business",
+      category: "Messaging",
+      description:
+        "Turn incoming WhatsApp Business messages into leads and keep each conversation on the lead timeline.",
+      icon: <FaWhatsapp className="size-5" />,
+      color: "bg-[#25D366]",
+    },
   ];
 
   const totalConnected = [
@@ -371,10 +392,14 @@ export function LeadSocialMediaClient({
     googleAdsConfig.isActive,
     linkedInConfig.isActive,
     calendarConfig.isConnected,
+    isWhatsAppActive,
   ].filter(Boolean).length;
 
   const totalLeads =
-    leadCounts.meta + leadCounts.googleAds + leadCounts.linkedIn;
+    leadCounts.meta +
+    leadCounts.googleAds +
+    leadCounts.linkedIn +
+    (leadCounts.whatsapp || 0);
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
@@ -398,7 +423,7 @@ export function LeadSocialMediaClient({
               Active Integrations
             </div>
             <div className="text-2xl font-bold text-slate-900 mt-1">
-              {totalConnected} / 4
+              {totalConnected} / {platforms.length}
             </div>
           </div>
           <div className="size-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
@@ -436,7 +461,7 @@ export function LeadSocialMediaClient({
       </div>
 
       {/* Platform Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <SocialPlatformCard
           platform={platforms[0]}
           isConnected={metaConfig.isActive}
@@ -468,7 +493,18 @@ export function LeadSocialMediaClient({
           onOpenModal={() => setIsCalendarOpen(true)}
           onDisconnect={() => handleDisconnect("googleCalendar")}
         />
+
+        <SocialPlatformCard
+          platform={platforms[4]}
+          isConnected={isWhatsAppActive}
+          leadsCount={leadCounts.whatsapp || 0}
+          onOpenModal={() => router.push("/lead-social-media/whatsapp")}
+          onDisconnect={() => handleDisconnect("whatsapp")}
+        />
       </div>
+
+      <LeadEmailAlertsCard initial={initialData?.settings?.leadNotifications} />
+
 
       {isMetaOpen && (
         <MetaAdsModal

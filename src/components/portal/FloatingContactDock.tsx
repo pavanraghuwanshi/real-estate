@@ -9,8 +9,9 @@
  */
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
+import { useReducedMotionSafe } from "@/hooks/useReducedMotionSafe";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { FaWhatsapp } from "react-icons/fa6";
 import {
   AtSign,
@@ -47,7 +48,7 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
   // on every public page: keep the campaign of this visit for later enquiries
   useEffect(() => rememberVisitSource(), []);
   const pathname = usePathname() || "";
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReducedMotionSafe();
   const [open, setOpen] = useState(false);
   const [showGreeting, setShowGreeting] = useState(false);
   const [nudgeVisible, setNudgeVisible] = useState(false);

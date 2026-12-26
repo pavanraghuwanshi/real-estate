@@ -22,6 +22,10 @@ import {
   type EnquiryTracking,
 } from "@/lib/projectEnquiry";
 import { Types } from "mongoose";
+import { notifyNewLead } from "@/services/leadNotificationService";
+
+/** The same enquiry again within this window is a repeat, not a new lead. */
+const REPEAT_ENQUIRY_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export interface InboundInquiryPayload {
   adminId?: string;
@@ -195,16 +199,26 @@ export async function ingestWebsiteInquiry(payload: InboundInquiryPayload): Prom
   const sanitizedPhone = phone.replace(/\D/g, "").slice(-10); // Standardize last 10 digits
   const phoneRegex = new RegExp(`${sanitizedPhone}$`);
 
-  const existingLead = await Lead.findOne({
+  // The client's most recent lead (same phone or email), if any.
+  const latestLead = await Lead.findOne({
     adminId: targetAdminId,
+    isDeleted: { $ne: true },
     $or: [
       { clientPhone: { $regex: phoneRegex } },
       ...(payload.email ? [{ clientEmail: payload.email.trim().toLowerCase() }] : []),
     ],
-  });
+  }).sort({ createdAt: -1 });
+
+  // Each new enquiry gets its own lead. Only a repeat of the same enquiry
+  // (same listing, or both general) within 24 hours is added to the latest lead.
+  const isRepeatEnquiry =
+    latestLead &&
+    Date.now() - new Date(latestLead.createdAt).getTime() < REPEAT_ENQUIRY_WINDOW_MS &&
+    (contextTitle || null) === (latestLead.preferredProperty || null);
+  const existingLead = isRepeatEnquiry ? latestLead : null;
 
   if (existingLead) {
-    // Lead exists: Append activity timeline without creating duplicate lead
+    // Same enquiry again: append to the timeline instead of creating a duplicate lead
     const activityEvent = {
       action: "Website Enquiry Received",
       description: `Visitor enquired via Website (${typeLabel})${
@@ -252,7 +266,7 @@ export async function ingestWebsiteInquiry(payload: InboundInquiryPayload): Prom
     };
   }
 
-  // 4. No Match Found: Ingest Fresh New Lead
+  // 4. New enquiry: create a fresh lead (a returning client gets one per enquiry)
   const newLeadTitle = contextTitle
     ? `Web Lead: ${name} (${contextTitle})`
     : `Web Enquiry: ${name}`;
@@ -279,6 +293,19 @@ export async function ingestWebsiteInquiry(payload: InboundInquiryPayload): Prom
       ...(tracking || {}),
     },
     activityTimeline: [
+      ...(latestLead
+        ? [
+            {
+              action: "returning_client",
+              description: `Returning client: earlier enquiry on ${new Date(latestLead.createdAt).toLocaleDateString(
+                "en-IN",
+                { day: "numeric", month: "short", year: "numeric" },
+              )}.`,
+              timestamp: new Date(),
+              metadata: { previousLeadId: latestLead._id },
+            },
+          ]
+        : []),
       {
         action: "Lead Created via Website",
         description: `New lead created from inbound web enquiry (${typeLabel})${
@@ -296,6 +323,7 @@ export async function ingestWebsiteInquiry(payload: InboundInquiryPayload): Prom
   inquiry.status = "Converted_To_Lead";
   inquiry.crmLeadId = newLead._id;
   await inquiry.save();
+  notifyNewLead(newLead);
 
   return {
     inquiryId: inquiry._id.toString(),

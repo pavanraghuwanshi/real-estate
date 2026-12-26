@@ -13,6 +13,7 @@ export const dynamic = "force-dynamic";
 
 const VALID_CATEGORIES: MasterCategory[] = [
   "property_types",
+  "project_types",
   "transaction_types",
   "property_statuses",
   "lead_sources",
@@ -44,7 +45,17 @@ export async function GET(req: NextRequest) {
       return errorResponse("Unauthorized", 401);
     }
 
-    if (!hasPermission(authContext.role, "master_settings", "view")) {
+    const canReadMasters =
+      hasPermission(authContext.role, "master_settings", "view") ||
+      hasPermission(authContext.role, "projects", "view") ||
+      hasPermission(authContext.role, "projects", "create") ||
+      hasPermission(authContext.role, "projects", "edit") ||
+      hasPermission(authContext.role, "properties", "view") ||
+      hasPermission(authContext.role, "properties", "create") ||
+      hasPermission(authContext.role, "properties", "edit") ||
+      hasPermission(authContext.role, "leads", "view");
+
+    if (!canReadMasters) {
       return errorResponse("Forbidden: You lack permission to view master settings", 403);
     }
 

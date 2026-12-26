@@ -42,6 +42,13 @@ import {
   extractGoogleMapsEmbedSrc,
 } from "@/components/common/MapPreviewModal";
 import { SocialMediaLinksInput } from "@/components/common/SocialMediaLinksInput";
+import { ShareLinkButton } from "@/components/common/ShareLinkButton";
+import {
+  DEFAULT_PROPERTY_WEBSITE_SECTIONS,
+  PROPERTY_WEBSITE_SECTION_LIST,
+  normalizePropertyWebsiteSections,
+  type PropertyWebsiteSections,
+} from "@/lib/propertyWebsiteSections";
 import {
   Table,
   TableHeader,
@@ -153,6 +160,80 @@ export function PropertiesClient({
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
   const [statusTargetProperty, setStatusTargetProperty] = useState<any>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [visibilityModalProperty, setVisibilityModalProperty] = useState<SsrPropertyItem | null>(null);
+  const [websiteSectionsDraft, setWebsiteSectionsDraft] = useState<PropertyWebsiteSections>(
+    DEFAULT_PROPERTY_WEBSITE_SECTIONS,
+  );
+  const [isSavingVisibility, setIsSavingVisibility] = useState(false);
+  const [formWebsiteSections, setFormWebsiteSections] =
+    useState<PropertyWebsiteSections>(DEFAULT_PROPERTY_WEBSITE_SECTIONS);
+  const [savedVisibilityMap, setSavedVisibilityMap] = useState<
+    Record<string, PropertyWebsiteSections>
+  >({});
+
+  const shouldShowVisibilityField = (
+    key: keyof PropertyWebsiteSections,
+    transactionType?: string,
+  ) => {
+    const isRentOrLease = /rent|lease/i.test(String(transactionType || ""));
+    if (key === "monthlyRent") return isRentOrLease;
+    if (key === "salePrice") return !isRentOrLease;
+    return true;
+  };
+
+  const handleOpenVisibilityModal = (p: SsrPropertyItem) => {
+    const rawSections =
+      savedVisibilityMap[p._id] || (p as any).publishing?.websiteSections;
+    const normalized = normalizePropertyWebsiteSections(rawSections);
+    if ((p as any).residentialSpecs?.showBedroomsOnWebsite === false && !savedVisibilityMap[p._id]) {
+      normalized.bedrooms = false;
+    }
+    if ((p as any).residentialSpecs?.showBathroomsOnWebsite === false && !savedVisibilityMap[p._id]) {
+      normalized.bathrooms = false;
+    }
+    if ((p as any).residentialSpecs?.showFurnishingOnWebsite === false && !savedVisibilityMap[p._id]) {
+      normalized.furnishing = false;
+    }
+    setWebsiteSectionsDraft(normalized);
+    setVisibilityModalProperty(p);
+  };
+
+  const handleSaveVisibility = async () => {
+    if (!visibilityModalProperty) return;
+    try {
+      setIsSavingVisibility(true);
+      const res = await fetch(`/api/properties/${visibilityModalProperty._id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          publishing: {
+            ...(visibilityModalProperty.publishing || {}),
+            websiteSections: websiteSectionsDraft,
+          },
+          residentialSpecs: {
+            showBedroomsOnWebsite: websiteSectionsDraft.bedrooms,
+            showBathroomsOnWebsite: websiteSectionsDraft.bathrooms,
+            showFurnishingOnWebsite: websiteSectionsDraft.furnishing,
+          },
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "Failed to update website section visibility");
+      }
+      setSavedVisibilityMap((prev) => ({
+        ...prev,
+        [visibilityModalProperty._id]: { ...websiteSectionsDraft },
+      }));
+      toast.success("Website section visibility updated");
+      setVisibilityModalProperty(null);
+      router.refresh();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to save visibility");
+    } finally {
+      setIsSavingVisibility(false);
+    }
+  };
   const [expandedTextCells, setExpandedTextCells] = useState<Record<string, boolean>>({});
   const toggleTextCell = (key: string) =>
     setExpandedTextCells((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -958,6 +1039,12 @@ export function PropertiesClient({
           },
           publishing: {
             publishOnWebsite: formData.publishOnWebsite,
+            websiteSections: {
+              ...formWebsiteSections,
+              bedrooms: formData.showBedroomsOnWebsite,
+              bathrooms: formData.showBathroomsOnWebsite,
+              furnishing: formData.showFurnishingOnWebsite,
+            },
           },
         }),
       });
@@ -1006,6 +1093,15 @@ export function PropertiesClient({
     setFloorPlans(initialState.floorPlans);
     setBrochureUrl(initialState.brochureUrl);
     setBrochureMimeType(initialState.brochureMimeType);
+    {
+      const initSec = normalizePropertyWebsiteSections(
+        savedVisibilityMap[p._id] || (p as any).publishing?.websiteSections,
+      );
+      if (initialState.formData.showBedroomsOnWebsite === false && !savedVisibilityMap[p._id]) initSec.bedrooms = false;
+      if (initialState.formData.showBathroomsOnWebsite === false && !savedVisibilityMap[p._id]) initSec.bathrooms = false;
+      if (initialState.formData.showFurnishingOnWebsite === false && !savedVisibilityMap[p._id]) initSec.furnishing = false;
+      setFormWebsiteSections(initSec);
+    }
     setIsEditModalOpen(true);
 
     setIsLoadingEditData(true);
@@ -1036,6 +1132,15 @@ export function PropertiesClient({
         json.data,
         resolvedFurnishingOpts,
       );
+      {
+        const freshSec = normalizePropertyWebsiteSections(
+          json.data.publishing?.websiteSections,
+        );
+        if (freshState.formData.showBedroomsOnWebsite === false) freshSec.bedrooms = false;
+        if (freshState.formData.showBathroomsOnWebsite === false) freshSec.bathrooms = false;
+        if (freshState.formData.showFurnishingOnWebsite === false) freshSec.furnishing = false;
+        setFormWebsiteSections(freshSec);
+      }
       freshState.formData.propertyType = resolveMatchingSelectValue(
         freshState.formData.propertyType,
         propertyTypeSelectOptions,
@@ -1159,6 +1264,12 @@ export function PropertiesClient({
           },
           publishing: {
             publishOnWebsite: formData.publishOnWebsite,
+            websiteSections: {
+              ...formWebsiteSections,
+              bedrooms: formData.showBedroomsOnWebsite,
+              bathrooms: formData.showBathroomsOnWebsite,
+              furnishing: formData.showFurnishingOnWebsite,
+            },
           },
         }),
       });
@@ -1349,6 +1460,7 @@ export function PropertiesClient({
                 setUploadedImages([]);
                 setExistingImages([]);
                 setFloorPlans([]);
+                setFormWebsiteSections({ ...DEFAULT_PROPERTY_WEBSITE_SECTIONS });
                 refreshMasterOptions();
                 setIsCreateModalOpen(true);
               }}
@@ -1893,6 +2005,28 @@ export function PropertiesClient({
                         >
                           <Eye className="size-4" />
                         </button>
+                        <ShareLinkButton
+                          path={`/portal-properties/${p.publishing?.slug || p.propertyId.toLowerCase()}${
+                            p.agencySlug || currentUser?.agencySlug || currentUser?.username
+                              ? `?agency=${encodeURIComponent(p.agencySlug || currentUser?.agencySlug || currentUser?.username || "")}`
+                              : p.adminId
+                                ? `?adminId=${encodeURIComponent(p.adminId)}`
+                                : ""
+                          }`}
+                          title={p.title}
+                          tooltip="Share Property Link"
+                          className="p-1 text-slate-500 hover:text-sky-600 hover:bg-sky-50 rounded transition cursor-pointer"
+                        />
+                        {canEditProperty && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenVisibilityModal(p)}
+                            className="p-1 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded transition cursor-pointer"
+                            title="Website Section Visibility (Show/Hide on Client Site)"
+                          >
+                            <Globe className="size-4" />
+                          </button>
+                        )}
                         {canEditProperty && (
                           <button
                             type="button"
@@ -3196,6 +3330,116 @@ export function PropertiesClient({
               {/* Furnishing, Bedrooms, Bathrooms & Amenities from Master Settings */}
               {!hideResidentialSpecs && renderResidentialSpecsSection("blue")}
 
+              {/* Website Section Visibility */}
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/30 p-3.5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                      <Globe className="size-3.5 text-emerald-600" />
+                      Website Section Visibility
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      Ticked sections &amp; fields will show on the public website. Untick to hide.
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormWebsiteSections({ ...DEFAULT_PROPERTY_WEBSITE_SECTIONS });
+                        setFormData((prev) => ({
+                          ...prev,
+                          showBedroomsOnWebsite: true,
+                          showBathroomsOnWebsite: true,
+                          showFurnishingOnWebsite: true,
+                        }));
+                      }}
+                      className="px-2 py-1 text-[10px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-md cursor-pointer"
+                    >
+                      Tick All
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormWebsiteSections({
+                          propertyIdBadge: false,
+                          price: false,
+                          salePrice: false,
+                          monthlyRent: false,
+                          ratePerSqFt: false,
+                          address: false,
+                          city: false,
+                          googleMaps: false,
+                          gallery: false,
+                          overview: false,
+                          carpetArea: false,
+                          totalArea: false,
+                          bedrooms: false,
+                          bathrooms: false,
+                          balconies: false,
+                          furnishing: false,
+                          facing: false,
+                          floor: false,
+                          areaDescription: false,
+                          aboutUs: false,
+                          amenities: false,
+                          videos: false,
+                          brochure: false,
+                          inquiryForm: false,
+                        });
+                        setFormData((prev) => ({
+                          ...prev,
+                          showBedroomsOnWebsite: false,
+                          showBathroomsOnWebsite: false,
+                          showFurnishingOnWebsite: false,
+                        }));
+                      }}
+                      className="px-2 py-1 text-[10px] font-semibold text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 rounded-md cursor-pointer"
+                    >
+                      Untick All
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {PROPERTY_WEBSITE_SECTION_LIST.filter((sec) =>
+                    shouldShowVisibilityField(sec.key, formData.transactionType),
+                  ).map((sec) => {
+                    const checked =
+                      sec.key === "bedrooms"
+                        ? formData.showBedroomsOnWebsite && formWebsiteSections.bedrooms !== false
+                        : sec.key === "bathrooms"
+                          ? formData.showBathroomsOnWebsite && formWebsiteSections.bathrooms !== false
+                          : sec.key === "furnishing"
+                            ? formData.showFurnishingOnWebsite && formWebsiteSections.furnishing !== false
+                            : formWebsiteSections[sec.key] !== false;
+                    return (
+                      <label
+                        key={sec.key}
+                        className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium cursor-pointer transition ${
+                          checked
+                            ? "border-emerald-300 bg-white text-slate-800"
+                            : "border-slate-200 bg-slate-50 text-slate-500"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            const val = e.target.checked;
+                            setFormWebsiteSections((prev) => ({ ...prev, [sec.key]: val }));
+                            if (sec.key === "bedrooms") setFormData((prev) => ({ ...prev, showBedroomsOnWebsite: val }));
+                            if (sec.key === "bathrooms") setFormData((prev) => ({ ...prev, showBathroomsOnWebsite: val }));
+                            if (sec.key === "furnishing") setFormData((prev) => ({ ...prev, showFurnishingOnWebsite: val }));
+                          }}
+                          className="size-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer shrink-0"
+                        />
+                        <span className="truncate">{sec.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
@@ -4099,6 +4343,116 @@ export function PropertiesClient({
               {/* Furnishing, Bedrooms, Bathrooms & Amenities in Edit Modal */}
               {!hideResidentialSpecs && renderResidentialSpecsSection("indigo")}
 
+              {/* Website Section Visibility */}
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/30 p-3.5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                      <Globe className="size-3.5 text-emerald-600" />
+                      Website Section Visibility
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      Ticked sections &amp; fields will show on the public website. Untick to hide.
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormWebsiteSections({ ...DEFAULT_PROPERTY_WEBSITE_SECTIONS });
+                        setFormData((prev) => ({
+                          ...prev,
+                          showBedroomsOnWebsite: true,
+                          showBathroomsOnWebsite: true,
+                          showFurnishingOnWebsite: true,
+                        }));
+                      }}
+                      className="px-2 py-1 text-[10px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-md cursor-pointer"
+                    >
+                      Tick All
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormWebsiteSections({
+                          propertyIdBadge: false,
+                          price: false,
+                          salePrice: false,
+                          monthlyRent: false,
+                          ratePerSqFt: false,
+                          address: false,
+                          city: false,
+                          googleMaps: false,
+                          gallery: false,
+                          overview: false,
+                          carpetArea: false,
+                          totalArea: false,
+                          bedrooms: false,
+                          bathrooms: false,
+                          balconies: false,
+                          furnishing: false,
+                          facing: false,
+                          floor: false,
+                          areaDescription: false,
+                          aboutUs: false,
+                          amenities: false,
+                          videos: false,
+                          brochure: false,
+                          inquiryForm: false,
+                        });
+                        setFormData((prev) => ({
+                          ...prev,
+                          showBedroomsOnWebsite: false,
+                          showBathroomsOnWebsite: false,
+                          showFurnishingOnWebsite: false,
+                        }));
+                      }}
+                      className="px-2 py-1 text-[10px] font-semibold text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 rounded-md cursor-pointer"
+                    >
+                      Untick All
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {PROPERTY_WEBSITE_SECTION_LIST.filter((sec) =>
+                    shouldShowVisibilityField(sec.key, formData.transactionType),
+                  ).map((sec) => {
+                    const checked =
+                      sec.key === "bedrooms"
+                        ? formData.showBedroomsOnWebsite && formWebsiteSections.bedrooms !== false
+                        : sec.key === "bathrooms"
+                          ? formData.showBathroomsOnWebsite && formWebsiteSections.bathrooms !== false
+                          : sec.key === "furnishing"
+                            ? formData.showFurnishingOnWebsite && formWebsiteSections.furnishing !== false
+                            : formWebsiteSections[sec.key] !== false;
+                    return (
+                      <label
+                        key={sec.key}
+                        className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium cursor-pointer transition ${
+                          checked
+                            ? "border-emerald-300 bg-white text-slate-800"
+                            : "border-slate-200 bg-slate-50 text-slate-500"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            const val = e.target.checked;
+                            setFormWebsiteSections((prev) => ({ ...prev, [sec.key]: val }));
+                            if (sec.key === "bedrooms") setFormData((prev) => ({ ...prev, showBedroomsOnWebsite: val }));
+                            if (sec.key === "bathrooms") setFormData((prev) => ({ ...prev, showBathroomsOnWebsite: val }));
+                            if (sec.key === "furnishing") setFormData((prev) => ({ ...prev, showFurnishingOnWebsite: val }));
+                          }}
+                          className="size-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer shrink-0"
+                        />
+                        <span className="truncate">{sec.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
@@ -4539,6 +4893,146 @@ export function PropertiesClient({
           subtitle={mapPreviewModal.subtitle}
           embedUrl={mapPreviewModal.embedUrl}
         />
+      )}
+
+      {visibilityModalProperty && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => !isSavingVisibility && setVisibilityModalProperty(null)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <Globe className="size-4 text-emerald-600 shrink-0" />
+                  Website Section Visibility
+                </h3>
+                <p className="text-xs text-slate-500 truncate mt-0.5">
+                  {visibilityModalProperty.title} ({visibilityModalProperty.propertyId})
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isSavingVisibility}
+                onClick={() => setVisibilityModalProperty(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/70 transition cursor-pointer"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-slate-600">
+                  Checked sections are visible on the public website page for this property. Uncheck any section to hide it.
+                </p>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setWebsiteSectionsDraft({ ...DEFAULT_PROPERTY_WEBSITE_SECTIONS })}
+                    className="px-2.5 py-1 text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg cursor-pointer"
+                  >
+                    Tick All
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setWebsiteSectionsDraft({
+                        propertyIdBadge: false,
+                        price: false,
+                        salePrice: false,
+                        monthlyRent: false,
+                        ratePerSqFt: false,
+                        address: false,
+                        city: false,
+                        googleMaps: false,
+                        gallery: false,
+                        overview: false,
+                        carpetArea: false,
+                        totalArea: false,
+                        bedrooms: false,
+                        bathrooms: false,
+                        balconies: false,
+                        furnishing: false,
+                        facing: false,
+                        floor: false,
+                        areaDescription: false,
+                        aboutUs: false,
+                        amenities: false,
+                        videos: false,
+                        brochure: false,
+                        inquiryForm: false,
+                      })
+                    }
+                    className="px-2.5 py-1 text-[11px] font-semibold text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg cursor-pointer"
+                  >
+                    Untick All
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {PROPERTY_WEBSITE_SECTION_LIST.filter((sec) =>
+                  shouldShowVisibilityField(
+                    sec.key,
+                    visibilityModalProperty.transactionType,
+                  ),
+                ).map((sec) => {
+                  const checked = websiteSectionsDraft[sec.key] !== false;
+                  return (
+                    <label
+                      key={sec.key}
+                      className={`flex items-start gap-2.5 p-3 rounded-xl border transition cursor-pointer ${
+                        checked
+                          ? "border-emerald-300 bg-emerald-50/40"
+                          : "border-slate-200 bg-slate-50/60 opacity-75 hover:opacity-100"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) =>
+                          setWebsiteSectionsDraft((prev) => ({
+                            ...prev,
+                            [sec.key]: e.target.checked,
+                          }))
+                        }
+                        className="mt-0.5 size-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                      />
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-900">{sec.label}</div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">{sec.desc}</div>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={isSavingVisibility}
+                onClick={() => setVisibilityModalProperty(null)}
+                className="px-4 py-1.5 text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 rounded-lg transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isSavingVisibility}
+                onClick={handleSaveVisibility}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-xs transition disabled:opacity-50 cursor-pointer"
+              >
+                {isSavingVisibility && <Loader2 className="size-3.5 animate-spin" />}
+                {isSavingVisibility ? "Saving..." : "Save Visibility"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       <RestorePromptModal

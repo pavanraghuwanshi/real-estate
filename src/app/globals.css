@@ -315,6 +315,16 @@ html[data-custom-domain] {
   border-top: 2px dashed #cfc8b8;
 }
 
+/* Complete Project Page: hoarding strips turn into place on load */
+.hoarding-strip {
+  animation: hoarding-in 1s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@keyframes hoarding-in {
+  from {
+    transform: rotateY(-88deg);
+  }
+}
+
 /* Attention-grabbing CTA helpers (public website) */
 .site-shimmer::after {
   content: "";

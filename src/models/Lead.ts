@@ -4,6 +4,7 @@ export type LeadSource =
   | "Meta"
   | "LinkedIn"
   | "GoogleAds"
+  | "WhatsApp"
   | "DynamicForm"
   | "Website"
   | "Manual";
@@ -87,7 +88,7 @@ const LeadSchema = new Schema<ILeadDocument>(
     },
     source: {
       type: String,
-      enum: ["Meta", "LinkedIn", "GoogleAds", "DynamicForm", "Website", "Manual"],
+      enum: ["Meta", "LinkedIn", "GoogleAds", "WhatsApp", "DynamicForm", "Website", "Manual"],
       default: "Manual",
       required: true,
     },

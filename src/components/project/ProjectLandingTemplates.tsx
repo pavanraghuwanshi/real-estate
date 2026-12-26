@@ -12,6 +12,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { ShareLinkButton } from "@/components/common/ShareLinkButton";
 import { FaWhatsapp } from "react-icons/fa6";
 import {
   ArrowLeft,
@@ -253,12 +254,21 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
           }}
         />
         <div className="relative mx-auto max-w-7xl px-5 sm:px-8 lg:px-10 pt-8 pb-14 lg:pt-10 lg:pb-20">
-          <Link
-            href={backHref}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold backdrop-blur hover:bg-white/20"
-          >
-            <ArrowLeft className="size-3.5" /> {w("pw_lp_all_projects")}
-          </Link>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Link
+              href={backHref}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold backdrop-blur hover:bg-white/20"
+            >
+              <ArrowLeft className="size-3.5" /> {w("pw_lp_all_projects")}
+            </Link>
+            <ShareLinkButton
+              path={backHref.replace(/\/portal-projects/, `/portal-projects/${project.slug || project.id}`)}
+              title={project.name}
+              label="Share"
+              iconClassName="size-3.5"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur hover:bg-white/20 cursor-pointer"
+            />
+          </div>
 
           <div className="mt-8 grid gap-10 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-7">
@@ -740,12 +750,21 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
     <div className="bg-[#f6f7f4] text-slate-900">
       {/* Hero */}
       <section className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
-        <Link
-          href={backHref}
-          className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
-        >
-          <ArrowLeft className="size-3.5" /> {w("pw_mt_all_projects")}
-        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link
+            href={backHref}
+            className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+          >
+            <ArrowLeft className="size-3.5" /> {w("pw_mt_all_projects")}
+          </Link>
+          <ShareLinkButton
+            path={backHref.replace(/\/portal-projects/, `/portal-projects/${project.slug || project.id}`)}
+            title={project.name}
+            label="Share"
+            iconClassName="size-3.5"
+            className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 cursor-pointer"
+          />
+        </div>
         <div className="mt-6 grid gap-8 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-6">
             <Kicker>
@@ -1299,12 +1318,21 @@ function SkylineTemplate(props: ProjectLandingTemplateProps) {
   return (
     <div className="bg-[#f7f5f0] text-slate-900">
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
-        <Link
-          href={backHref}
-          className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
-        >
-          <ArrowLeft className="size-3.5" /> {w("pw_sk_all_projects")}
-        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link
+            href={backHref}
+            className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+          >
+            <ArrowLeft className="size-3.5" /> {w("pw_sk_all_projects")}
+          </Link>
+          <ShareLinkButton
+            path={backHref.replace(/\/portal-projects/, `/portal-projects/${project.slug || project.id}`)}
+            title={project.name}
+            label="Share"
+            iconClassName="size-3.5"
+            className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 cursor-pointer"
+          />
+        </div>
 
         <div className="mt-6 grid gap-8 lg:grid-cols-12 lg:gap-12">
           {/* Sticky gallery */}
@@ -1554,13 +1582,20 @@ function PrestigeTemplate(props: ProjectLandingTemplateProps) {
           <div className="relative min-h-[560px] overflow-hidden rounded-[28px] bg-slate-900 sm:min-h-[640px] sm:rounded-[40px]">
             {d.cover && <img src={d.cover} alt={project.name} className="absolute inset-0 h-full w-full object-cover" />}
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/20" />
-            <div className="absolute left-5 top-5 sm:left-8 sm:top-8">
+            <div className="absolute left-5 top-5 right-5 flex items-center justify-between gap-2 sm:left-8 sm:right-8 sm:top-8">
               <Link
                 href={backHref}
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur hover:bg-white/20"
               >
                 <ArrowLeft className="size-3.5" /> {w("pw_pr_all_projects")}
               </Link>
+              <ShareLinkButton
+                path={backHref.replace(/\/portal-projects/, `/portal-projects/${project.slug || project.id}`)}
+                title={project.name}
+                label="Share"
+                iconClassName="size-3.5"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur hover:bg-white/20 cursor-pointer"
+              />
             </div>
             <div className="absolute inset-x-0 bottom-0 px-6 pb-28 text-white sm:px-12 sm:pb-32">
               <div className="text-[11px] font-semibold uppercase tracking-[0.3em] text-white/75">

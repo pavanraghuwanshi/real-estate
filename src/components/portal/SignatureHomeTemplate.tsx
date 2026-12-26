@@ -18,6 +18,8 @@
 import { getSiteContent } from "@/lib/siteContent";
 import { getSiteText, type SiteText } from "@/lib/siteText";
 import { BadgeRow, SiteButtons, WhyChooseSection, makeToHref } from "@/components/portal/SiteContentBlocks";
+import { GoogleReviewCard } from "@/components/portal/GoogleReviewCard";
+import { ShareLinkButton } from "@/components/common/ShareLinkButton";
 import React, { useState } from "react";
 import Link from "next/link";
 import {
@@ -712,9 +714,17 @@ export function SignatureHomeTemplate({
                         </span>
                       )}
                     </div>
-                    <span className="absolute right-5 top-5 grid size-10 place-items-center rounded-full bg-white/15 backdrop-blur-md border border-white/30 transition-transform group-hover:rotate-45">
-                      <ArrowUpRight className="size-4" />
-                    </span>
+                    <div className="absolute right-5 top-5 flex items-center gap-1.5">
+                      <ShareLinkButton
+                        path={href}
+                        title={proj.name}
+                        tooltip="Share project"
+                        className="grid size-10 place-items-center rounded-full bg-white/15 backdrop-blur-md border border-white/30 text-white hover:bg-white/30 transition cursor-pointer"
+                      />
+                      <span className="grid size-10 place-items-center rounded-full bg-white/15 backdrop-blur-md border border-white/30 transition-transform group-hover:rotate-45">
+                        <ArrowUpRight className="size-4" />
+                      </span>
+                    </div>
                     <div className="relative p-6 sm:p-8">
                       {proj.developerName && (
                         <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/75">
@@ -853,9 +863,17 @@ export function SignatureHomeTemplate({
                           </span>
                         )}
                       </div>
-                      <span className="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-white/15 backdrop-blur-md border border-white/30 transition-transform group-hover:rotate-45">
-                        <ArrowUpRight className="size-4" />
-                      </span>
+                      <div className="absolute right-4 top-4 flex items-center gap-1.5">
+                        <ShareLinkButton
+                          path={href}
+                          title={proj.name}
+                          tooltip="Share project"
+                          className="grid size-10 place-items-center rounded-full bg-white/15 backdrop-blur-md border border-white/30 text-white hover:bg-white/30 transition cursor-pointer"
+                        />
+                        <span className="grid size-10 place-items-center rounded-full bg-white/15 backdrop-blur-md border border-white/30 transition-transform group-hover:rotate-45">
+                          <ArrowUpRight className="size-4" />
+                        </span>
+                      </div>
 
                       <div className="relative p-5 sm:p-6" style={is3d ? { transform: "translateZ(40px)" } : undefined}>
                         {proj.developerName && (
@@ -1126,7 +1144,7 @@ export function SignatureHomeTemplate({
       )}
 
       {/* =========================== TESTIMONIALS ========================== */}
-      {testimonials.length > 0 && (
+      {(testimonials.length > 0 || settings?.googleReview?.qrImageUrl || settings?.googleReview?.reviewUrl) && (
         <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-16 sm:mt-24">
           <FadeUp>
             <SectionHeading
@@ -1139,6 +1157,7 @@ export function SignatureHomeTemplate({
               }
             />
           </FadeUp>
+          {testimonials.length > 0 && (
           <div className="grid md:grid-cols-3 gap-4">
             {testimonials.map((item, idx) => (
               <FadeUp key={`${item.name}-${idx}`} delay={idx * 0.08}>
@@ -1176,6 +1195,21 @@ export function SignatureHomeTemplate({
               </FadeUp>
             ))}
           </div>
+          )}
+
+          {(settings?.googleReview?.qrImageUrl || settings?.googleReview?.reviewUrl) && (
+            <FadeUp delay={0.12}>
+              <div className={testimonials.length > 0 ? "mt-8" : ""}>
+                <GoogleReviewCard
+                  qrImageUrl={settings?.googleReview?.qrImageUrl}
+                  reviewUrl={settings?.googleReview?.reviewUrl}
+                  companyName={displayName}
+                  heading={settings?.googleReview?.heading}
+                  description={settings?.googleReview?.description}
+                />
+              </div>
+            </FadeUp>
+          )}
         </section>
       )}
 

@@ -35,7 +35,9 @@ export function formatPropertyListingPrice(options: {
   areaUnit?: string | null;
 }): string {
   const { transactionType, pricing } = options;
-  if (transactionType === "Rent" && pricing?.monthlyRent) {
+  const isRentOrLease = /rent|lease/i.test(String(transactionType || ""));
+
+  if (isRentOrLease && typeof pricing?.monthlyRent === "number" && pricing.monthlyRent > 0) {
     return `₹ ${pricing.monthlyRent.toLocaleString("en-IN")} / mo`;
   }
   if (
@@ -44,6 +46,12 @@ export function formatPropertyListingPrice(options: {
     pricing.pricePerUnitArea > 0
   ) {
     return `₹ ${pricing.pricePerUnitArea.toLocaleString("en-IN")} / sq.ft`;
+  }
+  if (typeof pricing?.price === "number" && pricing.price > 0) {
+    return formatPrice(pricing.price);
+  }
+  if (typeof pricing?.monthlyRent === "number" && pricing.monthlyRent > 0) {
+    return `₹ ${pricing.monthlyRent.toLocaleString("en-IN")} / mo`;
   }
   return formatPrice(pricing?.price);
 }

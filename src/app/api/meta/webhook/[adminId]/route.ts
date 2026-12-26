@@ -4,6 +4,7 @@ import axios from "axios";
 import { connectToDatabase } from "@/lib/mongodb/db";
 import MetaConnection from "@/models/MetaConnection.model";
 import { Lead } from "@/models/Lead";
+import { notifyNewLead } from "@/services/leadNotificationService";
 
 const META_APP_SECRET = process.env.META_APP_SECRET || "";
 const VERIFY_TOKEN = process.env.META_WEBHOOK_VERIFY_TOKEN || "custom_meta_verify_token";
@@ -106,7 +107,7 @@ export async function POST(
               },
             });
           } else {
-            await Lead.create({
+            const newLead = await Lead.create({
               leadTitle: `Meta Ads: ${clientName}`,
               clientName,
               clientPhone,
@@ -119,6 +120,7 @@ export async function POST(
               adminId,
               createdById: connection.adminId,
             });
+            notifyNewLead(newLead);
 
             await MetaConnection.findByIdAndUpdate(connection._id, {
               $inc: { leadsIngestedCount: 1 },

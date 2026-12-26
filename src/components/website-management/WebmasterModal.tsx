@@ -420,6 +420,7 @@ export function WebmasterModal({
   const [uploadingAboutBanner, setUploadingAboutBanner] = useState(false);
   const [uploadingOgImage, setUploadingOgImage] = useState(false);
   const [uploadingFavicon, setUploadingFavicon] = useState(false);
+  const [uploadingGoogleReviewQr, setUploadingGoogleReviewQr] = useState(false);
   const [uploadingTestimonialIdx, setUploadingTestimonialIdx] = useState<number | null>(null);
   const [geocoding, setGeocoding] = useState(false);
   const [geoResults, setGeoResults] = useState<any[]>([]);
@@ -928,7 +929,7 @@ export function WebmasterModal({
 
   const handleFileUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
-    type: "logo" | "footerLogo" | "cover" | "aboutBanner" | "ogImage" | "favicon",
+    type: "logo" | "footerLogo" | "cover" | "aboutBanner" | "ogImage" | "favicon" | "googleReviewQr",
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -940,6 +941,7 @@ export function WebmasterModal({
     if (type === "aboutBanner") setUploadingAboutBanner(true);
     if (type === "ogImage") setUploadingOgImage(true);
     if (type === "favicon") setUploadingFavicon(true);
+    if (type === "googleReviewQr") setUploadingGoogleReviewQr(true);
 
     try {
       const data = new FormData();
@@ -972,6 +974,8 @@ export function WebmasterModal({
         handleChange("seo", "ogImageUrl", fileUrl);
       } else if (type === "favicon") {
         handleChange("seo", "faviconUrl", fileUrl);
+      } else if (type === "googleReviewQr") {
+        handleChange("googleReview", "qrImageUrl", fileUrl);
       }
       toast.success("Image uploaded successfully");
     } catch (err: any) {
@@ -986,6 +990,7 @@ export function WebmasterModal({
       if (type === "aboutBanner") setUploadingAboutBanner(false);
       if (type === "ogImage") setUploadingOgImage(false);
       if (type === "favicon") setUploadingFavicon(false);
+      if (type === "googleReviewQr") setUploadingGoogleReviewQr(false);
     }
   };
 
@@ -3829,6 +3834,117 @@ export function WebmasterModal({
                     <Plus className="size-3.5" />
                     Add Testimonial
                   </button>
+                </div>
+              </div>
+
+              {/* Google Review QR Code & Link */}
+              <div className="p-4 rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50/70 to-white space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-900">
+                      Google Review QR Code &amp; Review Link
+                    </h4>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Add your Google Business review QR code image and review link to display on the Testimonials section &amp; page.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-4 items-start">
+                  {/* QR Image Upload + Preview */}
+                  <div className="space-y-2">
+                    <div className="w-36 h-36 rounded-xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden p-2">
+                      {formData.googleReview?.qrImageUrl ? (
+                        <img
+                          src={formData.googleReview.qrImageUrl}
+                          alt="Google Review QR Code"
+                          className="max-h-full max-w-full object-contain"
+                        />
+                      ) : (
+                        <span className="text-[11px] text-slate-400 text-center px-2">
+                          No QR Code uploaded
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg cursor-pointer transition">
+                        {uploadingGoogleReviewQr ? (
+                          <Loader2 className="size-3.5 animate-spin" />
+                        ) : (
+                          <Upload className="size-3.5" />
+                        )}
+                        <span>{uploadingGoogleReviewQr ? "Uploading..." : "Upload QR"}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          disabled={uploadingGoogleReviewQr}
+                          onChange={(e) => handleFileUpload(e, "googleReviewQr")}
+                        />
+                      </label>
+                      {formData.googleReview?.qrImageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => handleChange("googleReview", "qrImageUrl", "")}
+                          className="px-2 py-1.5 text-[11px] font-semibold text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Review Link & Image URL */}
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        Google Review Link
+                      </label>
+                      <input
+                        type="url"
+                        value={formData.googleReview?.reviewUrl || ""}
+                        onChange={(e) => handleChange("googleReview", "reviewUrl", e.target.value)}
+                        placeholder="https://g.page/r/your-business-id/review"
+                        className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        Or Paste QR Image URL
+                      </label>
+                      <input
+                        type="url"
+                        value={formData.googleReview?.qrImageUrl || ""}
+                        onChange={(e) => handleChange("googleReview", "qrImageUrl", e.target.value)}
+                        placeholder="https://.../google-review-qr.png"
+                        className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        Heading (optional — leave blank for default)
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.googleReview?.heading || ""}
+                        onChange={(e) => handleChange("googleReview", "heading", e.target.value)}
+                        placeholder={`Share your experience${formData.branding?.companyName ? ` with ${formData.branding.companyName}` : ""}`}
+                        className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        Description (optional — leave blank for default)
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={formData.googleReview?.description || ""}
+                        onChange={(e) => handleChange("googleReview", "description", e.target.value)}
+                        placeholder="Scan the QR code or click below to read our Google reviews or share your feedback."
+                        className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
 

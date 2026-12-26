@@ -55,23 +55,34 @@ const DEFAULT_OWNERSHIP_TYPE_OPTIONS = [
   { label: "NRI (Non-Resident Indian)", value: "NRI", displayOrder: 4 },
 ];
 
-let ownershipDefaultsEnsured = false;
+const DEFAULT_PROJECT_TYPE_OPTIONS = [
+  { label: "Residential", value: "residential", displayOrder: 1 },
+  { label: "Commercial", value: "commercial", displayOrder: 2 },
+  { label: "Mixed-Use", value: "mixed-use", displayOrder: 3 },
+  { label: "Township", value: "township", displayOrder: 4 },
+  { label: "Plotted", value: "plotted", displayOrder: 5 },
+];
 
-async function ensureDefaultOwnershipTypes() {
-  if (ownershipDefaultsEnsured) return;
+let ownershipDefaultsEnsured = false;
+let projectTypeDefaultsEnsured = false;
+
+async function ensureDefaultMasterCategory(
+  category: MasterCategory,
+  defaults: Array<{ label: string; value: string; displayOrder: number }>,
+) {
   const existingCount = await MasterOption.countDocuments({
     adminId: null,
-    category: "ownership_types",
+    category,
   });
   if (existingCount === 0) {
     await Promise.all(
-      DEFAULT_OWNERSHIP_TYPE_OPTIONS.map((opt) =>
+      defaults.map((opt) =>
         MasterOption.findOneAndUpdate(
-          { adminId: null, category: "ownership_types", value: opt.value },
+          { adminId: null, category, value: opt.value },
           {
             $setOnInsert: {
               adminId: null,
-              category: "ownership_types",
+              category,
               label: opt.label,
               value: opt.value,
               displayOrder: opt.displayOrder,
@@ -85,7 +96,6 @@ async function ensureDefaultOwnershipTypes() {
       ),
     );
   }
-  ownershipDefaultsEnsured = true;
 }
 
 /**
@@ -106,8 +116,13 @@ export async function getSsrMasterOptionsPaginated({
 }: GetSsrMastersParams): Promise<SsrMastersResult> {
   await connectToDatabase();
 
-  if (!deleted && (!category || category === "ownership_types")) {
-    await ensureDefaultOwnershipTypes();
+  if (!deleted && (!category || category === "ownership_types") && !ownershipDefaultsEnsured) {
+    await ensureDefaultMasterCategory("ownership_types", DEFAULT_OWNERSHIP_TYPE_OPTIONS);
+    ownershipDefaultsEnsured = true;
+  }
+  if (!deleted && (!category || category === "project_types") && !projectTypeDefaultsEnsured) {
+    await ensureDefaultMasterCategory("project_types", DEFAULT_PROJECT_TYPE_OPTIONS);
+    projectTypeDefaultsEnsured = true;
   }
 
   const isSuperAdmin = roleSlug === "super_admin";

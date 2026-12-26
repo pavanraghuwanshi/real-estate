@@ -3,6 +3,7 @@ import crypto from "crypto";
 import { connectToDatabase } from "@/lib/mongodb/db";
 import GoogleAdsConfig from "@/models/GoogleAdsConfig.model";
 import { Lead } from "@/models/Lead";
+import { notifyNewLead } from "@/services/leadNotificationService";
 
 // GET /api/google/webhook/[adminId] -> Get or generate config
 export async function GET(
@@ -94,7 +95,7 @@ export async function POST(
         },
       });
     } else {
-      await Lead.create({
+      const newLead = await Lead.create({
         leadTitle: `Google Ads: ${clientName}`,
         clientName,
         clientPhone,
@@ -107,6 +108,7 @@ export async function POST(
         adminId,
         createdById: adminId,
       });
+      notifyNewLead(newLead);
 
       await GoogleAdsConfig.findByIdAndUpdate(config._id, {
         $inc: { leadsIngestedCount: 1 },

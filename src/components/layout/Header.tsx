@@ -189,6 +189,8 @@ export function Header({ user }: HeaderProps) {
         return 'Roles & Permissions';
       case 'audit-logs':
         return 'Audit Logs';
+      case 'whatsapp':
+        return 'WhatsApp';
       default:
         return seg.replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
     }

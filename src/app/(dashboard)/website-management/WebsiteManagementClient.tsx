@@ -19,6 +19,8 @@ import {
   Mail,
   MapPin,
   MessageCircle,
+  Home,
+  ClipboardList,
 } from "lucide-react";
 import { toast } from "sonner";
 import { SsrWebsiteManagementPortalItem } from "@/services/websiteManagementService";
@@ -410,6 +412,94 @@ export function WebsiteManagementClient({
                 </div>
 
                 {/* Optional Subdomain / Custom Domain Status */}
+                {(() => {
+                  const customBase = portal.urls.customPortalUrl?.replace(/\/$/, "");
+                  const buildDirectUrl = (routePath: string) => {
+                    if (customBase) return `${customBase}${routePath}`;
+                    const propUrl = portal.urls.propertiesUrl || "";
+                    if (propUrl.includes("/portal-properties")) {
+                      return propUrl.replace("/portal-properties", routePath);
+                    }
+                    return `${propUrl.replace(/\/$/, "")}${routePath}`;
+                  };
+                  const quickLinks = [
+                    {
+                      key: "list-property",
+                      title: "List Property Link",
+                      badge: "Free Listing",
+                      badgeClass: "text-emerald-700 bg-emerald-50 border-emerald-200",
+                      icon: Home,
+                      iconClass: "text-emerald-600",
+                      desc: "Direct fast-loading form link for property owners to register a property for free.",
+                      url: buildDirectUrl("/portal-list-property"),
+                    },
+                    {
+                      key: "post-requirement",
+                      title: "Post Your Requirement Link",
+                      badge: "Client Enquiry",
+                      badgeClass: "text-sky-700 bg-sky-50 border-sky-200",
+                      icon: ClipboardList,
+                      iconClass: "text-sky-600",
+                      desc: "Direct fast-loading form link for buyers/tenants to post their property requirement.",
+                      url: buildDirectUrl("/portal-post-requirement"),
+                    },
+                  ];
+                  return quickLinks.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <div key={item.key} className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                          <span className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
+                            <Icon className={`size-4 shrink-0 ${item.iconClass}`} />
+                            {item.title}
+                          </span>
+                          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${item.badgeClass}`}>
+                            {item.badge}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-500 mb-2">{item.desc}</p>
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 mt-1.5">
+                          <input
+                            type="text"
+                            readOnly
+                            value={item.url}
+                            className="w-full min-w-0 flex-1 px-3 py-2 text-xs font-mono bg-white border border-slate-200 rounded-lg text-slate-800 select-all font-semibold"
+                          />
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleCopy(item.url, item.title)}
+                              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold transition cursor-pointer text-xs"
+                              title="Copy URL"
+                            >
+                              {copiedUrl === item.url ? (
+                                <>
+                                  <Check className="size-3.5" />
+                                  <span>Copied</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="size-3.5" />
+                                  <span>Copy Link</span>
+                                </>
+                              )}
+                            </button>
+                            <a
+                              href={item.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="p-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 transition shrink-0"
+                              title="Open in new tab"
+                            >
+                              <ExternalLink className="size-4" />
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  });
+                })()}
+
                 {portal.customDomain && (
                   <div className="px-3.5 py-2.5 bg-emerald-50/60 rounded-xl border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2 flex-wrap min-w-0">

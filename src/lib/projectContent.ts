@@ -522,7 +522,7 @@ export interface ProjectListFilters {
   city?: string;
   locality?: string;
   category?: string;
-  /** Older menu links use ?projectType=…; matches the type or the category. */
+  /** Menu links use ?projectType=…, one or several separated by commas; matches the type or the category. */
   projectType?: string;
   configuration?: string;
   status?: string;
@@ -543,12 +543,13 @@ export function projectPriceRange(p: ListableProject): { min: number; max: numbe
 
 export function filterProjects<T extends ListableProject>(projects: T[], f: ProjectListFilters): T[] {
   const words = (f.search || "").toLowerCase().split(/\s+/).filter(Boolean);
+  const types = (f.projectType || "").split(",").map((t) => t.trim()).filter(Boolean);
   const budget = /^(\d+)-(\d*)$/.exec(f.budget || "");
   return projects.filter((p) => {
     if (f.city && !same(p.location.city, f.city)) return false;
     if (f.locality && !same(p.content.locality || p.location.landmark, f.locality)) return false;
     if (f.category && !same(p.category, f.category)) return false;
-    if (f.projectType && !same(p.projectType, f.projectType) && !same(p.category, f.projectType)) return false;
+    if (types.length && !types.some((t) => same(p.projectType, t) || same(p.category, t))) return false;
     if (f.status && !same(p.constructionStatus, f.status)) return false;
     if (f.configuration && !p.content.configurations.some((c) => same(c.name, f.configuration))) return false;
     if (budget) {

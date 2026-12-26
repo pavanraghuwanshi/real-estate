@@ -20,10 +20,14 @@ const PUBLIC_PATHS = [
   "/portal-legal",
   "/portal-contact",
   "/portal-page",
+  "/portal-list-property",
+  "/portal-post-requirement",
   "/forms",
   "/api/forms/submit",
   "/api/public",
   "/api/files",
+  // Meta calls this directly; the handler checks the verify token / signature itself.
+  "/api/whatsapp/webhook",
   // Handler checks the session itself; "exit preview" must work after the session ends.
   "/api/website-management/preview",
 ];

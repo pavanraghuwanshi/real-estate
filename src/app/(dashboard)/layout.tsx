@@ -4,6 +4,7 @@ import { Sidebar } from '@/components/layout/Sidebar';
 import { Header } from '@/components/layout/Header';
 import { AuthProvider } from '@/components/providers/AuthProvider';
 import { getServerAuthContext } from '@/lib/auth/session';
+import { Toaster } from 'sonner';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +32,8 @@ export default async function DashboardLayout({
           </main>
         </div>
       </div>
+      {/* Shows toast() messages (success / error popups) across the dashboard. */}
+      <Toaster position="top-right" richColors closeButton />
     </AuthProvider>
   );
 }

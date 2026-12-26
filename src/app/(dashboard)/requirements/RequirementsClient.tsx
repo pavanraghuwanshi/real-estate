@@ -15,6 +15,7 @@ import {
   PhoneCall,
   RotateCcw,
   Search,
+  UserPlus,
 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import {
@@ -78,9 +79,11 @@ export default function RequirementsClient({ initialItems, counts, pagination }:
   const [isPending, startTransition] = useTransition();
   const { role } = useAuth();
   const canEdit = hasPermission(role, "enquiries", "edit");
+  const canConvert = canEdit || hasPermission(role, "leads", "create");
 
   const [items, setItems] = useState(initialItems);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [convertingId, setConvertingId] = useState<string | null>(null);
   const [selected, setSelected] = useState<RequirementListItem | null>(null);
   const [notesDraft, setNotesDraft] = useState("");
   const [search, setSearch] = useState(searchParams.get("search") || "");
@@ -125,6 +128,75 @@ export default function RequirementsClient({ initialItems, counts, pagination }:
     } finally {
       setBusyId(null);
     }
+  };
+
+  const convertToLead = async (item: RequirementListItem) => {
+    if (item.crmLead || convertingId === item.id) return;
+    setConvertingId(item.id);
+    try {
+      const res = await fetch(`/api/requirements/${item.id}/convert`, {
+        method: "POST",
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "Failed to convert to Lead");
+      }
+      const crmLead = json.data?.crmLead || null;
+      if (crmLead) {
+        setItems((prev) =>
+          prev.map((p) => (p.id === item.id ? { ...p, crmLead } : p)),
+        );
+        setSelected((prev) =>
+          prev && prev.id === item.id ? { ...prev, crmLead } : prev,
+        );
+      }
+      toast.success(json.data?.message || "Converted to Lead");
+      router.refresh();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to convert to Lead");
+    } finally {
+      setConvertingId(null);
+    }
+  };
+
+  const renderConvertButton = (item: RequirementListItem, compact: boolean) => {
+    if (!canConvert) return null;
+    const isConverted = Boolean(item.crmLead);
+    const isLoading = convertingId === item.id;
+    const cls = compact
+      ? "inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold transition"
+      : "inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition";
+
+    if (isConverted) {
+      return (
+        <button
+          type="button"
+          disabled
+          title={`Already converted to Lead: ${item.crmLead?.title || ""}`}
+          className={`${cls} border-emerald-200 bg-emerald-50 text-emerald-700 opacity-75 cursor-not-allowed`}
+        >
+          <CheckCircle2 className={compact ? "size-3" : "size-3.5"} />
+          Converted
+        </button>
+      );
+    }
+
+    return (
+      <button
+        type="button"
+        disabled={isLoading}
+        onClick={() => convertToLead(item)}
+        title="Convert this requirement into a CRM Lead"
+        className={`${cls} border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 cursor-pointer`}
+      >
+        {isLoading ? (
+          <Loader2 className={`${compact ? "size-3" : "size-3.5"} animate-spin`} />
+        ) : (
+          <UserPlus className={compact ? "size-3" : "size-3.5"} />
+        )}
+        {isLoading ? "Converting..." : "Convert to Lead"}
+      </button>
+    );
   };
 
   const openDetails = (item: RequirementListItem) => {
@@ -298,6 +370,7 @@ export default function RequirementsClient({ initialItems, counts, pagination }:
                           </a>
                         </div>
                         {renderStatusButtons(item, true)}
+                        {renderConvertButton(item, true)}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -420,6 +493,7 @@ export default function RequirementsClient({ initialItems, counts, pagination }:
                 <MessageCircle className="size-3.5" /> WhatsApp
               </a>
               {renderStatusButtons(selected, false)}
+              {renderConvertButton(selected, false)}
             </div>
           </div>
         )}

@@ -243,6 +243,8 @@ describe("listing", () => {
     expect(ids(filterProjects(all, { locality: "manish nagar" }))).toEqual(["a"]);
     expect(ids(filterProjects(all, { category: "Commercial" }))).toEqual(["b"]);
     expect(ids(filterProjects(all, { projectType: "Residential" }))).toEqual(["a", "c"]);
+    expect(ids(filterProjects(all, { projectType: "office, Apartment" }))).toEqual(["a", "b", "c"]);
+    expect(ids(filterProjects(all, { projectType: "office,Plot" }))).toEqual(["b"]);
     expect(ids(filterProjects(all, { configuration: "3 bhk" }))).toEqual(["a"]);
     expect(ids(filterProjects(all, { status: "Sold Out" }))).toEqual(["c"]);
     expect(ids(filterProjects(all, { search: "acme trade" }))).toEqual(["b"]);

@@ -6,6 +6,7 @@ import { User } from "@/models/User";
 import { Appointment } from "@/models/Appointment";
 import { ClientConfirmation } from "@/models/ClientConfirmation";
 import { Client } from "@/models/Client";
+import { WhatsAppMessage } from "@/models/WhatsAppMessage";
 import { jsonResponse, errorResponse } from "@/lib/apiResponse";
 import { hasPermission } from "@/policies/permissionPolicy";
 import mongoose from "mongoose";
@@ -72,7 +73,17 @@ export async function GET(
       }).lean();
     }
 
-    // 5. Structure the 360-degree timeline response
+    // 5. WhatsApp chat with this client (messages are linked to the lead by the webhook)
+    const whatsappMessages =
+      lead.source === "WhatsApp" || (lead.activityTimeline || []).some((a) => a.action?.startsWith("whatsapp_"))
+        ? await WhatsAppMessage.find({ adminId: lead.adminId, leadId: lead._id })
+            .sort({ eventAt: 1 })
+            .limit(1000)
+            .select("direction type text eventAt status")
+            .lean()
+        : [];
+
+    // 6. Structure the 360-degree timeline response
     return jsonResponse({
       lead: {
         _id: lead._id,
@@ -85,6 +96,7 @@ export async function GET(
         campaignName: lead.campaignName,
         status: lead.status,
         rawSubmissionData: lead.rawSubmissionData,
+        activityTimeline: lead.activityTimeline || [],
         assignedSubRoleId: lead.assignedSubRoleId,
         adminId: lead.adminId,
         createdAt: lead.createdAt,
@@ -103,6 +115,7 @@ export async function GET(
       },
       appointments,
       confirmations,
+      whatsappMessages,
     });
   } catch (error: any) {
     return errorResponse(
