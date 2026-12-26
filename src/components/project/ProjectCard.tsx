@@ -17,6 +17,7 @@ import {
 import { SanitizedPublicProject } from "@/services/publicPortalService";
 import { appendTenantQuery, formatPrice, resolvePortalTenant } from "@/lib/portalUtils";
 import { isPlatformHost } from "@/lib/domains/normalize";
+import { ShareLinkButton } from "@/components/common/ShareLinkButton";
 import { motion } from "motion/react";
 
 interface ProjectCardProps {
@@ -101,9 +102,17 @@ export function ProjectCard({
               </span>
             )}
           </div>
-          <span className="absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-white/15 backdrop-blur-md border border-white/30 text-white transition-transform group-hover:rotate-45">
-            <ArrowUpRight className="size-4" />
-          </span>
+          <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5">
+            <ShareLinkButton
+              path={projectUrl}
+              title={project.name}
+              tooltip="Share project"
+              className="grid size-9 place-items-center rounded-full bg-white/15 backdrop-blur-md border border-white/30 text-white hover:bg-white/30 transition cursor-pointer"
+            />
+            <span className="grid size-9 place-items-center rounded-full bg-white/15 backdrop-blur-md border border-white/30 text-white transition-transform group-hover:rotate-45">
+              <ArrowUpRight className="size-4" />
+            </span>
+          </div>
 
           <div className="absolute inset-x-0 bottom-0 p-4 text-white">
             {project.developerName && (

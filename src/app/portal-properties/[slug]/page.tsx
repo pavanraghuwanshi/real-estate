@@ -16,6 +16,7 @@ import { InteractiveFloorMapViewer } from "@/components/property/InteractiveFloo
 import { PropertyOverviewSpecs } from "@/components/property/PropertyOverviewSpecs";
 import { SocialMediaShowcase } from "@/components/portal/SocialMediaShowcase";
 import { GalleryImageSlider } from "@/components/portal/GalleryImageSlider";
+import { ShareLinkButton } from "@/components/common/ShareLinkButton";
 import { normalizeSocialMediaUrls } from "@/lib/socialMediaUtils";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { PublicFooter } from "@/components/layout/PublicFooter";
@@ -267,16 +268,34 @@ export default async function PublicPropertyDetailPage({
               <span className="hidden sm:inline text-slate-400">/</span>
               <span className="hidden sm:inline truncate text-slate-500 max-w-[50vw]">{property.title}</span>
             </div>
-            {property.websiteSections?.propertyIdBadge !== false && (
-              <div className="flex items-center gap-2">
-                <span className="rounded-full bg-white border border-slate-200 px-3 py-1.5 text-[11px] font-semibold text-slate-600">
-                  {w("pw_p_id", { id: property.propertyId })}
-                </span>
-                <span className="rounded-full bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white">
-                  {w("pw_tx_for", { type: property.transactionType })}
-                </span>
-              </div>
-            )}
+            <div className="flex items-center gap-2">
+              {property.websiteSections?.propertyIdBadge !== false && (
+                <>
+                  <span className="rounded-full bg-white border border-slate-200 px-3 py-1.5 text-[11px] font-semibold text-slate-600">
+                    {w("pw_p_id", { id: property.propertyId })}
+                  </span>
+                  <span className="rounded-full bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white">
+                    {w("pw_tx_for", { type: property.transactionType })}
+                  </span>
+                </>
+              )}
+              <ShareLinkButton
+                path={`/portal-properties/${property.slug}${
+                  isCustomDomain
+                    ? ""
+                    : agencySlug
+                      ? `?agency=${encodeURIComponent(agencySlug)}`
+                      : targetAdminId
+                        ? `?adminId=${encodeURIComponent(targetAdminId)}`
+                        : ""
+                }`}
+                title={property.title}
+                label="Share"
+                iconClassName="size-3.5"
+                tooltip="Share property"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white border border-slate-200 px-3.5 py-1.5 text-[11px] font-semibold text-slate-800 hover:bg-slate-900 hover:text-white transition-colors cursor-pointer"
+              />
+            </div>
           </div>
 
           {/* Title + price */}

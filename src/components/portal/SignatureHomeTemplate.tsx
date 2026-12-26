@@ -19,6 +19,7 @@ import { getSiteContent } from "@/lib/siteContent";
 import { getSiteText, type SiteText } from "@/lib/siteText";
 import { BadgeRow, SiteButtons, WhyChooseSection, makeToHref } from "@/components/portal/SiteContentBlocks";
 import { GoogleReviewCard } from "@/components/portal/GoogleReviewCard";
+import { ShareLinkButton } from "@/components/common/ShareLinkButton";
 import React, { useState } from "react";
 import Link from "next/link";
 import {
@@ -713,9 +714,17 @@ export function SignatureHomeTemplate({
                         </span>
                       )}
                     </div>
-                    <span className="absolute right-5 top-5 grid size-10 place-items-center rounded-full bg-white/15 backdrop-blur-md border border-white/30 transition-transform group-hover:rotate-45">
-                      <ArrowUpRight className="size-4" />
-                    </span>
+                    <div className="absolute right-5 top-5 flex items-center gap-1.5">
+                      <ShareLinkButton
+                        path={href}
+                        title={proj.name}
+                        tooltip="Share project"
+                        className="grid size-10 place-items-center rounded-full bg-white/15 backdrop-blur-md border border-white/30 text-white hover:bg-white/30 transition cursor-pointer"
+                      />
+                      <span className="grid size-10 place-items-center rounded-full bg-white/15 backdrop-blur-md border border-white/30 transition-transform group-hover:rotate-45">
+                        <ArrowUpRight className="size-4" />
+                      </span>
+                    </div>
                     <div className="relative p-6 sm:p-8">
                       {proj.developerName && (
                         <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/75">
@@ -854,9 +863,17 @@ export function SignatureHomeTemplate({
                           </span>
                         )}
                       </div>
-                      <span className="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-white/15 backdrop-blur-md border border-white/30 transition-transform group-hover:rotate-45">
-                        <ArrowUpRight className="size-4" />
-                      </span>
+                      <div className="absolute right-4 top-4 flex items-center gap-1.5">
+                        <ShareLinkButton
+                          path={href}
+                          title={proj.name}
+                          tooltip="Share project"
+                          className="grid size-10 place-items-center rounded-full bg-white/15 backdrop-blur-md border border-white/30 text-white hover:bg-white/30 transition cursor-pointer"
+                        />
+                        <span className="grid size-10 place-items-center rounded-full bg-white/15 backdrop-blur-md border border-white/30 transition-transform group-hover:rotate-45">
+                          <ArrowUpRight className="size-4" />
+                        </span>
+                      </div>
 
                       <div className="relative p-5 sm:p-6" style={is3d ? { transform: "translateZ(40px)" } : undefined}>
                         {proj.developerName && (

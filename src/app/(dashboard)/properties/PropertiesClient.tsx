@@ -42,6 +42,7 @@ import {
   extractGoogleMapsEmbedSrc,
 } from "@/components/common/MapPreviewModal";
 import { SocialMediaLinksInput } from "@/components/common/SocialMediaLinksInput";
+import { ShareLinkButton } from "@/components/common/ShareLinkButton";
 import {
   DEFAULT_PROPERTY_WEBSITE_SECTIONS,
   PROPERTY_WEBSITE_SECTION_LIST,
@@ -2004,6 +2005,18 @@ export function PropertiesClient({
                         >
                           <Eye className="size-4" />
                         </button>
+                        <ShareLinkButton
+                          path={`/portal-properties/${p.publishing?.slug || p.propertyId.toLowerCase()}${
+                            p.agencySlug || currentUser?.agencySlug || currentUser?.username
+                              ? `?agency=${encodeURIComponent(p.agencySlug || currentUser?.agencySlug || currentUser?.username || "")}`
+                              : p.adminId
+                                ? `?adminId=${encodeURIComponent(p.adminId)}`
+                                : ""
+                          }`}
+                          title={p.title}
+                          tooltip="Share Property Link"
+                          className="p-1 text-slate-500 hover:text-sky-600 hover:bg-sky-50 rounded transition cursor-pointer"
+                        />
                         {canEditProperty && (
                           <button
                             type="button"

@@ -33,6 +33,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { TrashToggleButton } from "@/components/ui/TrashToggleButton";
+import { ShareLinkButton } from "@/components/common/ShareLinkButton";
 import { SsrProjectItem } from "@/services/projectService";
 import { SsrMasterOption } from "@/services/masterService";
 import { SafeUser } from "@/types";
@@ -1488,6 +1489,18 @@ export function ProjectsClient({
                           <FileText className="size-4" />
                         </button>
                       )}
+                      <ShareLinkButton
+                        path={`/portal-projects/${p.slug || p.projectId.toLowerCase()}${
+                          p.agencySlug || currentUser?.agencySlug || currentUser?.username
+                            ? `?agency=${encodeURIComponent(p.agencySlug || currentUser?.agencySlug || currentUser?.username || "")}`
+                            : p.adminId
+                              ? `?adminId=${encodeURIComponent(p.adminId)}`
+                              : ""
+                        }`}
+                        title={p.name}
+                        tooltip="Share Project Link"
+                        className="p-1 text-slate-500 hover:text-sky-600 hover:bg-sky-50 rounded transition cursor-pointer"
+                      />
                       {canEditProject && (
                         <button
                           type="button"

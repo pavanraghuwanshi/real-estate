@@ -24,6 +24,7 @@ import {
 } from "@/lib/portalUtils";
 import { isPlatformHost } from "@/lib/domains/normalize";
 import { shouldHideResidentialSpecsSection } from "@/lib/propertyFormHelpers";
+import { ShareLinkButton } from "@/components/common/ShareLinkButton";
 import { motion } from "motion/react";
 
 interface PropertyCardProps {
@@ -140,21 +141,29 @@ export function PropertyCard({
           <span className="absolute left-3 top-3 z-10 rounded-full bg-white/90 backdrop-blur px-3 py-1 text-[11px] font-semibold text-slate-900">
             {w("pw_tx_for", { type: property.transactionType || "Sale" })}
           </span>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setIsFavourited(!isFavourited);
-            }}
-            aria-label="Save listing"
-            className="absolute right-3 top-3 z-10 grid size-9 place-items-center rounded-full bg-white/90 backdrop-blur text-slate-700 hover:scale-110 transition-transform cursor-pointer"
-          >
-            <Heart
-              className={`size-4 ${isFavourited ? "fill-rose-500 text-rose-500" : ""}`}
-              strokeWidth={1.8}
+          <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5">
+            <ShareLinkButton
+              path={propertyUrl}
+              title={property.title}
+              tooltip="Share property"
+              className="grid size-9 place-items-center rounded-full bg-white/90 backdrop-blur text-slate-700 hover:scale-110 transition-transform cursor-pointer"
             />
-          </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setIsFavourited(!isFavourited);
+              }}
+              aria-label="Save listing"
+              className="grid size-9 place-items-center rounded-full bg-white/90 backdrop-blur text-slate-700 hover:scale-110 transition-transform cursor-pointer"
+            >
+              <Heart
+                className={`size-4 ${isFavourited ? "fill-rose-500 text-rose-500" : ""}`}
+                strokeWidth={1.8}
+              />
+            </button>
+          </div>
           {w("pw_card_verified") && (
             <span className="absolute left-3 bottom-3 z-10 inline-flex items-center gap-1 rounded-full bg-emerald-500/90 px-2.5 py-1 text-[10px] font-semibold text-white">
               <Check className="size-3" strokeWidth={3} /> {w("pw_card_verified")}
