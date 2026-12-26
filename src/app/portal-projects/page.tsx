@@ -33,7 +33,12 @@ interface PublicProjectsPageProps {
     adminId?: string;
     agency?: string;
     projectType?: string;
+    category?: string;
     city?: string;
+    locality?: string;
+    configuration?: string;
+    status?: string;
+    budget?: string;
     featured?: string;
     search?: string;
     page?: string;
@@ -85,9 +90,16 @@ export default async function PublicProjectsPage({
   const data = await getPublicProjects({
     adminId: targetAdminId,
     projectType: resolvedSearchParams.projectType,
+    category: resolvedSearchParams.category,
     city: resolvedSearchParams.city,
+    locality: resolvedSearchParams.locality,
+    configuration: resolvedSearchParams.configuration,
+    status: resolvedSearchParams.status,
+    budget: resolvedSearchParams.budget,
+    search: resolvedSearchParams.search,
     featured: resolvedSearchParams.featured,
-    limit: 20,
+    page: resolvedSearchParams.page,
+    limit: 12,
   });
 
   const topLocations = await getTopLocationsForTenant(targetAdminId);
@@ -125,6 +137,8 @@ export default async function PublicProjectsPage({
       <main className="flex-1">
         <PublicProjectsClient
           initialProjects={data.projects}
+          pagination={data.pagination}
+          facets={data.facets}
           searchParams={resolvedSearchParams}
           agencyBranding={agencyBranding}
         />

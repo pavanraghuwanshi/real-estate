@@ -34,6 +34,7 @@ export default async function ProjectsPage({
   const page = parseInt(params.page || "1", 10);
   const limit = parseInt(params.limit || "20", 10);
   const deleted = params.deleted === "true";
+  const archived = params.archived === "true";
 
   // SSR Data Preload: Projects and Master Settings options for dynamic dropdowns & amenities
   const [projectsResult, masterOptions] = await Promise.all([
@@ -49,6 +50,7 @@ export default async function ProjectsPage({
       page,
       limit,
       deleted,
+      archived,
     }),
     getSsrMasterOptions({
       userId: authContext.user._id,

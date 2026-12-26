@@ -9,6 +9,17 @@ import { resolveTenantByHostname } from "@/services/domainService";
 import { normalizeHostname } from "@/lib/domains/normalize";
 import mongoose, { FilterQuery } from "mongoose";
 import { formatLocationName } from "@/lib/portalUtils";
+import {
+  filterProjects,
+  pickRelatedProjects,
+  projectFacets,
+  publicPageContent,
+  resolveProjectCategory,
+  resolveProjectStatus,
+  sortProjects,
+  type ProjectListFilters,
+  type ProjectPageContent,
+} from "@/lib/projectContent";
 
 export interface PublicPropertyFilterParams {
   adminId?: string;
@@ -153,6 +164,9 @@ export interface SanitizedPublicProject {
     googleMapsEmbedUrl?: string;
   };
   reraNumber?: string;
+  furnishing?: string;
+  /** Off: no map on the page at all. */
+  showMap: boolean;
   constructionStatus: string;
   launchDate?: string;
   possessionDate?: string;
@@ -183,6 +197,14 @@ export interface SanitizedPublicProject {
   priceNote?: string;
   aboutUs?: string;
   websiteTemplate?: string;
+  /** Residential, Commercial, Industrial, Warehousing, Investment (or the agency's own). */
+  category: string;
+  homepageOrder?: number;
+  verifiedAt?: string;
+  updatedAt?: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  content: ProjectPageContent;
   agency?: {
     adminId: string;
     agencySlug: string;
@@ -359,8 +381,14 @@ export function sanitizePublicProperty(doc: any): SanitizedPublicProperty {
             ? property.projectId._id.toString()
             : property.projectId.toString(),
           name: property.projectId.name || "Linked Project",
-          developerName: property.projectId.developerName || "",
-          reraNumber: property.projectId.reraNumber,
+          developerName:
+            property.projectId.pageContent?.show?.developerName === false
+              ? ""
+              : property.projectId.developerName || "",
+          reraNumber:
+            property.projectId.pageContent?.show?.reraNumber === false
+              ? undefined
+              : property.projectId.reraNumber,
         }
       : null,
     agency: property.adminId && typeof property.adminId === "object"
@@ -389,34 +417,42 @@ export function sanitizePublicProperty(doc: any): SanitizedPublicProperty {
  */
 export function sanitizePublicProject(doc: any): SanitizedPublicProject {
   const project = doc.toObject ? doc.toObject() : doc;
+  const content = publicPageContent(project.pageContent);
+  // "Show on website" ticks of the project form
+  const { show } = content;
+  const configPrices = content.configurations
+    .map((c) => c.price)
+    .filter((n): n is number => Boolean(n));
 
   return {
     id: project._id.toString(),
     projectId: project.projectId,
     name: project.name,
     slug: project.seo?.slug || project.projectId.toLowerCase(),
-    developerName: project.developerName,
-    projectType: project.projectType,
+    developerName: show.developerName ? project.developerName : "",
+    projectType: show.projectType ? project.projectType : "",
     location: {
-      // Exact location address is CRM-only and intentionally omitted from public pages
-      address: "",
-      city: project.location?.city || "",
+      address: show.address ? project.location?.address || "" : "",
+      city: show.city ? project.location?.city || "" : "",
       landmark: project.location?.landmark,
       pincode: project.location?.pincode,
-      lat: project.location?.lat,
-      lng: project.location?.lng,
-      googleMapsEmbedUrl: project.location?.googleMapsEmbedUrl,
+      lat: show.map ? project.location?.lat : undefined,
+      lng: show.map ? project.location?.lng : undefined,
+      googleMapsEmbedUrl: show.map ? project.location?.googleMapsEmbedUrl : undefined,
     },
-    reraNumber: project.reraNumber,
-    constructionStatus: project.constructionStatus,
-    launchDate: project.launchDate
+    showMap: show.map,
+    reraNumber: show.reraNumber ? project.reraNumber : "",
+    furnishing: show.furnishing ? project.furnishing || "" : "",
+    constructionStatus: show.status ? resolveProjectStatus(content.status, project.constructionStatus) : "",
+    category: show.category ? resolveProjectCategory(content.category, project.projectType) : "",
+    launchDate: show.launchDate && project.launchDate
       ? new Date(project.launchDate).toISOString()
       : undefined,
-    possessionDate: project.possessionDate
+    possessionDate: show.possessionDate && project.possessionDate
       ? new Date(project.possessionDate).toISOString()
       : undefined,
-    amenities: project.amenities || [],
-    description: project.description,
+    amenities: show.amenities ? project.amenities || [] : [],
+    description: show.description ? project.description : "",
     media: {
       coverImage:
         project.media?.coverImageShowOnWebsite !== false
@@ -427,7 +463,9 @@ export function sanitizePublicProject(doc: any): SanitizedPublicProject {
           ? project.media?.images || []
           : [],
       videos: project.media?.videos || [],
-      brochureUrl: project.media?.brochureUrl,
+      // the PDF design is made from this file, so there it is always needed
+      brochureUrl:
+        show.brochure || project.websiteTemplate === "pdf" ? project.media?.brochureUrl : "",
       pdfPublicPages: Array.isArray(project.media?.pdfPublicPages)
         ? project.media.pdfPublicPages.filter((n: any) => typeof n === "number" && n > 0)
         : [],
@@ -445,11 +483,10 @@ export function sanitizePublicProject(doc: any): SanitizedPublicProject {
             }))
         : [],
       masterPlanUrl: project.media?.masterPlanUrl,
-      socialMediaUrl: project.media?.socialMediaUrl || "",
-      socialMediaUrls: normalizeSocialMediaUrls(
-        project.media?.socialMediaUrls,
-        project.media?.socialMediaUrl,
-      ),
+      socialMediaUrl: show.socialMedia ? project.media?.socialMediaUrl || "" : "",
+      socialMediaUrls: show.socialMedia
+        ? normalizeSocialMediaUrls(project.media?.socialMediaUrls, project.media?.socialMediaUrl)
+        : [],
       floorPlans: Array.isArray(project.media?.floorPlans)
         ? project.media.floorPlans.map((fp: any) => ({
             title: String(fp?.title || ""),
@@ -469,16 +506,30 @@ export function sanitizePublicProject(doc: any): SanitizedPublicProject {
     },
     totalUnits: project.totalUnits || 0,
     availableUnits: project.availableUnits || 0,
-    carpetArea: project.carpetArea ? Number(project.carpetArea) : undefined,
-    areaDescription: typeof project.areaDescription === "string" ? project.areaDescription : "",
+    carpetArea: show.carpetArea && project.carpetArea ? Number(project.carpetArea) : undefined,
+    areaDescription:
+      show.areaDescription && typeof project.areaDescription === "string" ? project.areaDescription : "",
     pricingMode: project.pricingMode === "per_sqft" ? "per_sqft" : "overall",
-    price: project.price ? Number(project.price) : undefined,
-    pricePerUnitArea: project.pricePerUnitArea
-      ? Number(project.pricePerUnitArea)
-      : undefined,
+    price: !show.price
+      ? undefined
+      : project.price
+        ? Number(project.price)
+        : project.pricingMode !== "per_sqft" && configPrices.length
+          ? Math.min(...configPrices)
+          : undefined,
+    pricePerUnitArea:
+      project.pricePerUnitArea && show.price
+        ? Number(project.pricePerUnitArea)
+        : undefined,
     featuredOnWebsite: Boolean(project.featuredOnWebsite),
-    priceNote: typeof project.priceNote === "string" ? project.priceNote : "",
-    aboutUs: typeof project.aboutUs === "string" ? project.aboutUs : "",
+    homepageOrder: project.homepageOrder || undefined,
+    verifiedAt: show.verifiedAt && project.verifiedAt ? new Date(project.verifiedAt).toISOString() : undefined,
+    updatedAt: project.updatedAt ? new Date(project.updatedAt).toISOString() : undefined,
+    metaTitle: project.seo?.metaTitle || "",
+    metaDescription: project.seo?.metaDescription || "",
+    content,
+    priceNote: show.priceNote && typeof project.priceNote === "string" ? project.priceNote : "",
+    aboutUs: show.aboutUs && typeof project.aboutUs === "string" ? project.aboutUs : "",
     websiteTemplate: project.websiteTemplate || "inherit",
     agency: project.adminId && typeof project.adminId === "object"
       ? {
@@ -579,7 +630,7 @@ export async function getPublicProperties(
 
   const [docs, total] = await Promise.all([
     Property.find(query)
-      .populate("projectId", "name developerName reraNumber")
+      .populate("projectId", "name developerName reraNumber pageContent.show")
       .populate("adminId", "name username agencySlug agencyName mobile email")
       .sort(sortOption)
       .skip(skip)
@@ -687,7 +738,7 @@ export async function getPublicPropertyBySlug(
   await import("@/models/User");
 
   const doc = await Property.findOne(query)
-    .populate("projectId", "name developerName reraNumber")
+    .populate("projectId", "name developerName reraNumber pageContent.show")
     .populate("adminId", "name username agencySlug agencyName mobile email")
     .lean();
 
@@ -698,53 +749,26 @@ export async function getPublicPropertyBySlug(
   return sanitizePublicProperty(doc);
 }
 
-/**
- * SSR Service: Retrieves sanitized public projects matching web search filters.
- */
-export async function getPublicProjects(
-  params: {
-    adminId?: string;
-    projectType?: string;
-    city?: string;
-    featured?: boolean | string;
-    page?: number | string;
-    limit?: number | string;
-  } = {},
-) {
+/** Upper limit of published projects read for one listing. */
+const MAX_LISTED_PROJECTS = 1000;
+
+/** Every published project of an agency (or of all agencies), cleaned for visitors. */
+async function loadPublishedProjects(adminId?: string): Promise<SanitizedPublicProject[]> {
   await connectToDatabase();
   await import("@/models/User");
 
   const query: FilterQuery<IProjectDocument> = {
     isPublishedOnWebsite: true,
     isDeleted: { $ne: true },
-  } as any;
+    isArchived: { $ne: true },
+  };
+  if (adminId) query.adminId = adminId;
 
-  if (params.adminId) {
-    query.adminId = params.adminId;
-  }
-  if (params.projectType) {
-    query.projectType = params.projectType as any;
-  }
-  if (params.city) {
-    query["location.city"] = { $regex: new RegExp(`^\\s*${escapeRegExp(String(params.city).trim())}\\s*$`, "i") };
-  }
-  if (params.featured === true || params.featured === "true") {
-    query.featuredOnWebsite = true;
-  }
-
-  const page = Math.max(1, Number(params.page) || 1);
-  const limit = Math.min(50, Math.max(1, Number(params.limit) || 12));
-  const skip = (page - 1) * limit;
-
-  const [docs, total] = await Promise.all([
-    Project.find(query)
-      .populate("adminId", "name username agencySlug agencyName mobile email")
-      .sort({ featuredOnWebsite: -1, createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean(),
-    Project.countDocuments(query),
-  ]);
+  const docs = await Project.find(query)
+    .populate("adminId", "name username agencySlug agencyName mobile email")
+    .sort({ featuredOnWebsite: -1, createdAt: -1 })
+    .limit(MAX_LISTED_PROJECTS)
+    .lean();
 
   // Enrich with official company/branding name from WebsiteSetting if available
   const adminIds = Array.from(
@@ -776,10 +800,35 @@ export async function getPublicProjects(
     }
   }
 
-  const sanitized = docs.map((doc) => sanitizePublicProject(doc));
+  return docs.map((doc) => sanitizePublicProject(doc));
+}
+
+/**
+ * SSR Service: Retrieves sanitized public projects matching web search filters,
+ * featured projects first in their homepage order. `facets` lists the filter
+ * choices available across all of the agency's published projects.
+ */
+export async function getPublicProjects(
+  params: ProjectListFilters & {
+    adminId?: string;
+    featured?: boolean | string;
+    page?: number | string;
+    limit?: number | string;
+  } = {},
+) {
+  const all = await loadPublishedProjects(params.adminId);
+  const onlyFeatured = params.featured === true || params.featured === "true";
+  const matching = sortProjects(
+    filterProjects(onlyFeatured ? all.filter((p) => p.featuredOnWebsite) : all, params),
+  );
+
+  const total = matching.length;
+  const limit = Math.min(50, Math.max(1, Number(params.limit) || 12));
+  const page = Math.max(1, Number(params.page) || 1);
 
   return {
-    projects: sanitized,
+    projects: matching.slice((page - 1) * limit, page * limit),
+    facets: projectFacets(all),
     pagination: {
       page,
       limit,
@@ -788,6 +837,12 @@ export async function getPublicProjects(
       hasMore: page * limit < total,
     },
   };
+}
+
+/** SSR Service: other projects of the same agency that suit a visitor of this one. */
+export async function getRelatedPublicProjects(project: SanitizedPublicProject, limit = 3) {
+  if (!project.agency?.adminId) return [];
+  return pickRelatedProjects(project, await loadPublishedProjects(project.agency.adminId), limit);
 }
 
 /**
@@ -803,8 +858,11 @@ export async function getPublicProjectBySlug(
   const candidates = slugLookupCandidates(slugOrId);
   const query: FilterQuery<IProjectDocument> = {
     isPublishedOnWebsite: true,
+    isDeleted: { $ne: true },
+    isArchived: { $ne: true },
     $or: [
       { "seo.slug": { $in: candidates } },
+      { "seo.previousSlugs": { $in: candidates } },
       { projectId: { $in: candidates } },
     ],
   };
@@ -1020,6 +1078,8 @@ export async function getTopLocationsForTenant(adminId?: string): Promise<string
         $match: {
           ...adminMatch,
           isPublishedOnWebsite: true,
+          // city unticked in the project form
+          "pageContent.show.city": { $ne: false },
           "location.city": { $exists: true, $ne: "" },
         },
       },

@@ -1,4 +1,5 @@
 import mongoose, { Document, Model, Schema, Types } from "mongoose";
+import type { EnquiryInterest, EnquiryTracking } from "@/lib/projectEnquiry";
 
 export type PublicInquiryType =
   | "General"
@@ -6,7 +7,11 @@ export type PublicInquiryType =
   | "Project"
   | "Schedule_Visit"
   | "Callback"
-  | "Requirement";
+  | "Requirement"
+  | "Brochure"
+  | "Latest_Price"
+  | "WhatsApp"
+  | "Advisor";
 
 /** Structured details from the website's "Post Your Requirement" form. */
 export interface IPublicInquiryRequirement {
@@ -33,6 +38,12 @@ export interface IPublicInquiryDocument extends Document {
   preferredDateTime?: Date;
   message?: string;
   requirement?: IPublicInquiryRequirement;
+  /** Project form answers: configuration, budget, purpose, contact time. */
+  interest?: EnquiryInterest;
+  /** Page address and source / campaign of the visit. */
+  tracking?: EnquiryTracking;
+  /** When the visitor agreed to be contacted. */
+  consentAt?: Date;
   /** Requirements page: New until staff mark it Contacted / Closed (missing = New). */
   followUpStatus?: RequirementFollowUpStatus;
   staffNotes?: string;
@@ -60,6 +71,10 @@ const PublicInquirySchema = new Schema<IPublicInquiryDocument>(
         "Schedule_Visit",
         "Callback",
         "Requirement",
+        "Brochure",
+        "Latest_Price",
+        "WhatsApp",
+        "Advisor",
       ],
       default: "General",
       index: true,
@@ -111,6 +126,28 @@ const PublicInquirySchema = new Schema<IPublicInquiryDocument>(
       },
       default: undefined,
     },
+    interest: {
+      type: {
+        _id: false,
+        configuration: { type: String },
+        budget: { type: String },
+        purpose: { type: String },
+        contactTime: { type: String },
+      },
+      default: undefined,
+    },
+    tracking: {
+      type: {
+        _id: false,
+        pageUrl: { type: String },
+        source: { type: String },
+        medium: { type: String },
+        campaign: { type: String },
+        referrer: { type: String },
+      },
+      default: undefined,
+    },
+    consentAt: { type: Date },
     followUpStatus: {
       type: String,
       enum: REQUIREMENT_FOLLOW_UP_STATUSES,

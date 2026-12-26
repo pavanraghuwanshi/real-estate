@@ -4,6 +4,7 @@ import {
   TabularReportMetaInput,
   createTabularReportExporters,
 } from "./tabularReportExport";
+import { inquiryTypeLabel } from "@/lib/projectEnquiry";
 
 function formatDateCell(value?: string | null, withTime = false): string {
   if (!value) return "-";
@@ -367,6 +368,7 @@ export function exportOwnersReport(
 // ============================================================================
 
 export interface ExportableInquiry {
+  tracking?: { pageUrl?: string; source?: string; medium?: string; campaign?: string } | null;
   id: string;
   inquiryType?: string;
   name?: string;
@@ -390,6 +392,9 @@ const INQUIRY_REPORT_COLUMNS: TabularReportColumn[] = [
   { label: "Message", excelWidth: 32, pdfWidth: 124, pdfMaxChars: 24, includeInPdf: true },
   { label: "Status", excelWidth: 22, pdfWidth: 86, pdfMaxChars: 16, includeInPdf: true },
   { label: "CRM Lead", excelWidth: 22, includeInPdf: false },
+  { label: "Source", excelWidth: 20, includeInPdf: false },
+  { label: "Campaign", excelWidth: 20, includeInPdf: false },
+  { label: "Page", excelWidth: 34, includeInPdf: false },
   { label: "Received At", excelWidth: 18, pdfWidth: 76, pdfMaxChars: 15, includeInPdf: true },
 ];
 
@@ -414,11 +419,14 @@ const inquiryExporters = createTabularReportExporters<ExportableInquiry>({
         cleanText(inq.name),
         cleanText(inq.phone),
         cleanText(inq.email),
-        cleanText(inq.inquiryType),
+        cleanText(inquiryTypeLabel(inq.inquiryType)),
         cleanText(context),
         cleanText(inq.message),
         formatInquiryStatus(inq.status),
         cleanText(inq.crmLead?.title),
+        cleanText([inq.tracking?.source, inq.tracking?.medium].filter(Boolean).join(" / ")),
+        cleanText(inq.tracking?.campaign),
+        cleanText(inq.tracking?.pageUrl),
         formatDateCell(inq.createdAt, true),
       ];
     }),

@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import {
   getPublicProjectBySlug,
+  getRelatedPublicProjects,
   resolveAdminByHostOrSlug,
   getTopLocationsForTenant,
 } from "@/services/publicPortalService";
@@ -21,7 +22,7 @@ import { SocialMediaShowcase } from "@/components/portal/SocialMediaShowcase";
 import { normalizeSocialMediaUrls } from "@/lib/socialMediaUtils";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { PublicFooter } from "@/components/layout/PublicFooter";
-import { formatPrice } from "@/lib/portalUtils";
+import { appendTenantQuery, formatPrice } from "@/lib/portalUtils";
 import { getPropertyAreaMeta } from "@/lib/propertyFormHelpers";
 import {
   MapPin,
@@ -47,8 +48,11 @@ import {
 } from "lucide-react";
 import { SiteShell, Tilt3D, Tower3D } from "@/components/portal/site-ui";
 import { ProjectLandingTemplate } from "@/components/project/ProjectLandingTemplates";
+import { ProjectCompleteTemplate } from "@/components/project/ProjectCompleteTemplate";
+import { AGENCY_LEGAL_META } from "@/lib/agencyLegal";
 import { PdfBrochureTemplate } from "@/components/project/PdfBrochureTemplate";
 import { resolveProjectTemplate } from "@/lib/projectTemplates";
+import { hasPageDetails } from "@/lib/projectContent";
 import { getSiteText, type SiteText } from "@/lib/siteText";
 
 function getAmenityMeta(amenity: string, w: SiteText) {
@@ -164,6 +168,9 @@ export async function generateMetadata({
     ...(Array.isArray(project.media?.images) ? project.media.images : []),
   ].filter(Boolean);
 
+  // hidden on the website when unticked in the project form
+  const byline = project.developerName ? `${project.name} by ${project.developerName}` : project.name;
+
   return buildPortalMetadata({
     pageType: "project-detail",
     agencyBranding: effectiveBranding,
@@ -171,10 +178,14 @@ export async function generateMetadata({
     pathname: `/portal-projects/${project.slug}`,
     isCustomDomain: tenant.isCustomDomain,
     overrides: {
-      title: `${project.name} by ${project.developerName} | ${project.location.city}`,
+      title:
+        project.metaTitle ||
+        [byline, project.location.city].filter(Boolean).join(" | "),
       description:
-        project.description?.trim() ||
-        `Discover ${project.projectType} units at ${project.name} in ${project.location.city}. MahaRERA approved development.`,
+        project.metaDescription ||
+        project.description?.trim().slice(0, 300) ||
+        `${byline}: ${project.category ? `${project.category} project` : "project"}${project.location.city ? ` in ${project.location.city}` : ""}. See prices, plans, amenities and location.`,
+      keywords: project.content.tags,
       images: projectImages,
     },
   });
@@ -283,6 +294,7 @@ export default async function PublicProjectDetailPage({
     preview: resolvedSearchParams.previewProjectTemplate,
     projectChoice: project.websiteTemplate,
     siteDefault: agencyBranding?.settings?.projectTemplate,
+    hasDetails: hasPageDetails(project.content),
   });
 
   if (projectTemplate === "pdf") {
@@ -314,6 +326,57 @@ export default async function PublicProjectDetailPage({
           agencyName={agencyBranding?.agencyName || project.agency?.agencyName}
           agencySlug={agencyBranding?.agencySlug || agencySlug || undefined}
           adminId={agencyBranding?.adminId || targetAdminId}
+          topLocations={topLocations}
+          settings={agencyBranding?.settings}
+          isCustomDomain={isCustomDomain}
+        />
+      </SiteShell>
+    );
+  }
+
+  if (projectTemplate === "complete") {
+    const shownAgencySlug = agencyBranding?.agencySlug || agencySlug || undefined;
+    const shownAdminId = agencyBranding?.adminId || targetAdminId;
+    const agencyName = agencyBranding?.agencyName || project.agency?.agencyName;
+    return (
+      <SiteShell settings={agencyBranding?.settings}>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        />
+        <PublicHeader
+          agencyName={agencyName}
+          agencySlug={shownAgencySlug}
+          adminId={shownAdminId}
+          settings={agencyBranding?.settings}
+          isCustomDomain={isCustomDomain}
+        />
+        <main className="flex-1">
+          <ProjectCompleteTemplate
+            project={project}
+            related={await getRelatedPublicProjects(project)}
+            context={{
+              adminId: shownAdminId,
+              companyName: agencyBranding?.settings?.branding?.companyName?.trim() || agencyName,
+              whatsappNumber: agencyBranding?.settings?.contact?.whatsappNumber || officePhone,
+              privacyHref: agencyBranding?.settings?.legalLinks?.privacy
+                ? appendTenantQuery(
+                    AGENCY_LEGAL_META.privacy.path,
+                    isCustomDomain ? {} : { agency: shownAgencySlug, adminId: shownAgencySlug ? undefined : shownAdminId },
+                  )
+                : undefined,
+            }}
+            officePhone={officePhone}
+            backHref={backToProjectsHref}
+            agencySlug={shownAgencySlug}
+            isCustomDomain={isCustomDomain}
+            youtubeChannelUrl={agencyBranding?.settings?.socialLinks?.youtube}
+          />
+        </main>
+        <PublicFooter
+          agencyName={agencyName}
+          agencySlug={shownAgencySlug}
+          adminId={shownAdminId}
           topLocations={topLocations}
           settings={agencyBranding?.settings}
           isCustomDomain={isCustomDomain}
@@ -408,7 +471,9 @@ export default async function PublicProjectDetailPage({
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 text-[11px] font-bold uppercase tracking-[0.16em] text-brass mb-5">
               <Sparkles className="size-3.5" />
               <span>
-                {w("pw_j_by", { type: project.projectType, developer: project.developerName })}
+                {project.developerName
+                  ? w("pw_j_by", { type: project.projectType, developer: project.developerName })
+                  : project.projectType || project.name}
               </span>
             </div>
 
@@ -461,7 +526,7 @@ export default async function PublicProjectDetailPage({
                     {w("pw_j_dev_type")}
                   </span>
                   <span className="font-serif text-xl sm:text-3xl font-bold break-words text-paper mt-0.5 block">
-                    {project.projectType}
+                    {project.projectType || "—"}
                   </span>
                 </div>
               )}
@@ -558,7 +623,7 @@ export default async function PublicProjectDetailPage({
                   {w("pw_j_developer")}
                 </span>
                 <div className="font-serif text-lg sm:text-xl font-bold text-ink-green mt-1.5 truncate">
-                  {project.developerName}
+                  {project.developerName || "—"}
                 </div>
               </div></Tilt3D>
               <Tilt3D className="rounded-[24px]"><div className="group h-full bg-white border border-slate-200/70 rounded-[24px] p-6 text-center hover:shadow-[0_24px_50px_-24px_rgba(15,23,42,0.35)] transition-all">
@@ -732,7 +797,7 @@ export default async function PublicProjectDetailPage({
                   items={socialUrls.map((url, idx) => ({
                     id: `${project.id}-social-${idx}`,
                     title: project.name,
-                    subtitle: `${project.location?.city || ""} • ${project.developerName}`,
+                    subtitle: [project.location?.city, project.developerName].filter(Boolean).join(" • "),
                     socialMediaUrl: url,
                     fallbackImageUrl:
                       project.media.coverImage || project.media.images?.[0],
@@ -758,7 +823,7 @@ export default async function PublicProjectDetailPage({
               {w("pw_j_trust_label")}
             </div>
             <h2 className="font-serif text-2xl sm:text-4xl font-bold">
-              {w("pw_j_trust_title", { developer: project.developerName })}
+              {w("pw_j_trust_title", { developer: project.developerName || project.name })}
             </h2>
             <p className="text-sm text-paper/80 max-w-2xl mx-auto">
               {w("pw_j_trust_text", {

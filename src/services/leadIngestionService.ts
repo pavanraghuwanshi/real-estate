@@ -10,6 +10,17 @@ import {
 import { Lead } from "@/models/Lead";
 import { Property } from "@/models/Property";
 import { Project } from "@/models/Project";
+import { User } from "@/models/User";
+import {
+  cleanInterest,
+  cleanTracking,
+  inquiryTypeLabel,
+  interestLines,
+  isValidPhone,
+  trackingLines,
+  type EnquiryInterest,
+  type EnquiryTracking,
+} from "@/lib/projectEnquiry";
 import { Types } from "mongoose";
 
 export interface InboundInquiryPayload {
@@ -25,6 +36,12 @@ export interface InboundInquiryPayload {
   message?: string;
   /** "Post Your Requirement" form details (saved as inquiryType "Requirement"). */
   requirement?: IPublicInquiryRequirement;
+  /** Project form answers (configuration, budget, purpose, contact time). */
+  interest?: EnquiryInterest;
+  /** Page address and source / campaign of the visit. */
+  tracking?: EnquiryTracking;
+  /** Visitor ticked "you may contact me". */
+  consent?: boolean;
 }
 
 const REQUIREMENT_LIMITS: Record<keyof IPublicInquiryRequirement, number> = {
@@ -87,6 +104,10 @@ export async function ingestWebsiteInquiry(payload: InboundInquiryPayload): Prom
   if (!phone || !name) {
     throw new Error("Name and Phone number are required fields for enquiry submission.");
   }
+  // also protects the phone-based lead matching below from empty / junk numbers
+  if (!isValidPhone(phone)) {
+    throw new Error("Please enter a valid phone number.");
+  }
 
   // 1. Resolve Target adminId
   let targetAdminId: Types.ObjectId | null = null;
@@ -111,20 +132,43 @@ export async function ingestWebsiteInquiry(payload: InboundInquiryPayload): Prom
 
   // Fetch contextual title if property or project linked
   let contextTitle = "";
+  let leadOwner: { _id: Types.ObjectId; name: string } | null = null;
   if (payload.propertyId && Types.ObjectId.isValid(payload.propertyId)) {
     const p = await Property.findById(payload.propertyId).select("title propertyId");
     if (p) contextTitle = `Property: ${p.title} (${p.propertyId})`;
   } else if (payload.projectId && Types.ObjectId.isValid(payload.projectId)) {
-    const prj = await Project.findById(payload.projectId).select("name projectId");
-    if (prj) contextTitle = `Project: ${prj.name} (${prj.projectId})`;
+    // a project of another agency is never linked to this agency's lead
+    const prj = await Project.findOne({ _id: payload.projectId, adminId: targetAdminId }).select(
+      "name projectId leadOwnerId",
+    );
+    if (prj) {
+      contextTitle = `Project: ${prj.name} (${prj.projectId})`;
+      if (prj.leadOwnerId) {
+        leadOwner = await User.findOne({
+          _id: prj.leadOwnerId,
+          parentAdminId: targetAdminId,
+          status: "active",
+          isDeleted: { $ne: true },
+        } as any)
+          .select("name")
+          .lean<{ _id: Types.ObjectId; name: string }>();
+      }
+    } else {
+      payload = { ...payload, projectId: undefined };
+    }
   }
 
   const requirement = cleanRequirement(payload.requirement);
   const details = payload.message?.trim() || "";
   // message as seen in Website Inquiries and the CRM lead: structured details first
-  const fullMessage = requirement
-    ? [...requirementLines(requirement), details ? `\n${details}` : ""].filter(Boolean).join("\n")
+  const interest = cleanInterest(payload.interest);
+  const tracking = cleanTracking(payload.tracking);
+  const answers = [...(requirement ? requirementLines(requirement) : []), ...interestLines(interest)];
+  const fullMessage = answers.length
+    ? [...answers, details ? `\n${details}` : ""].filter(Boolean).join("\n")
     : details;
+  const typeLabel = inquiryTypeLabel(payload.inquiryType);
+  const sourceText = trackingLines(tracking).join(" · ");
   payload = { ...payload, message: fullMessage };
 
   // 2. Save Raw Public Inquiry Record
@@ -140,6 +184,9 @@ export async function ingestWebsiteInquiry(payload: InboundInquiryPayload): Prom
     preferredDateTime: payload.preferredDateTime ? new Date(payload.preferredDateTime) : undefined,
     message: payload.message?.trim() || undefined,
     ...(requirement ? { requirement } : {}),
+    ...(interest ? { interest } : {}),
+    ...(tracking ? { tracking } : {}),
+    ...(payload.consent === true ? { consentAt: new Date() } : {}),
     ...((payload.inquiryType || "General") === "Requirement" ? { followUpStatus: "New" } : {}),
     status: "Pending",
   });
@@ -160,15 +207,16 @@ export async function ingestWebsiteInquiry(payload: InboundInquiryPayload): Prom
     // Lead exists: Append activity timeline without creating duplicate lead
     const activityEvent = {
       action: "Website Enquiry Received",
-      description: `Visitor enquired via Website (${payload.inquiryType || "General"})${
+      description: `Visitor enquired via Website (${typeLabel})${
         contextTitle ? ` for ${contextTitle}` : ""
-      }. Message: ${payload.message || "No message provided."}`,
+      }. Message: ${payload.message || "No message provided."}${sourceText ? ` · ${sourceText}` : ""}`,
       timestamp: new Date(),
       metadata: {
         inquiryId: inquiry._id,
         propertyId: payload.propertyId,
         projectId: payload.projectId,
         inquiryType: payload.inquiryType,
+        ...(tracking || {}),
       },
     };
 
@@ -179,6 +227,13 @@ export async function ingestWebsiteInquiry(payload: InboundInquiryPayload): Prom
 
     if (contextTitle && !existingLead.preferredProperty) {
       existingLead.preferredProperty = contextTitle;
+    }
+
+    // an unassigned lead goes to the project's team member; an assigned one stays put
+    if (leadOwner && !existingLead.assignedSubRoleId) {
+      existingLead.assignedSubRoleId = leadOwner._id;
+      existingLead.assignedSubRoleName = leadOwner.name;
+      if (existingLead.status === "Pending") existingLead.status = "Assigned";
     }
 
     await existingLead.save();
@@ -208,21 +263,27 @@ export async function ingestWebsiteInquiry(payload: InboundInquiryPayload): Prom
     clientPhone: phone,
     clientEmail: payload.email?.trim().toLowerCase(),
     source: "Website",
-    status: "Pending",
+    status: leadOwner ? "Assigned" : "Pending",
     adminId: targetAdminId,
+    ...(leadOwner ? { assignedSubRoleId: leadOwner._id, assignedSubRoleName: leadOwner.name } : {}),
+    campaignName: tracking?.campaign,
     preferredProperty: contextTitle || undefined,
-    notes: payload.message || "Inbound enquiry submitted via public portal.",
+    notes:
+      [payload.message, sourceText].filter(Boolean).join("\n\n") ||
+      "Inbound enquiry submitted via public portal.",
     rawSubmissionData: {
       inquiryId: inquiry._id,
       inquiryType: payload.inquiryType || "General",
       preferredDateTime: payload.preferredDateTime,
+      ...(interest || {}),
+      ...(tracking || {}),
     },
     activityTimeline: [
       {
         action: "Lead Created via Website",
-        description: `New lead created from inbound web enquiry (${payload.inquiryType || "General"})${
+        description: `New lead created from inbound web enquiry (${typeLabel})${
           contextTitle ? ` for ${contextTitle}` : ""
-        }.`,
+        }.${leadOwner ? ` Assigned to ${leadOwner.name}.` : ""}`,
         timestamp: new Date(),
         metadata: {
           inquiryId: inquiry._id,
@@ -301,6 +362,9 @@ export async function getSsrPublicInquiries(
       whatsApp: doc.whatsApp,
       preferredDateTime: doc.preferredDateTime ? new Date(doc.preferredDateTime).toISOString() : null,
       message: doc.message,
+      interest: doc.interest || null,
+      tracking: doc.tracking || null,
+      consentAt: doc.consentAt ? new Date(doc.consentAt).toISOString() : null,
       status: doc.status,
       crmLead: doc.crmLeadId
         ? {

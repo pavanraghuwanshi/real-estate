@@ -508,3 +508,14 @@ html[data-custom-domain] {
 @media (prefers-reduced-motion: reduce) {
   .site-logo-marquee-track { animation: none; }
 }
+
+/* Project page: the enquiry bar at the bottom of phones and tablets replaces
+   the floating contact buttons (set by ProjectCompleteTemplate). */
+@media (max-width: 1023px) {
+  html[data-project-bar] .site-floating {
+    display: none !important;
+  }
+  html[data-project-bar] body {
+    padding-bottom: 72px;
+  }
+}

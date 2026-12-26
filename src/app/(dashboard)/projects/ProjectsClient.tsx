@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useTransition, useMemo, useEffect } from "react";
+import React, { useRef, useState, useTransition, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -36,7 +36,7 @@ import { TrashToggleButton } from "@/components/ui/TrashToggleButton";
 import { SsrProjectItem } from "@/services/projectService";
 import { SsrMasterOption } from "@/services/masterService";
 import { SafeUser } from "@/types";
-import { toast } from "sonner";
+import { Toaster, toast } from "sonner";
 import { uploadFileWithProgress, isPdfAsset } from "@/lib/uploadWithProgress";
 import { BrochurePreviewModal } from "@/components/common/BrochurePreviewModal";
 import { PdfPageSelector, type PdfPageNote } from "@/components/projects/PdfPageSelector";
@@ -75,6 +75,14 @@ import { hasPermission } from "@/policies/permissionPolicy";
 import { RestorePromptModal } from "@/components/ui/RestorePromptModal";
 import { useRestorePrompt } from "@/hooks/useRestorePrompt";
 import { PROJECT_TEMPLATES, type ProjectTemplateChoice } from "@/lib/projectTemplates";
+import { PROJECT_STATUSES, type WebsiteField } from "@/lib/projectContent";
+import {
+  emptyProjectDetails,
+  type ProjectDetailsForm,
+  type ProjectFormOptions,
+} from "@/lib/projectDetailsForm";
+import { ProjectDetailsFields } from "./ProjectDetailsFields";
+import { FieldLabel, WebsiteTick, type Tick } from "./projectFormFields";
 import {
   ProjectDesignPreviewModal,
   ProjectTemplateThumb,
@@ -195,14 +203,13 @@ export function ProjectsClient({
     const active = liveMasterOptions
       .filter((o) => o.category === "property_statuses" && o.isActive)
       .sort((a, b) => a.displayOrder - b.displayOrder);
-    if (active.length > 0) {
-      return active.map((o) => ({ value: o.label, label: o.label }));
-    }
-    return [
-      { value: "Pre-Launch", label: "Pre-Launch" },
-      { value: "Under Construction", label: "Under Construction" },
-      { value: "Ready to Move", label: "Ready to Move" },
-    ];
+    const labels = active.map((o) => o.label);
+    const known = new Set(labels.map((l) => l.toLowerCase()));
+    // the statuses the website uses can always be chosen
+    return [...labels, ...PROJECT_STATUSES.filter((l) => !known.has(l.toLowerCase()))].map((l) => ({
+      value: l,
+      label: l,
+    }));
   }, [liveMasterOptions]);
 
   const furnishingSelectOptions: SearchOption[] = useMemo(() => {
@@ -257,6 +264,84 @@ export function ProjectsClient({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createValidationError, setCreateValidationError] = useState(false);
   const [editValidationError, setEditValidationError] = useState(false);
+
+  // Detailed part of the create / edit form, with the "Show on website" ticks
+  const [details, setDetails] = useState<ProjectDetailsForm>(emptyProjectDetails);
+  const [formOptions, setFormOptions] = useState<ProjectFormOptions | null>(null);
+  const [formOptionsError, setFormOptionsError] = useState("");
+  const formOptionsRequest = useRef(0);
+
+  const loadFormOptions = async (projectId?: string) => {
+    const request = ++formOptionsRequest.current;
+    setFormOptions(null);
+    setFormOptionsError("");
+    try {
+      const res = await fetch(
+        `/api/projects/form-options${projectId ? `?projectId=${encodeURIComponent(projectId)}` : ""}`,
+      );
+      const json = await res.json();
+      if (!res.ok || !json.data) throw new Error(json.error || "Could not load the project details");
+      if (request !== formOptionsRequest.current) return; // another project was opened meanwhile
+      const options = json.data as ProjectFormOptions;
+      if (options.details) {
+        const { status } = options.details.content;
+        // a status saved separately for the website now lives in Construction Status
+        if (status) setEditFormData((prev) => ({ ...prev, constructionStatus: status }));
+        setDetails({ ...options.details, content: { ...options.details.content, status: "" } });
+      }
+      setFormOptions(options);
+    } catch (err: any) {
+      if (request === formOptionsRequest.current) {
+        setFormOptionsError(err.message || "Could not load the project details");
+      }
+    }
+  };
+
+  const tick = (field: WebsiteField): Tick | undefined =>
+    formOptions
+      ? {
+          checked: details.content.show[field],
+          onChange: (checked) =>
+            setDetails((v) => ({
+              ...v,
+              content: { ...v.content, show: { ...v.content.show, [field]: checked } },
+            })),
+        }
+      : undefined;
+
+  const renderDetails = (isNew: boolean) =>
+    formOptions ? (
+      <ProjectDetailsFields
+        value={details}
+        onChange={setDetails}
+        options={formOptions}
+        projectType={isNew ? formData.projectType : editFormData.projectType}
+        websiteTemplate={isNew ? formData.websiteTemplate : editFormData.websiteTemplate}
+        canPublish={canPublishProject}
+        isNew={isNew}
+      />
+    ) : formOptionsError ? (
+      <div className="flex items-center justify-between gap-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
+        <span>{formOptionsError}</span>
+        <button
+          type="button"
+          onClick={() => void loadFormOptions(isNew ? undefined : editingProjectId || undefined)}
+          className="font-semibold underline cursor-pointer"
+        >
+          Try again
+        </button>
+      </div>
+    ) : (
+      <p className="flex items-center gap-2 py-3 text-xs text-slate-500">
+        <Loader2 className="size-3.5 animate-spin" /> Loading project details…
+      </p>
+    );
+
+  const developerSuggestions = (
+    <datalist id="project-developer-names">
+      {formOptions?.suggestions.developers.map((name) => <option key={name} value={name} />)}
+    </datalist>
+  );
 
   // Edit Project Modal State
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -576,6 +661,7 @@ export function ProjectsClient({
     setEditPdfShowcasePage(typeof p.pdfShowcasePage === "number" && p.pdfShowcasePage > 0 ? p.pdfShowcasePage : 1);
     setEditPdfPageNotes(Array.isArray(p.pdfPageNotes) ? p.pdfPageNotes : []);
     refreshMasterOptions();
+    void loadFormOptions(p._id);
     setIsEditModalOpen(true);
   };
 
@@ -674,22 +760,24 @@ export function ProjectsClient({
           projectType: editFormData.projectType,
           constructionStatus: editFormData.constructionStatus,
           reraNumber: editFormData.reraNumber,
-          carpetArea: editFormData.carpetArea ? Number(editFormData.carpetArea) : undefined,
+          details,
+          // null clears a saved number
+          carpetArea: editFormData.carpetArea ? Number(editFormData.carpetArea) : null,
           areaDescription: editFormData.areaDescription?.trim() || "",
           pricingMode: isPlotPropertyType(editFormData.projectType)
             ? "per_sqft"
             : editFormData.pricingMode,
           price:
-            !isPlotPropertyType(editFormData.projectType) &&
-            editFormData.pricingMode === "overall" &&
-            editFormData.price
-              ? Number(editFormData.price)
+            !isPlotPropertyType(editFormData.projectType) && editFormData.pricingMode === "overall"
+              ? editFormData.price
+                ? Number(editFormData.price)
+                : null
               : undefined,
           pricePerUnitArea:
-            (isPlotPropertyType(editFormData.projectType) ||
-              editFormData.pricingMode === "per_sqft") &&
-            editFormData.pricePerUnitArea
-              ? Number(editFormData.pricePerUnitArea)
+            isPlotPropertyType(editFormData.projectType) || editFormData.pricingMode === "per_sqft"
+              ? editFormData.pricePerUnitArea
+                ? Number(editFormData.pricePerUnitArea)
+                : null
               : undefined,
           priceNote: editFormData.priceNote?.trim() || "",
           aboutUs: editFormData.aboutUs?.trim() || "",
@@ -841,6 +929,7 @@ export function ProjectsClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...formData,
+          details,
           carpetArea: formData.carpetArea ? Number(formData.carpetArea) : undefined,
           areaDescription: formData.areaDescription?.trim() || "",
           pricingMode: isPlotPropertyType(formData.projectType)
@@ -1073,6 +1162,8 @@ export function ProjectsClient({
               type="button"
               onClick={() => {
                 refreshMasterOptions();
+                setDetails(emptyProjectDetails());
+                void loadFormOptions();
                 setIsCreateModalOpen(true);
               }}
               className="inline-flex h-9 items-center gap-2 px-4 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition cursor-pointer"
@@ -1143,6 +1234,24 @@ export function ProjectsClient({
             <option value="Under Construction">Under Construction</option>
             <option value="Ready to Move">Ready to Move</option>
           </select>
+
+          {!showTrash && (
+            <select
+              aria-label="Active or archived projects"
+              value={searchParams.get("archived") === "true" ? "archived" : "active"}
+              onChange={(e) => {
+                const params = new URLSearchParams(searchParams.toString());
+                if (e.target.value === "archived") params.set("archived", "true");
+                else params.delete("archived");
+                params.set("page", "1");
+                startTransition(() => router.push(`/projects?${params.toString()}`));
+              }}
+              className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="active">Active projects</option>
+              <option value="archived">Archived projects</option>
+            </select>
+          )}
 
           <button
             type="button"
@@ -1228,6 +1337,11 @@ export function ProjectsClient({
                   <TableCell className="min-w-[180px]">
                     <div className="font-semibold text-slate-900 leading-snug">{p.name}</div>
                     <div className="text-[11px] text-slate-500 mt-0.5">By {p.developerName}</div>
+                    {p.featuredOnWebsite && (
+                      <div className="text-[11px] font-medium text-amber-700 mt-0.5">
+                        Featured{p.homepageOrder ? `, position ${p.homepageOrder}` : ""}
+                      </div>
+                    )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     <div className="font-medium text-slate-800">{p.projectType}</div>
@@ -1799,7 +1913,7 @@ export function ProjectsClient({
       {/* Create Project Modal */}
       {isCreateModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between p-4 border-b border-slate-100 bg-slate-50">
               <h3 className="font-bold text-sm text-slate-800 flex items-center gap-2">
                 <Plus className="size-4 text-blue-600" />
@@ -1830,13 +1944,14 @@ export function ProjectsClient({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <FieldLabel tick={tick("developerName")}>
                     Developer Name *
-                  </label>
+                  </FieldLabel>
                   <input
                     type="text"
                     required
                     placeholder="e.g. Prestige Group"
+                    list="project-developer-names"
                     value={formData.developerName}
                     onChange={(e) => setFormData({ ...formData, developerName: e.target.value })}
                     className="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -1846,9 +1961,9 @@ export function ProjectsClient({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <FieldLabel tick={tick("projectType")}>
                     Project Type (Category) *
-                  </label>
+                  </FieldLabel>
                   <SearchSelect
                     value={formData.projectType}
                     onChange={(val) =>
@@ -1863,9 +1978,9 @@ export function ProjectsClient({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <FieldLabel tick={tick("status")}>
                     Construction Status *
-                  </label>
+                  </FieldLabel>
                   <SearchSelect
                     value={formData.constructionStatus}
                     onChange={(val) => setFormData({ ...formData, constructionStatus: val })}
@@ -1878,9 +1993,9 @@ export function ProjectsClient({
               {/* Furnishing & Amenities from Master Settings */}
               <div className="space-y-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <FieldLabel tick={tick("furnishing")}>
                     Furnishing Option (Master Settings)
-                  </label>
+                  </FieldLabel>
                   <SearchSelect
                     value={formData.furnishing}
                     onChange={(val) => setFormData({ ...formData, furnishing: val })}
@@ -1890,9 +2005,9 @@ export function ProjectsClient({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <FieldLabel tick={tick("amenities")}>
                     Project Amenities (Master Settings)
-                  </label>
+                  </FieldLabel>
                   <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-2 bg-white rounded-lg border border-slate-200">
                     {amenitiesOptions.length > 0 ? (
                       amenitiesOptions.map((opt) => {
@@ -1998,9 +2113,9 @@ export function ProjectsClient({
                         </div>
                       </div>
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                        <FieldLabel tick={tick("priceNote")}>
                           Price Note (Optional)
-                        </label>
+                        </FieldLabel>
                         <input
                           type="text"
                           value={formData.priceNote}
@@ -2016,9 +2131,9 @@ export function ProjectsClient({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {effectiveMode === "per_sqft" ? (
                         <div>
-                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          <FieldLabel tick={tick("price")}>
                             Rate per Sq. Ft. (₹ / sq.ft)
-                          </label>
+                          </FieldLabel>
                           <input
                             type="number"
                             min="0"
@@ -2035,9 +2150,9 @@ export function ProjectsClient({
                         </div>
                       ) : (
                         <div>
-                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          <FieldLabel tick={tick("price")}>
                             Starting Price (₹)
-                          </label>
+                          </FieldLabel>
                           <input
                             type="number"
                             min="0"
@@ -2051,9 +2166,9 @@ export function ProjectsClient({
                         </div>
                       )}
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        <FieldLabel tick={tick("carpetArea")}>
                           {areaMeta.formLabel}
-                        </label>
+                        </FieldLabel>
                         <input
                           type="number"
                           min="0"
@@ -2068,9 +2183,9 @@ export function ProjectsClient({
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <FieldLabel tick={tick("areaDescription")}>
                         Area Description (Optional)
-                      </label>
+                      </FieldLabel>
                       <input
                         type="text"
                         placeholder="e.g. 600 sq.ft shop + 400 sq.ft front area"
@@ -2087,9 +2202,9 @@ export function ProjectsClient({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <FieldLabel tick={tick("city")}>
                     City *
-                  </label>
+                  </FieldLabel>
                   <input
                     type="text"
                     required
@@ -2100,9 +2215,9 @@ export function ProjectsClient({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <FieldLabel tick={tick("reraNumber")}>
                     RERA Number
-                  </label>
+                  </FieldLabel>
                   <input
                     type="text"
                     placeholder="e.g. PRM/KA/RERA/..."
@@ -2114,9 +2229,9 @@ export function ProjectsClient({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <FieldLabel tick={tick("address")}>
                   Location Address <span className="text-rose-500">*</span>
-                </label>
+                </FieldLabel>
                 <input
                   type="text"
                   required
@@ -2147,6 +2262,7 @@ export function ProjectsClient({
                         Google Maps Embed Location (Optional)
                       </label>
                       <div className="flex items-center gap-2">
+                        {tick("map") && <WebsiteTick tick={tick("map")!} label="Map" />}
                         {mapValidation.valid && mapValidation.embedUrl && (
                           <button
                             type="button"
@@ -2217,6 +2333,9 @@ export function ProjectsClient({
               })()}
 
               <SocialMediaLinksInput
+                labelAction={
+                  tick("socialMedia") && <WebsiteTick tick={tick("socialMedia")!} label="Social media links" />
+                }
                 value={formData.socialMediaUrls}
                 onChange={(next) =>
                   setFormData({ ...formData, socialMediaUrls: next })
@@ -2225,9 +2344,9 @@ export function ProjectsClient({
               />
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <FieldLabel tick={tick("aboutUs")}>
                   About Us (Optional)
-                </label>
+                </FieldLabel>
                 <textarea
                   rows={3}
                   value={formData.aboutUs}
@@ -2253,6 +2372,7 @@ export function ProjectsClient({
                       </span>
                     </div>
                   </div>
+                  {tick("brochure") && <WebsiteTick tick={tick("brochure")!} label="Brochure" />}
                   <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-600 text-white text-xs font-medium hover:bg-amber-700 cursor-pointer transition shrink-0">
                     <Plus className="size-3.5" />
                     <span>{uploadedBrochureUrl ? "Replace Brochure" : "Upload Brochure"}</span>
@@ -2601,6 +2721,18 @@ export function ProjectsClient({
                 )}
               </div>
 
+              {renderDetails(true)}
+
+              <label className="flex items-center gap-2 pt-1 text-xs font-medium text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={formData.isPublishedOnWebsite}
+                  onChange={(e) => setFormData({ ...formData, isPublishedOnWebsite: e.target.checked })}
+                  className="size-4 rounded text-blue-600 focus:ring-blue-500"
+                />
+                Publish project on public customer website portal
+              </label>
+
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
@@ -2611,7 +2743,7 @@ export function ProjectsClient({
                 </button>
                 <button
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || !formOptions}
                   className="px-4 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition disabled:opacity-50"
                 >
                   {isSubmitting ? "Creating..." : "Create Project"}
@@ -2622,10 +2754,14 @@ export function ProjectsClient({
         </div>
       )}
 
+      {(isCreateModalOpen || isEditModalOpen) && developerSuggestions}
+      {/* the CRM layout has no toaster; without this, save errors would be invisible */}
+      <Toaster position="top-right" richColors closeButton />
+
       {/* Edit Project Modal */}
       {isEditModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between p-4 border-b border-slate-100 bg-slate-50">
               <h3 className="font-bold text-sm text-slate-800 flex items-center gap-2">
                 <Edit className="size-4 text-indigo-600" />
@@ -2658,12 +2794,13 @@ export function ProjectsClient({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <FieldLabel tick={tick("developerName")}>
                     Developer Name *
-                  </label>
+                  </FieldLabel>
                   <input
                     type="text"
                     required
+                    list="project-developer-names"
                     value={editFormData.developerName}
                     onChange={(e) => setEditFormData({ ...editFormData, developerName: e.target.value })}
                     className="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -2673,9 +2810,9 @@ export function ProjectsClient({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <FieldLabel tick={tick("projectType")}>
                     Project Type (Category) *
-                  </label>
+                  </FieldLabel>
                   <SearchSelect
                     value={editFormData.projectType}
                     onChange={(val) =>
@@ -2690,9 +2827,9 @@ export function ProjectsClient({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <FieldLabel tick={tick("status")}>
                     Construction Status *
-                  </label>
+                  </FieldLabel>
                   <SearchSelect
                     value={editFormData.constructionStatus}
                     onChange={(val) => setEditFormData({ ...editFormData, constructionStatus: val })}
@@ -2705,9 +2842,9 @@ export function ProjectsClient({
               {/* Furnishing & Amenities (Edit Modal) from Master Settings */}
               <div className="space-y-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <FieldLabel tick={tick("furnishing")}>
                     Furnishing Option (Master Settings)
-                  </label>
+                  </FieldLabel>
                   <SearchSelect
                     value={editFormData.furnishing}
                     onChange={(val) => setEditFormData({ ...editFormData, furnishing: val })}
@@ -2717,9 +2854,9 @@ export function ProjectsClient({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <FieldLabel tick={tick("amenities")}>
                     Project Amenities (Master Settings)
-                  </label>
+                  </FieldLabel>
                   <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-2 bg-white rounded-lg border border-slate-200">
                     {amenitiesOptions.length > 0 ? (
                       amenitiesOptions.map((opt) => {
@@ -2831,9 +2968,9 @@ export function ProjectsClient({
                         </div>
                       </div>
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                        <FieldLabel tick={tick("priceNote")}>
                           Price Note (Optional)
-                        </label>
+                        </FieldLabel>
                         <input
                           type="text"
                           value={editFormData.priceNote}
@@ -2852,9 +2989,9 @@ export function ProjectsClient({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {effectiveMode === "per_sqft" ? (
                         <div>
-                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          <FieldLabel tick={tick("price")}>
                             Rate per Sq. Ft. (₹ / sq.ft)
-                          </label>
+                          </FieldLabel>
                           <input
                             type="number"
                             min="0"
@@ -2871,9 +3008,9 @@ export function ProjectsClient({
                         </div>
                       ) : (
                         <div>
-                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          <FieldLabel tick={tick("price")}>
                             Starting Price (₹)
-                          </label>
+                          </FieldLabel>
                           <input
                             type="number"
                             min="0"
@@ -2890,9 +3027,9 @@ export function ProjectsClient({
                         </div>
                       )}
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        <FieldLabel tick={tick("carpetArea")}>
                           {areaMeta.formLabel}
-                        </label>
+                        </FieldLabel>
                         <input
                           type="number"
                           min="0"
@@ -2910,9 +3047,9 @@ export function ProjectsClient({
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <FieldLabel tick={tick("areaDescription")}>
                         Area Description (Optional)
-                      </label>
+                      </FieldLabel>
                       <input
                         type="text"
                         placeholder="e.g. 600 sq.ft shop + 400 sq.ft front area"
@@ -2932,9 +3069,9 @@ export function ProjectsClient({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <FieldLabel tick={tick("city")}>
                     City *
-                  </label>
+                  </FieldLabel>
                   <input
                     type="text"
                     required
@@ -2944,9 +3081,9 @@ export function ProjectsClient({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <FieldLabel tick={tick("reraNumber")}>
                     RERA Number
-                  </label>
+                  </FieldLabel>
                   <input
                     type="text"
                     value={editFormData.reraNumber}
@@ -2957,9 +3094,9 @@ export function ProjectsClient({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <FieldLabel tick={tick("address")}>
                   Location Address <span className="text-rose-500">*</span>
-                </label>
+                </FieldLabel>
                 <input
                   type="text"
                   required
@@ -2989,6 +3126,7 @@ export function ProjectsClient({
                         Google Maps Embed Location (Optional)
                       </label>
                       <div className="flex items-center gap-2">
+                        {tick("map") && <WebsiteTick tick={tick("map")!} label="Map" />}
                         {mapValidation.valid && mapValidation.embedUrl && (
                           <button
                             type="button"
@@ -3059,6 +3197,9 @@ export function ProjectsClient({
               })()}
 
               <SocialMediaLinksInput
+                labelAction={
+                  tick("socialMedia") && <WebsiteTick tick={tick("socialMedia")!} label="Social media links" />
+                }
                 value={editFormData.socialMediaUrls}
                 onChange={(next) =>
                   setEditFormData({ ...editFormData, socialMediaUrls: next })
@@ -3067,9 +3208,9 @@ export function ProjectsClient({
               />
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <FieldLabel tick={tick("aboutUs")}>
                   About Us (Optional)
-                </label>
+                </FieldLabel>
                 <textarea
                   rows={3}
                   value={editFormData.aboutUs}
@@ -3095,6 +3236,7 @@ export function ProjectsClient({
                       </span>
                     </div>
                   </div>
+                  {tick("brochure") && <WebsiteTick tick={tick("brochure")!} label="Brochure" />}
                   <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-600 text-white text-xs font-medium hover:bg-amber-700 cursor-pointer transition shrink-0">
                     <Plus className="size-3.5" />
                     <span>{editBrochureUrl ? "Replace Brochure" : "Upload Brochure"}</span>
@@ -3443,6 +3585,8 @@ export function ProjectsClient({
                 )}
               </div>
 
+              {renderDetails(false)}
+
               <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -3546,7 +3690,7 @@ export function ProjectsClient({
                 </button>
                 <button
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || !formOptions}
                   className="px-4 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition disabled:opacity-50"
                 >
                   {isSubmitting ? "Saving..." : "Save Changes"}

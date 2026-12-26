@@ -146,7 +146,7 @@ export interface IWebsiteSettingDocument extends Document {
   /** Vertical spot of the "Register your property" bubble on the left edge. */
   guestListingBubblePosition?: "top" | "middle" | "bottom";
   /** Default design for project detail pages (projects may override). */
-  projectTemplate?: "classic" | "launchpad" | "metro" | "skyline" | "prestige";
+  projectTemplate?: "classic" | "launchpad" | "metro" | "skyline" | "prestige" | "complete";
   /** "Hi there 👋" greeting bubble above the contact dock (desktop). Empty texts keep the standard wording. */
   greetingBubble?: { enabled?: boolean; title?: string; text?: string; button?: string };
   /** Property-suggestion pop-up shown after a visitor stays on a page. */
@@ -340,7 +340,7 @@ const WebsiteSettingSchema = new Schema<IWebsiteSettingDocument>(
     },
     projectTemplate: {
       type: String,
-      enum: ["classic", "launchpad", "metro", "skyline", "prestige"],
+      enum: ["classic", "launchpad", "metro", "skyline", "prestige", "complete"],
       default: "classic",
     },
     greetingBubble: {

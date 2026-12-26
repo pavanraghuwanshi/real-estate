@@ -9,7 +9,10 @@ export type MasterCategory =
   | "locations"
   | "amenities"
   | "furnishing_options"
-  | "ownership_types";
+  | "ownership_types"
+  | "project_categories"
+  | "project_developers"
+  | "project_tags";
 
 export interface IMasterOptionDocument extends Document {
   isDeleted?: boolean;
@@ -55,6 +58,9 @@ const MasterOptionSchema = new Schema<IMasterOptionDocument>(
         "amenities",
         "furnishing_options",
         "ownership_types",
+        "project_categories",
+        "project_developers",
+        "project_tags",
       ],
       index: true,
     },
@@ -116,7 +122,7 @@ const existingCategoryEnum = (
 if (
   existingMasterOptionModel &&
   (!Array.isArray(existingCategoryEnum) ||
-    !existingCategoryEnum.includes("ownership_types"))
+    !existingCategoryEnum.includes("project_tags"))
 ) {
   delete mongoose.models.MasterOption;
 }

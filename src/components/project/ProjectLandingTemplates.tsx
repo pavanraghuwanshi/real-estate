@@ -69,7 +69,7 @@ export interface ProjectLandingTemplateProps {
 
 type AmenityCategory = "Sports" | "Wellness" | "Family" | "Nature" | "Safety" | "Utilities" | "Lifestyle";
 
-function amenityMeta(amenity: string): { Icon: LucideIcon; category: AmenityCategory } {
+export function amenityMeta(amenity: string): { Icon: LucideIcon; category: AmenityCategory } {
   const l = amenity.toLowerCase();
   if (/(play|child|kid|senior|party|community|club)/.test(l)) return { Icon: Smile, category: "Family" };
   if (/(sport|court|tennis|badminton|cricket|basket|football|skating)/.test(l)) return { Icon: Trophy, category: "Sports" };
@@ -95,7 +95,7 @@ function formatMonthYear(iso?: string) {
     : d.toLocaleDateString("en-IN", { month: "short", year: "numeric" });
 }
 
-function youtubeEmbed(url: string): string | null {
+export function youtubeEmbed(url: string): string | null {
   const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{6,})/);
   return m ? `https://www.youtube.com/embed/${m[1]}` : null;
 }
@@ -268,9 +268,11 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
                     <ShieldCheck className="size-3.5" /> {w("pw_lp_rera", { rera: project.reraNumber })}
                   </span>
                 )}
-                <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/85">
-                  {project.constructionStatus}
-                </span>
+                {project.constructionStatus && (
+                  <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/85">
+                    {project.constructionStatus}
+                  </span>
+                )}
               </div>
               <h1 className="mt-5 text-[34px] font-semibold leading-[1.06] tracking-tight break-words sm:text-6xl sm:leading-[1.04]">
                 {project.name}
@@ -278,8 +280,12 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
               <p className="mt-3 flex items-center gap-1.5 text-base text-white/80">
                 <MapPin className="size-4 shrink-0 text-[color:var(--brass)]" />
                 {d.locationLine || project.location?.address}
-                <span className="text-white/40">·</span>
-                <span>{w("pw_lp_by", { developer: project.developerName })}</span>
+                {project.developerName && (
+                  <>
+                    <span className="text-white/40">·</span>
+                    <span>{w("pw_lp_by", { developer: project.developerName })}</span>
+                  </>
+                )}
               </p>
 
               <div className="mt-6">
@@ -542,7 +548,7 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
                 items={d.socialUrls.map((url, idx) => ({
                   id: `${project.id}-lp-social-${idx}`,
                   title: project.name,
-                  subtitle: `${project.location?.city || ""} • ${project.developerName}`,
+                  subtitle: [project.location?.city, project.developerName].filter(Boolean).join(" • "),
                   socialMediaUrl: url,
                   fallbackImageUrl: d.cover,
                 }))}
@@ -743,7 +749,7 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
         <div className="mt-6 grid gap-8 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-6">
             <Kicker>
-              {project.projectType} · {project.location?.city}
+              {[project.projectType, project.location?.city].filter(Boolean).join(" · ")}
             </Kicker>
             <h1 className="mt-3 text-[34px] font-semibold leading-[1.08] tracking-tight break-words sm:text-6xl sm:leading-[1.05]">{project.name}</h1>
             <p className="mt-3 flex items-center gap-1.5 text-base text-slate-500">
@@ -912,7 +918,7 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
                   items={d.socialUrls.map((url, idx) => ({
                     id: `${project.id}-mt-social-${idx}`,
                     title: project.name,
-                    subtitle: `${project.location?.city || ""} • ${project.developerName}`,
+                    subtitle: [project.location?.city, project.developerName].filter(Boolean).join(" • "),
                     socialMediaUrl: url,
                     fallbackImageUrl: d.cover,
                   }))}
@@ -1058,10 +1064,10 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
         <div className="grid gap-6 rounded-[32px] border border-slate-200 bg-white p-8 lg:grid-cols-12 lg:items-center lg:p-10">
           <div className="lg:col-span-8">
             <Kicker>{w("pw_mt_the_developer")}</Kicker>
-            <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{w("pw_mt_about_dev", { developer: project.developerName })}</h2>
+            <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{w("pw_mt_about_dev", { developer: project.developerName || project.name })}</h2>
             <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-600">
               {project.aboutUs ||
-                w("pw_mt_dev_text", { name: project.name, developer: project.developerName, company: agencyName || "our team" })}
+                (project.developerName || "") && w("pw_mt_dev_text", { name: project.name, developer: project.developerName, company: agencyName || "our team" })}
             </p>
           </div>
           <div className="flex flex-wrap gap-2 lg:col-span-4 lg:justify-end">
@@ -1070,9 +1076,11 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
                 <ShieldCheck className="size-4" /> {w("pw_mt_rera_dev", { rera: project.reraNumber })}
               </span>
             )}
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-4 py-2 text-xs font-semibold capitalize text-slate-700">
-              <Hammer className="size-4" /> {project.constructionStatus}
-            </span>
+            {project.constructionStatus && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-4 py-2 text-xs font-semibold capitalize text-slate-700">
+                <Hammer className="size-4" /> {project.constructionStatus}
+              </span>
+            )}
           </div>
         </div>
       </section>
@@ -1252,7 +1260,7 @@ function VideosBlock({
           items={d.socialUrls.map((url, idx) => ({
             id: `${project.id}-x-social-${idx}`,
             title: project.name,
-            subtitle: `${project.location?.city || ""} • ${project.developerName}`,
+            subtitle: [project.location?.city, project.developerName].filter(Boolean).join(" • "),
             socialMediaUrl: url,
             fallbackImageUrl: d.cover,
           }))}
@@ -1310,9 +1318,11 @@ function SkylineTemplate(props: ProjectLandingTemplateProps) {
                     <Building2 className="size-16" />
                   </div>
                 )}
-                <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate-800 backdrop-blur">
-                  {project.constructionStatus}
-                </span>
+                {project.constructionStatus && (
+                  <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate-800 backdrop-blur">
+                    {project.constructionStatus}
+                  </span>
+                )}
                 {images.length > 1 && (
                   <span className="absolute bottom-4 right-4 rounded-full bg-black/55 px-3 py-1 text-xs font-semibold text-white">
                     {Math.min(active, images.length - 1) + 1} / {images.length}
@@ -1341,7 +1351,7 @@ function SkylineTemplate(props: ProjectLandingTemplateProps) {
           {/* Details column */}
           <div className="lg:col-span-5">
             <Kicker>
-              {project.projectType} · by {project.developerName}
+              {[project.projectType, project.developerName && `by ${project.developerName}`].filter(Boolean).join(" · ")}
             </Kicker>
             <h1 className="mt-3 text-[34px] font-semibold leading-[1.08] tracking-tight break-words sm:text-5xl sm:leading-[1.05]">{project.name}</h1>
             <p className="mt-3 flex items-start gap-1.5 text-sm text-slate-500">
@@ -1428,7 +1438,7 @@ function SkylineTemplate(props: ProjectLandingTemplateProps) {
             {project.aboutUs && (
               <div className="mt-8">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">
-                  {w("pw_sk_about_dev", { developer: project.developerName })}
+                  {w("pw_sk_about_dev", { developer: project.developerName || project.name })}
                 </h2>
                 <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-600">{project.aboutUs}</p>
               </div>
@@ -1554,7 +1564,7 @@ function PrestigeTemplate(props: ProjectLandingTemplateProps) {
             </div>
             <div className="absolute inset-x-0 bottom-0 px-6 pb-28 text-white sm:px-12 sm:pb-32">
               <div className="text-[11px] font-semibold uppercase tracking-[0.3em] text-white/75">
-                {w("pw_pr_presents", { developer: project.developerName })}
+                {project.developerName && w("pw_pr_presents", { developer: project.developerName })}
               </div>
               <h1 className="mt-3 max-w-4xl text-[38px] font-semibold leading-[1.02] tracking-tight break-words sm:text-7xl sm:leading-[0.98]">
                 {project.name}
@@ -1619,7 +1629,9 @@ function PrestigeTemplate(props: ProjectLandingTemplateProps) {
                   <h2 className="mt-2 text-3xl font-semibold tracking-tight">{row.title || project.name}</h2>
                   <p className="mt-3 text-sm leading-relaxed text-slate-500">
                     {i === 0
-                      ? w("pw_pr_row1_text", { name: project.name, developer: project.developerName })
+                      ? project.developerName
+                        ? w("pw_pr_row1_text", { name: project.name, developer: project.developerName })
+                        : project.description?.split("\n")[0]
                       : w("pw_pr_row2_text")}
                   </p>
                   <button

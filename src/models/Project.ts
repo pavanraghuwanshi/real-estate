@@ -1,4 +1,6 @@
 import mongoose, { Document, Model, Schema, Types } from "mongoose";
+import type { ProjectPageContent } from "@/lib/projectContent";
+import type { ProjectTrackEvent } from "@/lib/projectEnquiry";
 
 export interface IProjectDocument extends Document {
   isDeleted?: boolean;
@@ -32,6 +34,7 @@ export interface IProjectDocument extends Document {
   amenities: string[];
   description?: string;
   aboutUs?: string;
+  furnishing?: string;
   media: {
     coverImage?: string;
     coverImageShowOnWebsite?: boolean;
@@ -54,12 +57,25 @@ export interface IProjectDocument extends Document {
   isPublishedOnWebsite: boolean;
   featuredOnWebsite: boolean;
   /** Public page design for this project; "inherit" = website default. */
-  websiteTemplate?: "inherit" | "classic" | "launchpad" | "metro" | "skyline" | "prestige" | "pdf";
+  websiteTemplate?: "inherit" | "classic" | "launchpad" | "metro" | "skyline" | "prestige" | "complete" | "pdf";
+  /** Project details and "Show on website" ticks (project form); see lib/projectContent. */
+  pageContent?: Partial<ProjectPageContent>;
+  /** Position among featured projects on the homepage and listing (1 = first). */
+  homepageOrder?: number | null;
+  isArchived?: boolean;
+  /** Staff member who gets this project's website leads. */
+  leadOwnerId?: Types.ObjectId | null;
+  /** When staff last confirmed prices, availability and possession. */
+  verifiedAt?: Date | null;
+  /** Page actions by visitors (counts only). */
+  engagement?: Partial<Record<ProjectTrackEvent, number>>;
   towers?: string[];
   seo?: {
     metaTitle?: string;
     metaDescription?: string;
     slug: string;
+    /** Earlier web addresses: old links keep working. */
+    previousSlugs?: string[];
   };
   createdById: Types.ObjectId;
   createdAt: Date;
@@ -107,6 +123,7 @@ const ProjectSchema = new Schema<IProjectDocument>(
       type: String,
       default: "Under Construction",
     },
+    furnishing: { type: String, trim: true },
     launchDate: { type: Date },
     possessionDate: { type: Date },
     carpetArea: { type: Number },
@@ -162,14 +179,29 @@ const ProjectSchema = new Schema<IProjectDocument>(
     featuredOnWebsite: { type: Boolean, default: false },
     websiteTemplate: {
       type: String,
-      enum: ["inherit", "classic", "launchpad", "metro", "skyline", "prestige", "pdf"],
+      enum: ["inherit", "classic", "launchpad", "metro", "skyline", "prestige", "complete", "pdf"],
       default: "inherit",
+    },
+    // cleaned by normalizePageContent() before every save
+    pageContent: { type: Schema.Types.Mixed },
+    homepageOrder: { type: Number, default: null },
+    isArchived: { type: Boolean, default: false, index: true },
+    leadOwnerId: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    verifiedAt: { type: Date, default: null },
+    engagement: {
+      view: { type: Number },
+      brochure: { type: Number },
+      priceList: { type: Number },
+      plan: { type: Number },
+      whatsapp: { type: Number },
+      call: { type: Number },
     },
     towers: [{ type: String, trim: true }],
     seo: {
       metaTitle: { type: String },
       metaDescription: { type: String },
       slug: { type: String, trim: true, lowercase: true },
+      previousSlugs: { type: [String], default: undefined },
     },
     createdById: {
       type: Schema.Types.ObjectId,

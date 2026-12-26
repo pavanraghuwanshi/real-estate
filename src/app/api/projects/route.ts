@@ -10,6 +10,11 @@ import { jsonResponse, errorResponse } from "@/lib/apiResponse";
 import { softDeleteConflictResponse } from "@/lib/softDelete";
 import { recordAuditEvent } from "@/services/auditService";
 import { getSsrProjects } from "@/services/projectService";
+import {
+  ProjectDetailsError,
+  projectDetailsChanges,
+  uniqueProjectSlug,
+} from "@/services/projectDetailsService";
 import { validateGoogleMapsEmbedInput } from "@/lib/propertyFormHelpers";
 import { normalizeProjectTemplateChoice } from "@/lib/projectTemplates";
 
@@ -37,6 +42,7 @@ export async function GET(req: NextRequest) {
     const page = parseInt(searchParams.get("page") || "1", 10);
     const limit = parseInt(searchParams.get("limit") || "20", 10);
     const deleted = searchParams.get("deleted") === "true";
+    const archived = searchParams.get("archived") === "true";
 
     const result = await getSsrProjects({
       userId: authContext.user._id,
@@ -51,6 +57,7 @@ export async function GET(req: NextRequest) {
       page,
       limit,
       deleted,
+      archived,
     });
 
     return jsonResponse(result.projects, 200, result.pagination);
@@ -121,7 +128,9 @@ export async function POST(req: NextRequest) {
       isPublishedOnWebsite,
       featuredOnWebsite,
       websiteTemplate,
+      furnishing,
       seo,
+      details,
     } = body;
 
     if (!name?.trim() || !developerName?.trim() || !location?.city?.trim() || !location?.address?.trim()) {
@@ -161,6 +170,13 @@ export async function POST(req: NextRequest) {
       );
     }
     const cleanEmbedUrl = mapCheck.embedUrl;
+
+    const extra =
+      details && typeof details === "object"
+        ? await projectDetailsChanges({ adminId: targetAdminId }, details, {
+            canPublish: hasPermission(authContext.role, "projects", "publish"),
+          })
+        : { fields: {}, seo: {} as Record<string, unknown> };
 
     const newProject = await Project.create({
       adminId: targetAdminId,
@@ -213,7 +229,14 @@ export async function POST(req: NextRequest) {
       isPublishedOnWebsite: Boolean(isPublishedOnWebsite),
       featuredOnWebsite: Boolean(featuredOnWebsite),
       websiteTemplate: normalizeProjectTemplateChoice(websiteTemplate),
-      seo: seo || { slug: buildUrlSafeSlug(name) },
+      furnishing: typeof furnishing === "string" ? furnishing : undefined,
+      ...extra.fields,
+      seo: {
+        ...(seo || {}),
+        ...extra.seo,
+        slug:
+          extra.seo.slug || (await uniqueProjectSlug(targetAdminId, seo?.slug || buildUrlSafeSlug(name))),
+      },
       createdById: new mongoose.Types.ObjectId(authContext.user._id),
     });
 
@@ -234,6 +257,7 @@ export async function POST(req: NextRequest) {
 
     return jsonResponse(newProject, 201);
   } catch (error: any) {
+    if (error instanceof ProjectDetailsError) return errorResponse(error.message, error.status);
     console.error("POST /api/projects error:", error);
     return errorResponse(error.message || "Failed to create project", 500);
   }

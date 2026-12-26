@@ -25,6 +25,7 @@ import {
 import { LeadNudgePopup } from "@/components/portal/LeadNudgePopup";
 import { RegisterPropertyBubble } from "@/components/portal/RegisterPropertyBubble";
 import { FieldShell, siteInputClass, sitePrimaryButtonClass } from "@/components/portal/site-ui";
+import { getEnquiryTracking, rememberVisitSource } from "@/lib/projectEnquiry";
 import { useSiteText } from "@/components/portal/SiteTextProvider";
 
 
@@ -43,6 +44,8 @@ interface FloatingContactDockProps {
 
 export function FloatingContactDock({ settings }: FloatingContactDockProps) {
   const siteText = useSiteText();
+  // on every public page: keep the campaign of this visit for later enquiries
+  useEffect(() => rememberVisitSource(), []);
   const pathname = usePathname() || "";
   const reduceMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
@@ -154,6 +157,7 @@ export function FloatingContactDock({ settings }: FloatingContactDockProps) {
         body: JSON.stringify({
           adminId,
           inquiryType: form.callback ? "Callback" : "General",
+          tracking: getEnquiryTracking(),
           name: form.name.trim(),
           phone: form.phone.trim(),
           email: form.email.trim() || undefined,

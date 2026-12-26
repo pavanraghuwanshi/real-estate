@@ -3,6 +3,10 @@ import { ingestWebsiteInquiry } from "@/services/leadIngestionService";
 import { isPlatformHost, normalizeHostname } from "@/lib/domains/normalize";
 import { resolveTenantByHostname } from "@/services/domainService";
 import { resolveAdminByHostOrSlug } from "@/services/publicPortalService";
+import { checkPublicRateLimit, getRequestIp } from "@/lib/publicTenant";
+import { PROJECT_ENQUIRY_TYPES, isValidPhone } from "@/lib/projectEnquiry";
+
+const INQUIRY_TYPES: string[] = ["General", "Property", "Requirement", ...PROJECT_ENQUIRY_TYPES];
 
 /**
  * POST /api/public/inquiries
@@ -50,6 +54,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (typeof payload.name !== "string" || !isValidPhone(payload.phone)) {
+      return NextResponse.json(
+        { success: false, error: "Please enter your name and a valid mobile number." },
+        { status: 400 }
+      );
+    }
+
+    // Spam protection: at most 20 enquiries in 10 minutes from one connection
+    if (!checkPublicRateLimit(`inquiry:${getRequestIp(request)}`, 20, 10 * 60_000)) {
+      return NextResponse.json(
+        { success: false, error: "Too many enquiries were sent. Please try again in a few minutes or call us." },
+        { status: 429 }
+      );
+    }
+
     const rawHost =
       request.headers.get("x-forwarded-host") ||
       request.headers.get("host") ||
@@ -81,7 +100,7 @@ export async function POST(request: NextRequest) {
 
     const result = await ingestWebsiteInquiry({
       adminId: lockedAdminId ?? payload.adminId,
-      inquiryType: payload.inquiryType,
+      inquiryType: INQUIRY_TYPES.includes(payload.inquiryType) ? payload.inquiryType : "General",
       propertyId: payload.propertyId,
       projectId: payload.projectId,
       name: payload.name,
@@ -91,6 +110,9 @@ export async function POST(request: NextRequest) {
       preferredDateTime: payload.preferredDateTime,
       message: payload.message,
       requirement: payload.inquiryType === "Requirement" ? payload.requirement : undefined,
+      interest: payload.interest,
+      tracking: payload.tracking,
+      consent: payload.consent === true,
     });
 
     return NextResponse.json(

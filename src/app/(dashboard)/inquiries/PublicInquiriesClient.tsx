@@ -15,6 +15,12 @@ import { exportInquiriesReport } from "@/lib/export/realEstateModuleExports";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { hasPermission } from "@/policies/permissionPolicy";
 import {
+  INQUIRY_TYPE_LABELS,
+  inquiryTypeLabel,
+  type EnquiryInterest,
+  type EnquiryTracking,
+} from "@/lib/projectEnquiry";
+import {
   Table,
   TableHeader,
   TableBody,
@@ -32,6 +38,8 @@ export interface PublicInquiryItem {
   whatsApp?: string;
   preferredDateTime: string | null;
   message?: string;
+  interest?: EnquiryInterest | null;
+  tracking?: EnquiryTracking | null;
   status: "Pending" | "Converted_To_Lead" | "Appended_To_Existing_Lead";
   crmLead: {
     id: string;
@@ -245,11 +253,11 @@ export default function PublicInquiriesClient({
               className="rounded-lg border border-slate-200 shadow-2xs text-xs py-1.5 px-3 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
             >
               <option value="All">All Types</option>
-              <option value="Property">Property</option>
-              <option value="Project">Project</option>
-              <option value="Schedule_Visit">Schedule Visit</option>
-              <option value="Requirement">Requirement</option>
-              <option value="General">General</option>
+              {Object.entries(INQUIRY_TYPE_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -311,7 +319,7 @@ export default function PublicInquiriesClient({
 
                   <TableCell className="px-4 py-3">
                     <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-800 mb-1">
-                      {inq.inquiryType}
+                      {inquiryTypeLabel(inq.inquiryType)}
                     </span>
                     {inq.property && (
                       <div className="text-xs font-medium text-blue-600 line-clamp-1">
@@ -323,10 +331,27 @@ export default function PublicInquiriesClient({
                         Project: {inq.project.name}
                       </div>
                     )}
+                    {inq.tracking && (
+                      <div className="mt-0.5 text-[11px] text-slate-500">
+                        {[inq.tracking.source, inq.tracking.medium, inq.tracking.campaign]
+                          .filter(Boolean)
+                          .join(" · ")}
+                        {inq.tracking.pageUrl && (
+                          <a
+                            href={inq.tracking.pageUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="ml-1.5 font-medium text-blue-600 hover:underline"
+                          >
+                            Page
+                          </a>
+                        )}
+                      </div>
+                    )}
                   </TableCell>
 
                   <TableCell className="px-4 py-3 max-w-[280px]">
-                    <p className="text-xs text-slate-700 line-clamp-2">{inq.message || "-"}</p>
+                    <p className="text-xs text-slate-700 whitespace-pre-line line-clamp-4" title={inq.message}>{inq.message || "-"}</p>
                     {inq.preferredDateTime && (
                       <p className="text-xs text-blue-600 font-medium mt-1" suppressHydrationWarning>
                         Visit: {new Date(inq.preferredDateTime).toLocaleString("en-GB", {

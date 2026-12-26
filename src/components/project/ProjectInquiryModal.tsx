@@ -20,6 +20,7 @@ import {
 } from "@/components/portal/site-ui";
 import { withDownloadQuery } from "@/lib/uploadWithProgress";
 import { focusOnDesktop, useSiteModal } from "@/hooks/useSiteModal";
+import { getEnquiryTracking } from "@/lib/projectEnquiry";
 import { useSiteText } from "@/components/portal/SiteTextProvider";
 
 /** Text placed inside the popup's HTML. */
@@ -81,6 +82,7 @@ export function ProjectInquiryModal({
           adminId: adminId || undefined,
           projectId: project.id,
           inquiryType: "Project",
+          tracking: getEnquiryTracking(),
           name: formData.name.trim(),
           phone: formData.phone.trim(),
           email: formData.email.trim() || undefined,

@@ -12,6 +12,8 @@ interface SocialMediaLinksInputProps {
   onChange: (next: string[]) => void;
   accentColor?: "blue" | "indigo";
   maxLinks?: number;
+  /** Shown at the right of the label. */
+  labelAction?: React.ReactNode;
 }
 
 export function SocialMediaLinksInput({
@@ -19,6 +21,7 @@ export function SocialMediaLinksInput({
   onChange,
   accentColor = "blue",
   maxLinks = MAX_SOCIAL_MEDIA_LINKS,
+  labelAction,
 }: SocialMediaLinksInputProps) {
   const [draft, setDraft] = useState("");
   const isAtLimit = value.length >= maxLinks;
@@ -48,13 +51,14 @@ export function SocialMediaLinksInput({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <label className="block text-xs font-semibold text-slate-700">
           Social Media Post / Reel Links (Optional)
         </label>
         <span className="text-[10px] text-slate-500 font-semibold">
           {value.length}/{maxLinks} links (Max {maxLinks})
         </span>
+        {labelAction}
       </div>
 
       <div className="flex items-center gap-2">

@@ -2,6 +2,8 @@ import { NextRequest } from "next/server";
 import mongoose from "mongoose";
 import { getAuthenticatedContext } from "@/lib/auth/session";
 import { hasPermission } from "@/policies/permissionPolicy";
+import { resolveOrgAdminId } from "@/lib/orgScope";
+import { ProjectDetailsError, projectDetailsChanges } from "@/services/projectDetailsService";
 import { connectToDatabase } from "@/lib/mongodb/db";
 import { Project } from "@/models/Project";
 import { ProjectUnit } from "@/models/ProjectUnit";
@@ -39,7 +41,8 @@ export async function GET(
     const isStructure = searchParams.get("view") === "structure";
 
     const isSuperAdmin = authContext.role.slug === "super_admin";
-    const orgAdminId = isSuperAdmin ? undefined : authContext.user._id;
+    const orgAdminId = resolveOrgAdminId(authContext);
+    if (orgAdminId === "") return errorResponse("Project not found or unauthorized", 404);
 
     if (isStructure) {
       const tree = await getProjectStructureTree(id, orgAdminId);
@@ -64,7 +67,7 @@ export async function GET(
       };
     }
     if (!isSuperAdmin) {
-      query.adminId = new mongoose.Types.ObjectId(authContext.user._id);
+      query.adminId = new mongoose.Types.ObjectId(orgAdminId);
     }
 
     const project = await Project.findOne(query).lean();
@@ -114,7 +117,10 @@ export async function PATCH(
     const isSuperAdmin = authContext.role.slug === "super_admin";
     const query: any = { _id: new mongoose.Types.ObjectId(id) };
     if (!isSuperAdmin) {
-      query.adminId = new mongoose.Types.ObjectId(authContext.user._id);
+      // staff edit their agency's projects
+      const orgAdminId = resolveOrgAdminId(authContext);
+      if (!orgAdminId) return errorResponse("Project not found or unauthorized", 404);
+      query.adminId = new mongoose.Types.ObjectId(orgAdminId);
     }
 
     const project = await Project.findOne(query).lean();
@@ -130,24 +136,29 @@ export async function PATCH(
     if (body.projectType) updateFields.projectType = body.projectType;
     if (body.constructionStatus) updateFields.constructionStatus = body.constructionStatus;
     if (body.reraNumber !== undefined) updateFields.reraNumber = body.reraNumber;
-    if (body.carpetArea !== undefined) updateFields.carpetArea = body.carpetArea ? Number(body.carpetArea) : undefined;
+    if (body.carpetArea !== undefined) updateFields.carpetArea = body.carpetArea ? Number(body.carpetArea) : null;
+    if (typeof body.furnishing === "string") updateFields.furnishing = body.furnishing;
     if (typeof body.areaDescription === "string") updateFields.areaDescription = body.areaDescription.trim();
     if (body.pricingMode !== undefined) {
       updateFields.pricingMode = body.pricingMode === "per_sqft" ? "per_sqft" : "overall";
     }
     if (body.price !== undefined) {
-      updateFields.price = body.price ? Number(body.price) : undefined;
+      updateFields.price = body.price ? Number(body.price) : null;
     }
     if (body.pricePerUnitArea !== undefined) {
       updateFields.pricePerUnitArea = body.pricePerUnitArea
         ? Number(body.pricePerUnitArea)
-        : undefined;
+        : null;
     }
     if (typeof body.priceNote === "string") updateFields.priceNote = body.priceNote.trim();
     if (body.amenities) updateFields.amenities = body.amenities;
     if (body.description !== undefined) updateFields.description = body.description;
     if (typeof body.aboutUs === "string") updateFields.aboutUs = body.aboutUs.trim();
-    if (body.isPublishedOnWebsite !== undefined) updateFields.isPublishedOnWebsite = body.isPublishedOnWebsite;
+    if (body.isPublishedOnWebsite !== undefined) {
+      updateFields.isPublishedOnWebsite = body.isPublishedOnWebsite;
+      // putting a project back on the website takes it out of the archive
+      if (body.isPublishedOnWebsite) updateFields.isArchived = false;
+    }
     if (body.featuredOnWebsite !== undefined) updateFields.featuredOnWebsite = body.featuredOnWebsite;
     if (body.websiteTemplate !== undefined) {
       updateFields.websiteTemplate = normalizeProjectTemplateChoice(body.websiteTemplate);
@@ -193,6 +204,14 @@ export async function PATCH(
       };
     }
 
+    if (body.details && typeof body.details === "object") {
+      const { fields, seo } = await projectDetailsChanges(project, body.details, {
+        canPublish: hasPermission(authContext.role, "projects", "publish"),
+      });
+      Object.assign(updateFields, fields);
+      for (const [key, value] of Object.entries(seo)) updateFields[`seo.${key}`] = value;
+    }
+
     const updated = await Project.findByIdAndUpdate(
       id,
       { $set: updateFields },
@@ -216,6 +235,7 @@ export async function PATCH(
 
     return jsonResponse(updated);
   } catch (error: any) {
+    if (error instanceof ProjectDetailsError) return errorResponse(error.message, error.status);
     console.error("PATCH /api/projects/[id] error:", error);
     return errorResponse(error.message || "Failed to update project", 500);
   }

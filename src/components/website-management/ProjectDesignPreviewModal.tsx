@@ -289,6 +289,26 @@ export function ProjectTemplateThumb({ id, className = "h-24" }: { id: ProjectTe
           </div>
         </div>
       );
+    case "complete":
+      return (
+        <div className={`${base} bg-white border border-slate-200`}>
+          <div className="h-1/3 rounded bg-slate-700 p-1">
+            <div className="h-1.5 w-1/2 rounded bg-white/80" />
+          </div>
+          <div className="flex flex-1 gap-1.5">
+            <div className="flex-1 space-y-1">
+              <div className="h-1.5 rounded bg-slate-300" />
+              <div className="h-1.5 rounded bg-slate-200" />
+              <div className="h-1.5 rounded bg-slate-200" />
+              <div className="h-1.5 w-2/3 rounded bg-slate-200" />
+            </div>
+            <div className="w-1/3 space-y-1 rounded border border-slate-200 p-1">
+              <div className="h-1.5 rounded bg-slate-200" />
+              <div className="h-2 rounded bg-emerald-700" />
+            </div>
+          </div>
+        </div>
+      );
     case "pdf":
       return (
         <div className={`${base} bg-gradient-to-br from-amber-50 via-stone-50 to-amber-100 border border-amber-200/80`}>

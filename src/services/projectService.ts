@@ -36,6 +36,8 @@ export interface SsrProjectItem {
   soldUnits: number;
   isPublishedOnWebsite: boolean;
   featuredOnWebsite: boolean;
+  homepageOrder?: number;
+  isArchived?: boolean;
   websiteTemplate?: string;
   furnishing?: string;
   amenities?: string[];
@@ -68,6 +70,8 @@ export interface GetSsrProjectsParams {
   page?: number;
   limit?: number;
   deleted?: boolean;
+  /** true = only archived projects; otherwise archived ones are left out. */
+  archived?: boolean;
 }
 
 /**
@@ -113,6 +117,7 @@ export async function getSsrProjects({
   page = 1,
   limit = 20,
   deleted = false,
+  archived = false,
 }: GetSsrProjectsParams) {
   await connectToDatabase();
 
@@ -120,6 +125,7 @@ export async function getSsrProjects({
   const isAdmin = roleSlug === "admin";
 
   const query: any = { isDeleted: deleted ? true : { $ne: true } };
+  if (!deleted) query.isArchived = archived ? true : { $ne: true };
 
   if (isSuperAdmin) {
     if (adminFilter) {
@@ -228,6 +234,8 @@ export async function getSsrProjects({
     soldUnits: doc.soldUnits || 0,
     isPublishedOnWebsite: Boolean(doc.isPublishedOnWebsite),
     featuredOnWebsite: Boolean(doc.featuredOnWebsite),
+    homepageOrder: doc.homepageOrder || undefined,
+    isArchived: Boolean(doc.isArchived),
     websiteTemplate: doc.websiteTemplate || "inherit",
     furnishing: doc.furnishing || "Unfurnished",
     amenities: Array.isArray(doc.amenities) ? doc.amenities : [],

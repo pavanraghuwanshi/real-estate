@@ -55,6 +55,9 @@ const EDITABLE_CATEGORIES = [
   "amenities",
   "furnishing_options",
   "ownership_types",
+  "project_categories",
+  "project_developers",
+  "project_tags",
 ];
 
 const CATEGORIES = [
@@ -64,6 +67,9 @@ const CATEGORIES = [
   { key: "amenities", label: "Amenities", icon: Sparkles },
   { key: "furnishing_options", label: "Furnishing Options", icon: Layers },
   { key: "ownership_types", label: "Ownership Types", icon: UserCheck },
+  { key: "project_categories", label: "Project Categories", icon: Layers },
+  { key: "project_developers", label: "Project Developers", icon: Building },
+  { key: "project_tags", label: "Project Tags", icon: Tag },
   { key: "lead_sources", label: "Lead Sources", icon: Globe },
   { key: "lead_statuses", label: "Lead Statuses", icon: CheckCircle },
   { key: "locations", label: "Locations", icon: MapPin },

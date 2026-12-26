@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Phone,
   Building2,
+  Home,
 } from "lucide-react";
 import { SanitizedPublicProject } from "@/services/publicPortalService";
 import { appendTenantQuery, formatPrice, resolvePortalTenant } from "@/lib/portalUtils";
@@ -64,6 +65,10 @@ export function ProjectCard({
         ? w("pw_pc_from", { price: formatPrice(project.price) })
         : w("pw_pc_price_na");
   const pretty = (v?: string) => (v || "").replace(/_/g, " ");
+  const configurations = Array.from(new Set(project.content.configurations.map((c) => c.name)));
+  const placeLine = [project.content.locality || project.location?.landmark, project.location?.city]
+    .filter(Boolean)
+    .join(", ");
 
   return (
     <div className="h-full">
@@ -82,7 +87,7 @@ export function ProjectCard({
               fill
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
               className="object-cover"
-              unoptimized
+              unoptimized={!/^\/api\/files\/[\w-]+$/.test(project.media.coverImage)}
             />
           ) : (
             <div className="grid h-full w-full place-items-center">
@@ -114,7 +119,7 @@ export function ProjectCard({
             <h3 className="text-lg font-semibold leading-snug line-clamp-1">{project.name}</h3>
             <p className="mt-0.5 flex items-center gap-1 text-xs text-white/80 line-clamp-1">
               <MapPin className="size-3.5 shrink-0" strokeWidth={1.8} />
-              {[project.location?.landmark, project.location?.city].filter(Boolean).join(", ")}
+              {placeLine}
             </p>
           </div>
         </Link>
@@ -122,11 +127,26 @@ export function ProjectCard({
         {/* Body */}
         <div className="flex flex-1 flex-col px-5 pb-5 pt-3">
           <div className="flex flex-wrap gap-2 text-xs">
-            {project.projectType && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 font-medium capitalize text-slate-600">
-                <Building2 className="size-3.5" /> {pretty(project.projectType)}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 font-medium capitalize text-slate-600">
+              <Building2 className="size-3.5" /> {pretty(project.category)}
+            </span>
+            {(configurations.length > 0
+              ? [
+                  configurations.slice(0, 3).join(", ") +
+                    (configurations.length > 3 ? ` +${configurations.length - 3}` : ""),
+                ]
+              : pretty(project.projectType).toLowerCase() !== pretty(project.category).toLowerCase()
+                ? [pretty(project.projectType)]
+                : []
+            ).map((text) => (
+              <span
+                key={text}
+                title={configurations.join(", ") || undefined}
+                className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 font-medium text-slate-600"
+              >
+                <Home className="size-3.5 shrink-0" /> {text}
               </span>
-            )}
+            ))}
             {project.totalUnits ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 font-medium text-slate-600">
                 <Layers className="size-3.5" /> {w("pw_pc_units", { n: project.totalUnits })}
@@ -170,30 +190,30 @@ export function ProjectCard({
             </div>
           )}
 
-          <div className="mt-auto pt-5 flex items-end justify-between gap-3">
+          <div className="mt-auto space-y-3 pt-5">
             <div className="text-lg font-semibold tracking-tight text-slate-900 truncate">
               {priceDisplay}
             </div>
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => {
                   if (onEnquireClick) {
                     onEnquireClick(project);
                   } else {
-                    window.location.href = `${projectUrl}#enquire`;
+                    window.location.href = `${projectUrl}#contact`;
                   }
                 }}
-                className="rounded-full border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-slate-900 hover:text-slate-900 transition-colors cursor-pointer"
+                className="rounded-full border border-slate-300 px-3 py-2.5 text-[13px] font-semibold text-slate-700 hover:border-slate-900 hover:text-slate-900 transition-colors cursor-pointer"
               >
-                {w("pw_card_enquire")}
+                {w("pw_en_Project")}
               </button>
               <Link
                 href={projectUrl}
-                aria-label={`View ${project.name}`}
-                className="grid size-9 place-items-center rounded-full bg-slate-900 text-white hover:bg-ink-green transition-colors"
+                aria-label={`${w("pw_pc_view")}: ${project.name}`}
+                className="rounded-full bg-slate-900 px-3 py-2.5 text-center text-[13px] font-semibold text-white hover:bg-ink-green transition-colors"
               >
-                <ArrowUpRight className="size-4" />
+                {w("pw_pc_view")}
               </Link>
             </div>
           </div>

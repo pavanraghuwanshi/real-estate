@@ -21,6 +21,9 @@ const VALID_CATEGORIES: MasterCategory[] = [
   "amenities",
   "furnishing_options",
   "ownership_types",
+  "project_categories",
+  "project_developers",
+  "project_tags",
 ];
 
 /**

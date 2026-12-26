@@ -682,7 +682,9 @@ export function PdfBrochureTemplate({
               style={{ color: "#fde68a" }}
             >
               <Sparkles className="size-3" />
-              {w("pw_pdf_by", { type: project.projectType, developer: project.developerName })}
+              {project.developerName
+                ? w("pw_pdf_by", { type: project.projectType, developer: project.developerName })
+                : project.projectType || project.name}
             </span>
 
             <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl drop-shadow-sm">
@@ -714,7 +716,7 @@ export function PdfBrochureTemplate({
                 <span className="mt-0.5 block text-base font-extrabold text-white sm:text-lg">
                   {project.carpetArea
                     ? `${project.carpetArea.toLocaleString("en-IN")} ${areaMeta.unitLabel || "Sq.Ft"}`
-                    : project.projectType}
+                    : project.projectType || "—"}
                 </span>
               </div>
 
@@ -866,7 +868,7 @@ export function PdfBrochureTemplate({
                     </span>
                     <span className="mt-0.5 flex items-center gap-1 text-sm font-bold text-slate-800">
                       <Building2 className="size-3.5 text-slate-400" />
-                      {project.projectType}
+                      {project.projectType || "—"}
                     </span>
                   </div>
                 )}
@@ -1227,7 +1229,7 @@ export function PdfBrochureTemplate({
             items={socialUrls.map((url, idx) => ({
               id: `${project.id}-pdf-social-${idx}`,
               title: project.name,
-              subtitle: `${project.location?.city || ""} • ${project.developerName}`,
+              subtitle: [project.location?.city, project.developerName].filter(Boolean).join(" • "),
               socialMediaUrl: url,
               fallbackImageUrl: project.media?.coverImage || project.media?.images?.[0] || "",
             }))}

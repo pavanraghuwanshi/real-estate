@@ -20,6 +20,7 @@ import {
   sitePrimaryButtonClass,
 } from "@/components/portal/site-ui";
 import { withDownloadQuery } from "@/lib/uploadWithProgress";
+import { getEnquiryTracking } from "@/lib/projectEnquiry";
 import { useSiteText } from "@/components/portal/SiteTextProvider";
 
 /** Text placed inside the popup's HTML. */
@@ -74,6 +75,7 @@ export function ProjectDetailInquiryForm({
           adminId: adminId || undefined,
           projectId,
           inquiryType: "Project",
+          tracking: getEnquiryTracking(),
           name: formData.name.trim(),
           phone: formData.phone.trim(),
           email: formData.email.trim() || undefined,

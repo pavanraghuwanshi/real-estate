@@ -542,10 +542,10 @@ export function buildRealEstateListingJsonLd(
   return stripUndefined({
     "@context": "https://schema.org",
     "@type": "RealEstateListing",
-    name: `${project.name} by ${project.developerName}`,
+    name: project.developerName ? `${project.name} by ${project.developerName}` : project.name,
     description:
       project.description?.trim() ||
-      `Discover ${project.projectType} units at ${project.name} in ${project.location.city}.`,
+      `Discover ${project.projectType ? `${project.projectType} ` : ""}units at ${project.name}${project.location.city ? ` in ${project.location.city}` : ""}.`,
     url: url || undefined,
     datePosted: project.createdAt,
     image: images.length > 0 ? images : undefined,
