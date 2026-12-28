@@ -49,6 +49,8 @@ import {
 import { SiteShell, Tilt3D, Tower3D } from "@/components/portal/site-ui";
 import { ProjectLandingTemplate } from "@/components/project/ProjectLandingTemplates";
 import { ProjectCompleteTemplate } from "@/components/project/ProjectCompleteTemplate";
+import { ProjectMoreDetails } from "@/components/project/ProjectMoreDetails";
+import { RichText, plainText } from "@/components/portal/RichText";
 import { AGENCY_LEGAL_META } from "@/lib/agencyLegal";
 import { PdfBrochureTemplate } from "@/components/project/PdfBrochureTemplate";
 import { resolveProjectTemplate } from "@/lib/projectTemplates";
@@ -183,7 +185,7 @@ export async function generateMetadata({
         [byline, project.location.city].filter(Boolean).join(" | "),
       description:
         project.metaDescription ||
-        project.description?.trim().slice(0, 300) ||
+        plainText(project.description).slice(0, 300) ||
         `${byline}: ${project.category ? `${project.category} project` : "project"}${project.location.city ? ` in ${project.location.city}` : ""}. See prices, plans, amenities and location.`,
       keywords: project.content.tags,
       images: projectImages,
@@ -297,6 +299,25 @@ export default async function PublicProjectDetailPage({
     hasDetails: hasPageDetails(project.content),
   });
 
+  const shownAgencySlug = agencyBranding?.agencySlug || agencySlug || undefined;
+  const shownAdminId = agencyBranding?.adminId || targetAdminId;
+  const agencyName = agencyBranding?.agencyName || project.agency?.agencyName;
+  const enquiryContext = {
+    adminId: shownAdminId,
+    companyName: agencyBranding?.settings?.branding?.companyName?.trim() || agencyName,
+    whatsappNumber: agencyBranding?.settings?.contact?.whatsappNumber || officePhone,
+    privacyHref: agencyBranding?.settings?.legalLinks?.privacy
+      ? appendTenantQuery(
+          AGENCY_LEGAL_META.privacy.path,
+          isCustomDomain ? {} : { agency: shownAgencySlug, adminId: shownAgencySlug ? undefined : shownAdminId },
+        )
+      : undefined,
+  };
+  // everything ticked "Show on website" is shown, whichever design is chosen
+  const moreDetails = projectTemplate !== "complete" && (
+    <ProjectMoreDetails design={projectTemplate} project={project} context={enquiryContext} />
+  );
+
   if (projectTemplate === "pdf") {
     return (
       <SiteShell settings={agencyBranding?.settings}>
@@ -320,6 +341,7 @@ export default async function PublicProjectDetailPage({
             whatsappNumber={agencyBranding?.settings?.contact?.whatsappNumber}
             backHref={backToProjectsHref}
             youtubeChannelUrl={agencyBranding?.settings?.socialLinks?.youtube}
+            moreDetails={moreDetails}
           />
         </main>
         <PublicFooter
@@ -335,9 +357,6 @@ export default async function PublicProjectDetailPage({
   }
 
   if (projectTemplate === "complete") {
-    const shownAgencySlug = agencyBranding?.agencySlug || agencySlug || undefined;
-    const shownAdminId = agencyBranding?.adminId || targetAdminId;
-    const agencyName = agencyBranding?.agencyName || project.agency?.agencyName;
     return (
       <SiteShell settings={agencyBranding?.settings}>
         <script
@@ -355,17 +374,7 @@ export default async function PublicProjectDetailPage({
           <ProjectCompleteTemplate
             project={project}
             related={await getRelatedPublicProjects(project)}
-            context={{
-              adminId: shownAdminId,
-              companyName: agencyBranding?.settings?.branding?.companyName?.trim() || agencyName,
-              whatsappNumber: agencyBranding?.settings?.contact?.whatsappNumber || officePhone,
-              privacyHref: agencyBranding?.settings?.legalLinks?.privacy
-                ? appendTenantQuery(
-                    AGENCY_LEGAL_META.privacy.path,
-                    isCustomDomain ? {} : { agency: shownAgencySlug, adminId: shownAgencySlug ? undefined : shownAdminId },
-                  )
-                : undefined,
-            }}
+            context={enquiryContext}
             officePhone={officePhone}
             backHref={backToProjectsHref}
             agencySlug={shownAgencySlug}
@@ -409,6 +418,7 @@ export default async function PublicProjectDetailPage({
             whatsappNumber={agencyBranding?.settings?.contact?.whatsappNumber}
             backHref={backToProjectsHref}
             youtubeChannelUrl={agencyBranding?.settings?.socialLinks?.youtube}
+            moreDetails={moreDetails}
           />
         </main>
         <PublicFooter
@@ -483,7 +493,9 @@ export default async function PublicProjectDetailPage({
 
             <p className="mt-4 inline-flex items-center justify-center gap-1.5 text-sm sm:text-base text-paper/85">
               <MapPin className="size-4 text-brass shrink-0" />
-              <span>{project.location.city}</span>
+              <span>
+                {[project.location.city, project.constructionStatus?.replace(/_/g, " ")].filter(Boolean).join(" · ")}
+              </span>
             </p>
 
             {/* Glassmorphism Highlight Pills */}
@@ -597,9 +609,7 @@ export default async function PublicProjectDetailPage({
                 {w("pw_j_about_title")}
               </h2>
               {project.description && (
-                <p className="mt-4 text-sm sm:text-base text-body-muted leading-relaxed whitespace-pre-line">
-                  {project.description}
-                </p>
+                <RichText text={project.description} className="mt-4 text-sm sm:text-base text-body-muted leading-relaxed" />
               )}
               {project.areaDescription && (
                 <div className="mt-6 bg-card-white border border-line rounded-xl p-5 text-left shadow-xs">
@@ -840,6 +850,8 @@ export default async function PublicProjectDetailPage({
             )}
           </div>
         </section>
+
+        {moreDetails}
 
         {/* 8. Get In Touch / Book a Free Site Visit */}
         <section id="contact" className="py-10 sm:py-18 px-4 sm:px-6 lg:px-8">

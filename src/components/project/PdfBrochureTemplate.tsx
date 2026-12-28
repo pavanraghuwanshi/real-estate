@@ -33,6 +33,7 @@ import {
 import type { SanitizedPublicProject } from "@/services/publicPortalService";
 import { ProjectDetailInquiryForm } from "@/components/project/ProjectDetailInquiryForm";
 import { ProjectInquiryModal } from "@/components/project/ProjectInquiryModal";
+import { RichText } from "@/components/portal/RichText";
 import { SocialMediaShowcase } from "@/components/portal/SocialMediaShowcase";
 import { normalizeSocialMediaUrls } from "@/lib/socialMediaUtils";
 import { formatPrice } from "@/lib/portalUtils";
@@ -64,6 +65,8 @@ export interface PdfBrochureTemplateProps {
   whatsappNumber?: string | null;
   backHref: string;
   youtubeChannelUrl?: string;
+  /** Ticked information this design has no place for; shown before the form. */
+  moreDetails?: React.ReactNode;
 }
 
 interface ExtractedTheme {
@@ -217,6 +220,7 @@ export function PdfBrochureTemplate({
   whatsappNumber,
   backHref,
   youtubeChannelUrl,
+  moreDetails,
 }: PdfBrochureTemplateProps) {
   const brochureUrl = project.media?.brochureUrl || "";
   const downloadHref = brochureUrl ? withDownloadQuery(brochureUrl) : "";
@@ -829,9 +833,7 @@ export function PdfBrochureTemplate({
               </div>
 
               {project.description && (
-                <p className="max-w-xl text-sm leading-relaxed text-slate-600">
-                  {project.description}
-                </p>
+                <RichText text={project.description} className="max-w-xl text-sm leading-relaxed text-slate-600" />
               )}
 
               {/* Quick Facts Strip */}
@@ -1237,6 +1239,8 @@ export function PdfBrochureTemplate({
           />
         </section>
       )}
+
+      {moreDetails}
 
       {/* 5. Themed Enquiry & Callback Section */}
       <section

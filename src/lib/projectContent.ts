@@ -30,6 +30,12 @@ export const PROJECT_STATUSES = [
 export const AVAILABILITY_OPTIONS = ["Available", "Limited Availability", "Sold Out"] as const;
 export const AREA_TYPES = ["Carpet area", "Built-up area", "Super built-up area", "Plot area"] as const;
 
+/** Most "Available types" the project form offers. */
+export const MAX_PROJECT_TYPES = 8;
+/** Fields of one available type with their own "Show on website" tick (the price has `showPrice`). */
+export const TYPE_FIELDS = ["kind", "area", "totalUnits", "availableUnits", "availability", "towerFloor", "details"] as const;
+export type TypeField = (typeof TYPE_FIELDS)[number];
+
 export const PLAN_KINDS = ["master", "tower", "floor", "unit", "site", "plot"] as const;
 export type PlanKind = (typeof PLAN_KINDS)[number];
 
@@ -127,8 +133,11 @@ export type WebsiteFieldTicks = Record<WebsiteField, boolean>;
 interface Tickable {
   showOnWebsite: boolean;
 }
+/** One available type: 2 BHK flat, ground floor shop, office, plot… */
 export interface ProjectConfiguration extends Tickable {
   name: string;
+  /** What it is used as: Flat, Commercial, Plot… */
+  kind: string;
   areaType: string;
   area: string;
   /** Rupees. Only sent to the website when showPrice is on. */
@@ -136,6 +145,12 @@ export interface ProjectConfiguration extends Tickable {
   showPrice: boolean;
   towerFloor: string;
   availability: string;
+  totalUnits: string;
+  availableUnits: string;
+  details: string;
+  /** Anything else staff want to add, each with its own tick. */
+  extras: LabelValue[];
+  show: Record<TypeField, boolean>;
 }
 export interface LabelValue extends Tickable {
   label: string;
@@ -297,17 +312,25 @@ export function normalizePageContent(raw: unknown): ProjectPageContent {
     },
     completionNote: str(c.completionNote, 300),
     configurations: rows(c.configurations, (r) => {
-      const name = str(r.name, 80);
+      const kind = str(r.kind, 60);
+      const name = str(r.name, 80) || kind;
       if (!name) return null;
       const price = positive(r.price);
+      const ticks = obj(r.show);
       return {
         name,
+        kind,
         areaType: oneOf(r.areaType, AREA_TYPES, "Carpet area"),
         area: str(r.area, 60),
         ...(price ? { price } : {}),
         showPrice: r.showPrice !== false && c.priceOnRequest !== true,
         towerFloor: str(r.towerFloor, 100),
         availability: oneOf(r.availability, AVAILABILITY_OPTIONS, "Available"),
+        totalUnits: str(r.totalUnits, 20),
+        availableUnits: str(r.availableUnits, 20),
+        details: str(r.details, 1000),
+        extras: rows(r.extras, labelValue),
+        show: Object.fromEntries(TYPE_FIELDS.map((f) => [f, ticks[f] !== false])) as Record<TypeField, boolean>,
         showOnWebsite: showOnWebsite(r),
       };
     }),
@@ -453,9 +476,12 @@ export function publicPageContent(raw: unknown): ProjectPageContent {
       ...(show.constructionProgress && progress !== undefined ? { progress } : {}),
     },
     completionNote: text("completionNote", c.completionNote),
-    configurations: ticked(c.configurations).map(({ price, ...row }) =>
-      price && row.showPrice ? { ...row, price } : row,
-    ),
+    configurations: ticked(c.configurations).map(({ price, ...row }) => ({
+      ...row,
+      ...Object.fromEntries(TYPE_FIELDS.filter((f) => !row.show[f]).map((f) => [f, ""])),
+      extras: ticked(row.extras),
+      ...(price && row.showPrice ? { price } : {}),
+    })),
     paymentPlans: ticked(c.paymentPlans),
     bookingAmount: text("bookingAmount", c.bookingAmount),
     additionalCharges: ticked(c.additionalCharges),

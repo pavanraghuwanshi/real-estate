@@ -18,17 +18,17 @@ export interface Tick {
   onChange: (v: boolean) => void;
 }
 
-export function WebsiteTick({ tick, label }: { tick: Tick; label: string }) {
+export function WebsiteTick({ tick, label, text = "Show on website" }: { tick: Tick; label: string; text?: string }) {
   return (
     <label className="inline-flex shrink-0 cursor-pointer select-none items-center gap-1 text-[11px] font-medium text-slate-600">
       <input
         type="checkbox"
         checked={tick.checked}
         onChange={(e) => tick.onChange(e.target.checked)}
-        aria-label={`Show on website: ${label}`}
+        aria-label={`${text}: ${label}`}
         className="size-3.5 accent-blue-600"
       />
-      Show on website
+      {text}
     </label>
   );
 }
@@ -339,6 +339,9 @@ export function RowList<T extends { showOnWebsite: boolean }>({
   blank,
   addLabel,
   empty,
+  max,
+  rowTick,
+  gridClass = "sm:grid-cols-2 lg:grid-cols-4",
   children,
 }: {
   rows: T[];
@@ -346,6 +349,11 @@ export function RowList<T extends { showOnWebsite: boolean }>({
   blank: T;
   addLabel: string;
   empty: string;
+  /** No more rows can be added from here on. */
+  max?: number;
+  /** Text of the row's own tick, when its fields have ticks too. */
+  rowTick?: string;
+  gridClass?: string;
   children: (row: T, set: (patch: Partial<T>) => void) => React.ReactNode;
 }) {
   const move = (from: number, to: number) => {
@@ -359,16 +367,17 @@ export function RowList<T extends { showOnWebsite: boolean }>({
     <div className="space-y-3">
       {rows.length === 0 && <p className="text-xs text-slate-500">{empty}</p>}
       {rows.map((row, i) => (
-        <div key={i} className="flex gap-2 rounded-lg border border-slate-200 p-3">
+        <div key={i} className="flex gap-2 rounded-lg border border-slate-200 bg-white p-3">
           <div className="min-w-0 flex-1 space-y-2.5">
             <WebsiteTick
               label={`row ${i + 1}`}
+              text={rowTick}
               tick={{
                 checked: row.showOnWebsite,
                 onChange: (showOnWebsite) => onChange(rows.map((r, j) => (j === i ? { ...r, showOnWebsite } : r))),
               }}
             />
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className={`grid gap-3 ${gridClass}`}>
               {children(row, (patch) => onChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r))))}
             </div>
           </div>
@@ -396,9 +405,11 @@ export function RowList<T extends { showOnWebsite: boolean }>({
           </div>
         </div>
       ))}
-      <button type="button" onClick={() => onChange([...rows, { ...blank }])} className={smallButton}>
-        <Plus className="size-3.5" /> {addLabel}
-      </button>
+      {(max === undefined || rows.length < max) && (
+        <button type="button" onClick={() => onChange([...rows, { ...blank }])} className={smallButton}>
+          <Plus className="size-3.5" /> {addLabel}
+        </button>
+      )}
     </div>
   );
 }

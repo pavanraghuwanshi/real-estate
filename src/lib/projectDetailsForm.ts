@@ -26,7 +26,7 @@ export interface ProjectFormOptions {
   staff: Array<{ id: string; name: string }>;
   suggestions: { categories: string[]; developers: string[]; localities: string[]; tags: string[] };
   /** Rows built from the CRM units of this project. */
-  inventory: Array<Pick<ProjectConfiguration, "name" | "area" | "price" | "towerFloor" | "availability">>;
+  inventory: Array<Pick<ProjectConfiguration, "name" | "area" | "price" | "towerFloor" | "availability" | "totalUnits" | "availableUnits">>;
   enquiries: Array<{ type: string; count: number }>;
   engagement: Record<string, number>;
 }

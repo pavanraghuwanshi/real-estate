@@ -45,6 +45,7 @@ import {
 import type { SanitizedPublicProject } from "@/services/publicPortalService";
 import { ProjectDetailInquiryForm } from "@/components/project/ProjectDetailInquiryForm";
 import { ProjectInquiryModal } from "@/components/project/ProjectInquiryModal";
+import { RichText } from "@/components/portal/RichText";
 import { SocialMediaShowcase } from "@/components/portal/SocialMediaShowcase";
 import { Reveal } from "@/components/portal/site-ui";
 import { useSiteText } from "@/components/portal/SiteTextProvider";
@@ -66,6 +67,8 @@ export interface ProjectLandingTemplateProps {
   whatsappNumber?: string | null;
   backHref: string;
   youtubeChannelUrl?: string;
+  /** Ticked information this design has no place for; shown before the closing form. */
+  moreDetails?: React.ReactNode;
 }
 
 type AmenityCategory = "Sports" | "Wellness" | "Family" | "Nature" | "Safety" | "Utilities" | "Lifestyle";
@@ -399,9 +402,7 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
               {w("pw_lp_welcome", { name: project.name })}
             </h2>
             {project.description && (
-              <p className="mt-5 whitespace-pre-line text-[15px] leading-relaxed text-white/70">
-                {project.description}
-              </p>
+              <RichText text={project.description} className="mt-5 text-[15px] leading-relaxed text-white/70" />
             )}
           </Reveal>
           <div className="grid grid-cols-2 gap-3 lg:col-span-6">
@@ -670,6 +671,8 @@ function LaunchpadTemplate(props: ProjectLandingTemplateProps) {
         </div>
       </section>
 
+      {props.moreDetails}
+
       {/* Closing CTA */}
       <section className="px-4 pb-6 sm:px-8 sm:pb-8">
         <div
@@ -880,7 +883,7 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
           <Reveal>
             <Kicker>{w("pw_mt_overview")}</Kicker>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{w("pw_mt_your_gateway_to")}</h2>
-            <p className="mt-5 whitespace-pre-line text-[15px] leading-relaxed text-slate-600">{project.description}</p>
+            <RichText text={project.description} className="mt-5 text-[15px] leading-relaxed text-slate-600" />
           </Reveal>
         </section>
       )}
@@ -1084,10 +1087,15 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
           <div className="lg:col-span-8">
             <Kicker>{w("pw_mt_the_developer")}</Kicker>
             <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{w("pw_mt_about_dev", { developer: project.developerName || project.name })}</h2>
-            <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-600">
-              {project.aboutUs ||
-                (project.developerName || "") && w("pw_mt_dev_text", { name: project.name, developer: project.developerName, company: agencyName || "our team" })}
-            </p>
+            <RichText
+              className="mt-3 text-sm leading-relaxed text-slate-600"
+              text={
+                project.aboutUs ||
+                (project.developerName
+                  ? w("pw_mt_dev_text", { name: project.name, developer: project.developerName, company: agencyName || "our team" })
+                  : "")
+              }
+            />
           </div>
           <div className="flex flex-wrap gap-2 lg:col-span-4 lg:justify-end">
             {project.reraNumber && (
@@ -1103,6 +1111,8 @@ function MetroTemplate(props: ProjectLandingTemplateProps) {
           </div>
         </div>
       </section>
+
+      {props.moreDetails}
 
       {/* Urgency band */}
       <section className="px-3 pb-12 sm:pb-16 sm:px-5">
@@ -1459,7 +1469,7 @@ function SkylineTemplate(props: ProjectLandingTemplateProps) {
             {project.description && (
               <div className="mt-8">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">{w("pw_sk_about_the_project")}</h2>
-                <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-slate-600">{project.description}</p>
+                <RichText text={project.description} className="mt-3 text-[15px] leading-relaxed text-slate-600" />
               </div>
             )}
 
@@ -1468,7 +1478,7 @@ function SkylineTemplate(props: ProjectLandingTemplateProps) {
                 <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">
                   {w("pw_sk_about_dev", { developer: project.developerName || project.name })}
                 </h2>
-                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-600">{project.aboutUs}</p>
+                <RichText text={project.aboutUs} className="mt-3 text-sm leading-relaxed text-slate-600" />
               </div>
             )}
           </div>
@@ -1490,6 +1500,8 @@ function SkylineTemplate(props: ProjectLandingTemplateProps) {
           <FloorPlanTabs d={d} project={project} onEnquire={() => setEnquiryOpen(true)} />
         </section>
       )}
+
+      {props.moreDetails}
 
       {/* Location + form */}
       <section className="mx-auto max-w-7xl px-4 py-12 sm:py-16 sm:px-6 lg:px-8">
@@ -1643,9 +1655,7 @@ function PrestigeTemplate(props: ProjectLandingTemplateProps) {
         <section className="mx-auto max-w-4xl px-4 py-12 sm:py-20 text-center sm:px-6">
           <Reveal>
             <Kicker>{w("pw_pr_the_residence")}</Kicker>
-            <p className="mt-5 whitespace-pre-line text-xl leading-relaxed text-slate-700 sm:text-2xl">
-              {project.description}
-            </p>
+            <RichText text={project.description} className="mt-5 text-xl leading-relaxed text-slate-700 sm:text-2xl" />
           </Reveal>
         </section>
       )}
@@ -1725,6 +1735,8 @@ function PrestigeTemplate(props: ProjectLandingTemplateProps) {
           <FloorPlanTabs d={d} project={project} onEnquire={() => setEnquiryOpen(true)} />
         </section>
       )}
+
+      {props.moreDetails}
 
       {/* Location + form */}
       <section className="mx-auto max-w-7xl px-4 py-12 sm:py-20 sm:px-6 lg:px-8">

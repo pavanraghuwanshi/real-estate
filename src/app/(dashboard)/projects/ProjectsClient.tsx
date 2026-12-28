@@ -83,6 +83,7 @@ import {
   type ProjectFormOptions,
 } from "@/lib/projectDetailsForm";
 import { ProjectDetailsFields } from "./ProjectDetailsFields";
+import { ProjectTypesField } from "./ProjectTypesField";
 import { FieldLabel, WebsiteTick, type Tick } from "./projectFormFields";
 import {
   ProjectDesignPreviewModal,
@@ -311,6 +312,14 @@ export function ProjectsClient({
         }
       : undefined;
 
+  const typesField = formOptions && (
+    <ProjectTypesField
+      value={details.content.configurations}
+      onChange={(configurations) => setDetails((v) => ({ ...v, content: { ...v.content, configurations } }))}
+      inventory={formOptions.inventory}
+    />
+  );
+
   const renderDetails = (isNew: boolean) =>
     formOptions ? (
       <ProjectDetailsFields
@@ -318,7 +327,6 @@ export function ProjectsClient({
         onChange={setDetails}
         options={formOptions}
         projectType={isNew ? formData.projectType : editFormData.projectType}
-        websiteTemplate={isNew ? formData.websiteTemplate : editFormData.websiteTemplate}
         canPublish={canPublishProject}
         isNew={isNew}
       />
@@ -2372,6 +2380,8 @@ export function ProjectsClient({
                 />
               </div>
 
+              {typesField}
+
               {/* Project Brochure Uploader (Add Modal) */}
               <div className="p-3.5 bg-amber-50/50 rounded-xl border border-amber-200/80 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
@@ -3235,6 +3245,8 @@ export function ProjectsClient({
                   className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"
                 />
               </div>
+
+              {typesField}
 
               {/* Project Brochure Uploader (Edit Modal) */}
               <div className="p-3.5 bg-amber-50/50 rounded-xl border border-amber-200/80 space-y-2.5">

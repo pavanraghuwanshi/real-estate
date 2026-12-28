@@ -6,10 +6,7 @@
  */
 
 import React from "react";
-import { toast } from "sonner";
 import {
-  AREA_TYPES,
-  AVAILABILITY_OPTIONS,
   NEARBY_KINDS,
   resolveProjectCategory,
   type GalleryKind,
@@ -19,7 +16,6 @@ import {
   type WebsiteField,
 } from "@/lib/projectContent";
 import type { ProjectDetailsForm, ProjectFormOptions } from "@/lib/projectDetailsForm";
-import { PROJECT_TEMPLATES } from "@/lib/projectTemplates";
 import { inquiryTypeLabel } from "@/lib/projectEnquiry";
 import {
   FileField,
@@ -70,7 +66,6 @@ export function ProjectDetailsFields({
   onChange,
   options,
   projectType,
-  websiteTemplate,
   canPublish,
   isNew,
 }: {
@@ -78,7 +73,6 @@ export function ProjectDetailsFields({
   onChange: (update: (prev: ProjectDetailsForm) => ProjectDetailsForm) => void;
   options: ProjectFormOptions;
   projectType: string;
-  websiteTemplate: string;
   canPublish: boolean;
   isNew: boolean;
 }) {
@@ -96,33 +90,6 @@ export function ProjectDetailsFields({
   const category = c.category || autoCategory;
   const isWorkspace = ["Commercial", "Industrial", "Warehousing"].includes(category);
   const grid = "grid gap-3.5 sm:grid-cols-2";
-
-  // the website default moves to the complete design by itself once details are filled in
-  const design =
-    websiteTemplate !== "inherit"
-      ? websiteTemplate
-      : options.siteTemplate === "classic"
-        ? "complete"
-        : options.siteTemplate;
-  const designName =
-    design === "pdf" ? "PDF template" : PROJECT_TEMPLATES.find((t) => t.id === design)?.name || design;
-
-  const addInventory = () => {
-    const have = new Set(c.configurations.map((r) => r.name.trim().toLowerCase()));
-    const rows = options.inventory.filter((r) => r.name && !have.has(r.name.toLowerCase()));
-    if (!rows.length) {
-      toast.info("Every unit type from the inventory is already listed.");
-      return;
-    }
-    setC({
-      configurations: [
-        ...c.configurations.filter((r) => r.name.trim()),
-        // CRM prices stay hidden until someone approves them
-        ...rows.map((r) => ({ ...r, areaType: "Carpet area", showPrice: false, showOnWebsite: true })),
-      ],
-    });
-    toast.success(`${rows.length} added. Tick “Show price” for the prices you approve.`);
-  };
 
   const addUsualSpecs = () => {
     const have = new Set(c.specifications.map((s) => s.label.trim().toLowerCase()));
@@ -149,12 +116,6 @@ export function ProjectDetailsFields({
           Fill in what applies. Only ticked fields appear on the website; empty fields never do.
         </p>
       </div>
-      {design !== "complete" && (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-          The page design “{designName}” shows only part of these details. To show all of them, choose “Complete Project
-          Page” as the design.
-        </p>
-      )}
 
       <Section title="Overview, size and construction" hint="Introduction, highlights, land area, towers, possession">
         <div className={grid}>
@@ -279,56 +240,7 @@ export function ProjectDetailsFields({
         </div>
       </Section>
 
-      <Section title="Configurations, prices and payment" hint="2 BHK / 3 BHK, areas, availability, charges, price list">
-        <SubTitle
-          action={
-            options.inventory.length > 0 && (
-              <button type="button" onClick={addInventory} className={smallButton}>
-                Add from unit inventory
-              </button>
-            )
-          }
-        >
-          Configurations
-        </SubTitle>
-        <RowList
-          rows={c.configurations}
-          onChange={(configurations) => setC({ configurations })}
-          blank={{ name: "", areaType: "Carpet area", area: "", showPrice: true, towerFloor: "", availability: "Available", showOnWebsite: true }}
-          addLabel="Add configuration"
-          empty="No configurations yet, e.g. 2 BHK, Office, Industrial plot."
-        >
-          {(row, setRow) => (
-            <>
-              <TextField label="Configuration" placeholder="e.g. 2 BHK" value={row.name} onChange={(name) => setRow({ name })} />
-              <TextField label="Area" placeholder="e.g. 850 – 920 sq.ft" value={row.area} onChange={(area) => setRow({ area })} />
-              <Select label="Area type" value={row.areaType} onChange={(areaType) => setRow({ areaType })} options={[...AREA_TYPES]} />
-              <Select
-                label="Availability"
-                value={row.availability}
-                onChange={(availability) => setRow({ availability })}
-                options={[...AVAILABILITY_OPTIONS]}
-              />
-              <TextField
-                label="Price from (₹)"
-                type="number"
-                min={0}
-                value={row.price ? String(row.price) : ""}
-                onChange={(v) => setRow({ price: v ? Number(v) : undefined })}
-              />
-              <TextField
-                label="Tower / floor"
-                placeholder="e.g. Tower A, 2–14"
-                value={row.towerFloor}
-                onChange={(towerFloor) => setRow({ towerFloor })}
-              />
-              <div className="flex items-end pb-1.5">
-                <Toggle label="Show price" checked={row.showPrice} onChange={(showPrice) => setRow({ showPrice })} />
-              </div>
-            </>
-          )}
-        </RowList>
-
+      <Section title="Payment and charges" hint="Payment plans, extra charges, booking amount, price list">
         <SubTitle>Payment plans</SubTitle>
         <RowList
           rows={c.paymentPlans}

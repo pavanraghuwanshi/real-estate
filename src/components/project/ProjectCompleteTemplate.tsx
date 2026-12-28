@@ -33,7 +33,6 @@ import {
   Ruler,
   ShieldCheck,
   Sofa,
-  Tag,
   UserRound,
 } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa6";
@@ -58,13 +57,21 @@ import {
 } from "@/components/project/ProjectComplete3D";
 import { Reveal, Tilt3D, tint } from "@/components/portal/site-ui";
 import { SocialMediaShowcase } from "@/components/portal/SocialMediaShowcase";
+import { RichText } from "@/components/portal/RichText";
 import { SiteImage } from "@/components/portal/SiteImage";
 import { useSiteText } from "@/components/portal/SiteTextProvider";
 import { normalizeSocialMediaUrls } from "@/lib/socialMediaUtils";
 import { withDownloadQuery } from "@/lib/uploadWithProgress";
 import { formatPrice } from "@/lib/portalUtils";
 import { getPropertyAreaMeta } from "@/lib/propertyFormHelpers";
-import { GALLERY_KINDS, PLAN_KINDS, type GalleryKind, type ProjectPlan } from "@/lib/projectContent";
+import {
+  GALLERY_KINDS,
+  PLAN_KINDS,
+  type GalleryKind,
+  type LabelValue,
+  type ProjectConfiguration,
+  type ProjectPlan,
+} from "@/lib/projectContent";
 import { trackProjectEvent, type ProjectEnquiryType } from "@/lib/projectEnquiry";
 
 interface ProjectCompleteTemplateProps {
@@ -76,6 +83,8 @@ interface ProjectCompleteTemplateProps {
   agencySlug?: string;
   isCustomDomain?: boolean;
   youtubeChannelUrl?: string;
+  /** Only the information sections, placed inside another design (ProjectMoreDetails). */
+  embedded?: boolean;
 }
 
 function formatDate(iso: string | undefined, withDay = false) {
@@ -98,6 +107,64 @@ const paragraphs = "whitespace-pre-line text-[15px] leading-relaxed text-slate-6
 
 const card = "rounded-[24px] border border-slate-200/80 bg-white";
 const cardShadow = "shadow-[0_24px_50px_-36px_rgba(15,23,42,0.45)]";
+
+/** One available type (2 BHK flat, shop, plot…) with everything ticked for it. */
+function TypeCard({ row, onAsk }: { row: ProjectConfiguration; onAsk: () => void }) {
+  const w = useSiteText();
+  const facts = [
+    { label: row.areaType || w("pw_cp_c_area"), value: row.area && areaText(row.area) },
+    { label: w("pw_cp_c_total"), value: row.totalUnits },
+    { label: w("pw_cp_c_left"), value: row.availableUnits },
+    { label: w("pw_cp_c_tower"), value: row.towerFloor },
+    ...row.extras,
+  ].filter((f) => f.value || (f.label && row.extras.includes(f as LabelValue)));
+  const tone =
+    row.availability === "Sold Out"
+      ? "bg-slate-100 text-slate-600"
+      : row.availability === "Limited Availability"
+        ? "bg-amber-50 text-amber-800"
+        : "bg-emerald-50 text-emerald-800";
+  return (
+    <li className={`flex min-w-0 flex-col p-5 sm:p-6 ${card} ${cardShadow}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="break-words text-xl font-semibold text-slate-900">{row.name}</h3>
+          {row.kind && row.kind !== row.name && <p className="mt-0.5 text-sm text-slate-500">{row.kind}</p>}
+        </div>
+        {row.availability && (
+          <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${tone}`}>{row.availability}</span>
+        )}
+      </div>
+      {row.details && <p className={`mt-3 break-words ${paragraphs}`}>{row.details}</p>}
+      {facts.length > 0 && (
+        <dl className="mt-4 divide-y divide-slate-100 border-t border-slate-100 text-[15px]">
+          {facts.map((f, i) => (
+            <div key={i} className="flex justify-between gap-4 py-2.5">
+              <dt className="min-w-0 break-words text-slate-500">{f.label}</dt>
+              <dd className="min-w-0 break-words text-right font-medium tabular-nums text-slate-900">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <div className="mt-auto flex flex-wrap items-end justify-between gap-3 pt-5">
+        <div>
+          <p className="text-xs text-slate-500">{w("pw_cp_c_price")}</p>
+          <p className="text-lg font-semibold tabular-nums text-slate-900">
+            {row.price ? formatPrice(row.price) : w("pw_cp_por")}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onAsk}
+          className="rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-900 transition-colors hover:border-ink-green hover:bg-ink-green hover:text-white cursor-pointer"
+        >
+          {w("pw_cp_c_ask")}
+          <span className="sr-only"> {row.name}</span>
+        </button>
+      </div>
+    </li>
+  );
+}
 
 /** Each block of a section swings up into place as the visitor reaches it. */
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
@@ -225,10 +292,13 @@ export function ProjectCompleteTemplate({
   agencySlug,
   isCustomDomain,
   youtubeChannelUrl,
+  embedded = false,
 }: ProjectCompleteTemplateProps) {
   const w = useSiteText();
   const c = project.content;
   const company = context.companyName || "property";
+  // inside another design the plain names may already be taken
+  const sid = (id: string) => (embedded ? `more-${id}` : id);
   const [enquiry, setEnquiry] = useState<OpenEnquiry | null>(null);
   const [viewer, setViewer] = useState<{ images: ViewerImage[]; index: number } | null>(null);
   const [galleryKind, setGalleryKind] = useState<"all" | GalleryKind>("all");
@@ -236,11 +306,12 @@ export function ProjectCompleteTemplate({
   const navList = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
+    if (embedded) return;
     document.documentElement.setAttribute("data-project-bar", "");
     // previews from the CRM are not visitors
     if (!window.location.search.includes("previewProjectTemplate")) trackProjectEvent(project.id, "view");
     return () => document.documentElement.removeAttribute("data-project-bar");
-  }, [project.id]);
+  }, [project.id, embedded]);
 
   const target = useMemo(
     () => ({
@@ -270,7 +341,6 @@ export function ProjectCompleteTemplate({
   const areaMeta = getPropertyAreaMeta(project.projectType, project.pricingMode);
 
   const facts = [
-    { id: "category", Icon: Tag, label: w("pw_cp_f_category"), value: project.category },
     {
       id: "type",
       Icon: Home,
@@ -294,6 +364,13 @@ export function ProjectCompleteTemplate({
     { id: "possession", Icon: CalendarCheck, label: w("pw_cp_f_possession"), value: possession },
     { id: "furnishing", Icon: Sofa, label: w("pw_cp_f_furnishing"), value: project.furnishing || "" },
     { id: "rera", Icon: ShieldCheck, label: w("pw_cp_f_rera"), value: project.reraNumber || "" },
+    // the note stands beside the price, which only the full page shows
+    {
+      id: "price",
+      Icon: IndianRupee,
+      label: perSqft ? w("pw_cp_rate") : w("pw_cp_from"),
+      value: embedded && project.priceNote ? `${price}\n${project.priceNote}` : "",
+    },
   ].filter((f) => f.value);
 
   const plans: ProjectPlan[] = [
@@ -352,9 +429,14 @@ export function ProjectCompleteTemplate({
   );
   const hasLegal = Boolean(project.reraNumber || c.legal.reraUrl || c.legal.notes);
   const hasDownloads = Boolean(project.media.brochureUrl || c.priceListUrl);
-  const hasDeveloper = Boolean(c.developer.about || c.developer.credentials.length);
+  // the full page shows the logo on its main picture
+  const logoInSection = embedded && c.developer.logoUrl;
+  const hasDeveloper = Boolean(c.developer.about || c.developer.credentials.length || logoInSection);
   const construction = c.construction;
   const hasConstruction = Boolean(construction.details || construction.stage || construction.progress !== undefined);
+  const hasOverview = Boolean(
+    !embedded || project.aboutUs || facts.length || c.highlights.length || hasConstruction || hasDeveloper,
+  );
   const hasPrices = Boolean(
     c.configurations.length || c.paymentPlans.length || c.bookingAmount || c.additionalCharges.length,
   );
@@ -393,6 +475,7 @@ export function ProjectCompleteTemplate({
 
   // mark the section being read in the section links
   useEffect(() => {
+    if (embedded) return;
     const observer = new IntersectionObserver(
       (entries) => {
         const seen = entries.find((e) => e.isIntersecting);
@@ -405,7 +488,7 @@ export function ProjectCompleteTemplate({
       if (el) observer.observe(el);
     });
     return () => observer.disconnect();
-  }, [navIds]);
+  }, [navIds, embedded]);
   useEffect(() => {
     const list = navList.current;
     const link = list?.querySelector<HTMLElement>("[aria-current]");
@@ -434,7 +517,9 @@ export function ProjectCompleteTemplate({
     "inline-flex items-center justify-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white hover:bg-white hover:text-slate-900 transition-colors cursor-pointer";
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+    <div className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${embedded ? "" : "pb-16"}`}>
+      {!embedded && (
+      <>
       {/* 01 Cover, name, location, developer, status, primary actions */}
       <header className="pt-3 xl:-mx-14">
         <Link
@@ -540,18 +625,35 @@ export function ProjectCompleteTemplate({
           ))}
         </ul>
       </nav>
+      </>
+      )}
 
-      <div className="mt-12 grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-12">
+      <div className={embedded ? "" : "mt-12 grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-12"}>
         <div className="min-w-0">
           {/* 02 Overview and highlights */}
-          <Section id="overview" title={w("pw_cp_overview", { name: project.name })}>
+          {hasOverview && (
+          <Section id={sid("overview")} title={w("pw_cp_overview", { name: project.name })}>
             {project.description && (
-              <p className="max-w-[68ch] whitespace-pre-line text-lg leading-relaxed text-slate-700">{project.description}</p>
+              <RichText text={project.description} className="max-w-[68ch] text-lg leading-relaxed text-slate-700" />
             )}
             {project.aboutUs && project.aboutUs !== project.description && (
-              <p className={`max-w-[75ch] ${paragraphs}`}>{project.aboutUs}</p>
+              <RichText text={project.aboutUs} className="max-w-[75ch] text-[15px] leading-relaxed text-slate-600" />
             )}
-            {facts.length > 0 && (
+            {/* a few facts stay small; the drawing sheet needs at least two rows' worth */}
+            {facts.length > 0 && facts.length < 4 && (
+              <dl className="flex flex-wrap gap-3">
+                {facts.map(({ id, Icon, label: name, value }) => (
+                  <div key={id} className={`group flex min-w-0 max-w-full items-center gap-3 py-2.5 pl-2.5 pr-5 ${card}`}>
+                    <IconBox Icon={Icon} />
+                    <div className="min-w-0">
+                      <dt className="text-[13px] text-slate-500">{name}</dt>
+                      <dd className="whitespace-pre-line break-words text-[15px] font-semibold text-slate-900">{value}</dd>
+                    </div>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {facts.length >= 4 && (
               <BlueprintSheet>
                 <dl className="flex flex-wrap gap-px">
                   {facts.map(({ id, Icon, label: name, value }) => (
@@ -615,6 +717,16 @@ export function ProjectCompleteTemplate({
             {hasDeveloper && (
               <div className={`p-5 sm:p-7 ${card}`}>
                 <SubHeading>{w("pw_cp_developer")}</SubHeading>
+                {logoInSection && (
+                  <span className="relative mb-4 block h-14 w-32">
+                    <SiteImage
+                      src={c.developer.logoUrl}
+                      alt={project.developerName}
+                      sizes="128px"
+                      className="object-contain object-left"
+                    />
+                  </span>
+                )}
                 {project.developerName && (
                   <p className="text-[15px] font-medium text-slate-900">{project.developerName}</p>
                 )}
@@ -627,69 +739,17 @@ export function ProjectCompleteTemplate({
               </div>
             )}
           </Section>
+          )}
 
           {/* 03 Configurations, areas, pricing, availability */}
           {shows("prices") && (
-            <Section id="prices" title={w("pw_cp_prices")}>
+            <Section id={sid("prices")} title={w("pw_cp_prices")}>
               {c.configurations.length > 0 && (
-                <div className={`overflow-hidden ${card} ${cardShadow}`}>
-                  <table className="block w-full text-left text-[15px] md:table">
-                    <thead className="hidden bg-ink-green text-sm text-white md:table-header-group">
-                      <tr>
-                        {["name", "area", "tower", "price", "avail"].map((k) => (
-                          <th key={k} scope="col" className="px-5 py-4 font-medium">
-                            {w(`pw_cp_c_${k}`)}
-                          </th>
-                        ))}
-                        <th scope="col" className="px-4 py-3">
-                          <span className="sr-only">{w("pw_cp_c_ask")}</span>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="block divide-y divide-slate-100 md:table-row-group">
-                      {c.configurations.map((row, i) => (
-                        <tr key={i} className="grid grid-cols-2 gap-x-4 gap-y-1.5 p-5 transition-colors hover:bg-slate-50 md:table-row md:p-0">
-                          <th scope="row" className="text-lg font-semibold text-slate-900 md:px-5 md:py-5">
-                            {row.name}
-                          </th>
-                          <td className="text-slate-700 max-md:text-right md:px-5 md:py-5">
-                            {row.area && (
-                              <>
-                                <span className="tabular-nums">{areaText(row.area)}</span>
-                                <span className="block text-xs text-slate-500">{row.areaType}</span>
-                              </>
-                            )}
-                          </td>
-                          <td className="text-slate-700 max-md:order-3 md:px-5 md:py-5">{row.towerFloor}</td>
-                          <td className="whitespace-nowrap font-semibold tabular-nums text-slate-900 max-md:order-1 md:px-5 md:py-5">
-                            {row.price ? formatPrice(row.price) : w("pw_cp_por")}
-                          </td>
-                          <td
-                            className={`text-sm font-medium max-md:order-2 max-md:text-right md:px-5 md:py-5 ${
-                              row.availability === "Sold Out"
-                                ? "text-slate-500"
-                                : row.availability === "Limited Availability"
-                                  ? "text-amber-700"
-                                  : "text-emerald-700"
-                            }`}
-                          >
-                            {row.availability}
-                          </td>
-                          <td className="text-right max-md:order-4 md:px-5 md:py-5">
-                            <button
-                              type="button"
-                              onClick={() => ask("Latest_Price", row.name)}
-                              className="rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-900 transition-colors hover:border-ink-green hover:bg-ink-green hover:text-white cursor-pointer"
-                            >
-                              {w("pw_cp_c_ask")}
-                              <span className="sr-only"> {row.name}</span>
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <ul className={`grid gap-5 ${c.configurations.length > 1 ? "sm:grid-cols-2" : ""}`}>
+                  {c.configurations.map((row, i) => (
+                    <TypeCard key={i} row={row} onAsk={() => ask("Latest_Price", row.name)} />
+                  ))}
+                </ul>
               )}
               <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <p className="max-w-lg text-sm text-slate-500">
@@ -721,7 +781,7 @@ export function ProjectCompleteTemplate({
 
           {/* 04 Master plan, tower plans, floor plans */}
           {shows("plans") && (
-            <Section id="plans" title={w("pw_cp_plans")}>
+            <Section id={sid("plans")} title={w("pw_cp_plans")}>
               {planGroups.map((group) => (
                 <div key={group.kind}>
                   <SubHeading>{group.label}</SubHeading>
@@ -777,7 +837,7 @@ export function ProjectCompleteTemplate({
 
           {/* 05 Amenities, features, specifications */}
           {shows("amenities") && (
-            <Section id="amenities" title={w("pw_cp_amenities")}>
+            <Section id={sid("amenities")} title={w("pw_cp_amenities")}>
               {project.amenities.length > 0 && (
                 <ScrollDeck>
                 <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
@@ -814,7 +874,7 @@ export function ProjectCompleteTemplate({
 
           {/* 06 Location, map, connectivity */}
           {shows("location") && (
-            <Section id="location" title={w("pw_cp_location")}>
+            <Section id={sid("location")} title={w("pw_cp_location")}>
               <div>
                 {locationLine && <p className="text-[15px] text-slate-700">{locationLine}</p>}
                 {hasMap && !exactPlace && <p className="mt-1 text-sm text-slate-500">{w("pw_cp_map_area")}</p>}
@@ -871,7 +931,7 @@ export function ProjectCompleteTemplate({
 
           {/* 07 Gallery, renders, videos, virtual tour */}
           {shows("gallery") && (
-            <Section id="gallery" title={w("pw_cp_gallery")}>
+            <Section id={sid("gallery")} title={w("pw_cp_gallery")}>
               {gallery.length > 0 && (
                 <div>
                   {galleryKinds.length > 1 && (
@@ -932,7 +992,7 @@ export function ProjectCompleteTemplate({
 
           {/* 08 Investment information, RERA / legal */}
           {shows("investment") && (
-            <Section id="investment" title={hasInvestment ? w("pw_cp_investment") : w("pw_cp_legal")}>
+            <Section id={sid("investment")} title={hasInvestment ? w("pw_cp_investment") : w("pw_cp_legal")}>
               {(inv.highlights.length > 0 || inv.growthFactors.length > 0) && (
                 <div className="flex flex-wrap gap-4">
                   {[
@@ -1005,7 +1065,7 @@ export function ProjectCompleteTemplate({
 
           {/* 09 Downloads */}
           {hasDownloads && (
-            <Section id="downloads" title={w("pw_cp_downloads")}>
+            <Section id={sid("downloads")} title={w("pw_cp_downloads")}>
               <p className="text-[15px] text-slate-600">{w("pw_cp_d_text")}</p>
               <div className="grid gap-4 sm:grid-cols-2">
                 {[
@@ -1032,6 +1092,7 @@ export function ProjectCompleteTemplate({
         </div>
 
         {/* Enquiry actions, always in view on computers */}
+        {!embedded && (
         <aside className="hidden lg:block">
           <div className="sticky top-[156px] max-h-[calc(100dvh-172px)] overflow-y-auto rounded-[28px] border border-slate-200 bg-white p-2.5 shadow-[0_30px_60px_-36px_rgba(15,23,42,0.5)]">
             <div className="rounded-[20px] p-5 text-white" style={darkPanelStyle}>
@@ -1067,8 +1128,17 @@ export function ProjectCompleteTemplate({
             </ul>
           </div>
         </aside>
+        )}
       </div>
 
+      {embedded && project.verifiedAt && (
+        <p className="pb-10 text-sm text-slate-500">
+          {w("pw_cp_verified", { date: formatDate(project.verifiedAt, true) })}
+        </p>
+      )}
+
+      {!embedded && (
+      <>
       {/* Final enquiry panel */}
       <section
         id="contact"
@@ -1177,6 +1247,9 @@ export function ProjectCompleteTemplate({
           {label("Project")}
         </button>
       </div>
+
+      </>
+      )}
 
       <ProjectEnquiryDialog enquiry={enquiry} context={context} onClose={() => setEnquiry(null)} />
       <ImageViewer

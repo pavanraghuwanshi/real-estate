@@ -60,6 +60,8 @@ async function inventoryRows(projectId: Types.ObjectId) {
     area: g.minArea === g.maxArea ? `${n(g.minArea)} sq.ft` : `${n(g.minArea)} – ${n(g.maxArea)} sq.ft`,
     ...(g.price ? { price: g.price as number } : {}),
     towerFloor: (g.towers as string[]).filter(Boolean).sort().join(", "),
+    totalUnits: String(g.total),
+    availableUnits: String(g.available),
     availability:
       g.available === 0 ? "Sold Out" : g.available / g.total <= 0.2 ? "Limited Availability" : "Available",
   }));
