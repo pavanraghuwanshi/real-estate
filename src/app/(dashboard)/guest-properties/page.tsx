@@ -9,7 +9,7 @@ import {
 import GuestPropertiesClient from "./GuestPropertiesClient";
 
 export const metadata = {
-  title: "Guest Properties | CRM",
+  title: "Guest Properties | B2HCRM",
   description: "Properties submitted by owners from your website's free listing form.",
 };
 

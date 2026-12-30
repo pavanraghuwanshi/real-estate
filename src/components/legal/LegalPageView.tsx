@@ -1,7 +1,9 @@
 import React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, Building2, FileText } from "lucide-react";
+import { ArrowLeft, FileText } from "lucide-react";
+import { BrandMark, BrandName } from "@/components/brand/BrandLogo";
+import { CRM_NAME } from "@/lib/brand";
 import type { LegalPageSlug } from "@/models/LegalPage";
 import { getLegalPage, LEGAL_PAGE_DEFAULTS, type LegalPageData } from "@/services/legalPageService";
 
@@ -59,10 +61,8 @@ export async function LegalPageView({ slug }: { slug: LegalPageSlug }) {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-6">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-gradient-to-br from-blue-600 to-indigo-600 text-white">
-              <Building2 className="h-5 w-5" />
-            </div>
-            <span className="text-sm font-bold tracking-tight text-slate-900">Real Estate CRM</span>
+            <BrandMark className="h-9 w-9" />
+            <BrandName className="text-base" />
           </div>
           <Link
             href="/login"
@@ -98,7 +98,7 @@ export async function LegalPageView({ slug }: { slug: LegalPageSlug }) {
         </article>
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-500">
-          <span>&copy; {new Date().getFullYear()} Real Estate CRM</span>
+          <span>&copy; {new Date().getFullYear()} {CRM_NAME}</span>
           <Link href={LEGAL_PAGE_DEFAULTS[other].path} className="font-medium text-slate-600 hover:text-blue-600">
             {LEGAL_PAGE_DEFAULTS[other].title}
           </Link>

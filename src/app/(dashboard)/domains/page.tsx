@@ -7,7 +7,7 @@ import { DomainsClient } from "./DomainsClient";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Custom Domains | Real Estate CRM",
+  title: "Custom Domains | B2HCRM",
   description:
     "Manage custom domain mappings, primary hostnames, and active status for agency property portals.",
 };

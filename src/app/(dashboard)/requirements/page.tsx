@@ -6,7 +6,7 @@ import { getRequirements } from "@/services/leadIngestionService";
 import RequirementsClient from "./RequirementsClient";
 
 export const metadata = {
-  title: "Requirements | CRM",
+  title: "Requirements | B2HCRM",
   description: "Property requirements visitors posted from your website.",
 };
 

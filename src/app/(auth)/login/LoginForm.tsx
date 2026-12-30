@@ -9,7 +9,6 @@ import {
   Lock,
   User,
   ArrowRight,
-  Building2,
   ShieldCheck,
   Users,
   TrendingUp,
@@ -17,6 +16,8 @@ import {
 } from 'lucide-react';
 import { Spinner } from '@/components/ui/Spinner';
 import { Alert } from '@/components/ui/Alert';
+import { BrandMark, BrandName } from '@/components/brand/BrandLogo';
+import { CRM_NAME } from '@/lib/brand';
 import { VillaShowcase } from './VillaShowcase';
 
 interface LoginFormProps {
@@ -93,11 +94,9 @@ export function LoginForm({ reason }: LoginFormProps) {
         <div className="pointer-events-none relative z-10 flex w-full select-none flex-col justify-between p-12 xl:p-14">
           <div>
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-white/10 ring-1 ring-white/20 backdrop-blur">
-                <Building2 className="h-6 w-6 text-white" />
-              </div>
+              <BrandMark className="h-11 w-11" />
               <div>
-                <p className="text-lg font-semibold tracking-tight text-white">Real Estate CRM</p>
+                <p className="leading-6"><BrandName onDark className="text-xl" /></p>
                 <p className="text-xs font-medium uppercase tracking-[0.18em] text-blue-200/80">
                   Property Management Suite
                 </p>
@@ -131,7 +130,7 @@ export function LoginForm({ reason }: LoginFormProps) {
               ))}
             </ul>
             <p className="mt-6 text-xs text-blue-200/60">
-              &copy; {new Date().getFullYear()} Real Estate CRM. All rights reserved.
+              &copy; {new Date().getFullYear()} {CRM_NAME}. All rights reserved.
             </p>
           </div>
         </div>
@@ -155,11 +154,9 @@ export function LoginForm({ reason }: LoginFormProps) {
         <div className="relative w-full max-w-[440px]">
           {/* Mobile brand */}
           <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <div className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-lg shadow-blue-600/25">
-              <Building2 className="h-6 w-6" />
-            </div>
+            <BrandMark className="h-11 w-11" />
             <div>
-              <p className="text-lg font-semibold tracking-tight text-slate-900">Real Estate CRM</p>
+              <p className="leading-6"><BrandName className="text-xl" /></p>
               <p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-500">
                 Property Management Suite
               </p>
@@ -171,9 +168,7 @@ export function LoginForm({ reason }: LoginFormProps) {
 
             <div className="mb-8">
               <div className="flex items-center justify-between">
-                <div className="hidden h-12 w-12 items-center justify-center rounded-[14px] bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-600/30 lg:flex">
-                  <Building2 className="h-6 w-6" />
-                </div>
+                <BrandMark className="hidden h-12 w-12 lg:block" />
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                   <ShieldCheck className="h-3.5 w-3.5 text-blue-600" />
                   Admin Portal
@@ -183,7 +178,7 @@ export function LoginForm({ reason }: LoginFormProps) {
                 Welcome back
               </h2>
               <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
-                Sign in with your staff credentials to access the CRM dashboard.
+                Sign in with your staff credentials to access the {CRM_NAME} dashboard.
               </p>
             </div>
 

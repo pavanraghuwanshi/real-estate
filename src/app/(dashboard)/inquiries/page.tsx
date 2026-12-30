@@ -6,7 +6,7 @@ import { getSsrPublicInquiries } from "@/services/leadIngestionService";
 import PublicInquiriesClient from "./PublicInquiriesClient";
 
 export const metadata = {
-  title: "Website Enquiries & Inbound Leads | CRM",
+  title: "Website Enquiries & Inbound Leads | B2HCRM",
   description: "Manage and monitor real-time website enquiries, site visits, and deduplicated inbound leads.",
 };
 

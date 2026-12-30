@@ -60,7 +60,7 @@ export default async function PublicFormPage({ params }: Props) {
       </div>
 
       <div className="mt-6 text-center text-xs text-slate-400">
-        Powered by Real Estate Enterprise CRM • Protected by 3-Tier Multi-Tenant
+        Powered by B2HCRM • Protected by 3-Tier Multi-Tenant
         Security
       </div>
     </div>

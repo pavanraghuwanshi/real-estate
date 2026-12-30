@@ -1,10 +1,14 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Header } from '@/components/layout/Header';
 import { AuthProvider } from '@/components/providers/AuthProvider';
 import { getServerAuthContext } from '@/lib/auth/session';
+import { CRM_ICONS } from '@/lib/brand';
 import { Toaster } from 'sonner';
+
+export const metadata: Metadata = { icons: CRM_ICONS };
 
 export const dynamic = 'force-dynamic';
 

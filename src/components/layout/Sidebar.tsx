@@ -28,6 +28,7 @@ import {
   ClipboardList,
   Scale,
 } from "lucide-react";
+import { BrandMark, BrandName } from "@/components/brand/BrandLogo";
 import { SafeUser } from "@/types";
 import { hasPermission } from "@/policies/permissionPolicy";
 
@@ -221,13 +222,9 @@ export function Sidebar({ user }: SidebarProps) {
     <aside className="fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-200 bg-white">
       {/* Brand Header */}
       <div className="flex h-16 items-center gap-2.5 border-b border-slate-200 px-6">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white font-bold text-lg shadow-sm">
-          RE
-        </div>
+        <BrandMark className="h-9 w-9" />
         <div className="flex flex-col">
-          <span className="text-sm font-bold tracking-tight text-slate-900">
-            Real Estate CRM
-          </span>
+          <BrandName className="text-base leading-5" />
           <span className="text-[10px] font-medium uppercase tracking-wider text-blue-600">
             {isSuperAdmin
               ? "Super Admin Portal"

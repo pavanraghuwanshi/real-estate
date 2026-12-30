@@ -6,6 +6,7 @@ import { Fraunces, Inter } from 'next/font/google';
 import './globals.css';
 import { NavigationProgress } from '@/components/ui/NavigationProgress';
 import { NumberInputScrollLock } from '@/components/ui/NumberInputScrollLock';
+import { CRM_NAME } from '@/lib/brand';
 import { isPlatformHost, normalizeHostname } from '@/lib/domains/normalize';
 import { getPageLoaderPropsForRequest, isPublicSitePath } from '@/services/pageLoaderService';
 
@@ -24,8 +25,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'Real Estate CRM & Admin Portal',
-  description: 'Enterprise Real Estate CRM - Phase 1: Authentication, Staff Management, Roles & Permissions',
+  title: `${CRM_NAME} | Property Management Suite`,
+  description: 'Manage properties, leads and teams in one place.',
 };
 
 const PLATFORM_HOSTS = [

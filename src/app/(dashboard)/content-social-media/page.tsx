@@ -10,7 +10,7 @@ import mongoose from "mongoose";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Social Media Content Hub | Real Estate CRM",
+  title: "Social Media Content Hub | B2HCRM",
   description: "Connect channels, schedule property walkthrough videos, and publish across social media networks.",
 };
 

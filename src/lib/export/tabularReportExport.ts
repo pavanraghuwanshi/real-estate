@@ -1,3 +1,4 @@
+import { CRM_NAME } from "@/lib/brand";
 export interface TabularReportColumn {
   label: string;
   excelWidth?: number;
@@ -449,7 +450,7 @@ export function buildTabularPdfBytes(
       );
       cmds.push(
         `BT /F2 14 Tf 1 1 1 rg ${marginX + 12} ${cursorY - 18} Td (${pdfEscape(
-          `Real Estate CRM - ${meta.title}`,
+          `${CRM_NAME} - ${meta.title}`,
         )}) Tj ET`,
       );
       const subText = [
@@ -523,7 +524,7 @@ export function buildTabularPdfBytes(
 
     cmds.push(
       `BT /F1 8 Tf 0.45 0.5 0.58 rg ${marginX} 18 Td (${pdfEscape(
-        `Real Estate CRM | ${meta.title} (${generatedAt})`,
+        `${CRM_NAME} | ${meta.title} (${generatedAt})`,
       )}) Tj ET`,
     );
     cmds.push(
