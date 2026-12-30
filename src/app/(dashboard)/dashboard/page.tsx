@@ -68,7 +68,7 @@ export default async function DashboardPage() {
       { href: '/website-management', allowed: hasPermission(role, 'website_cms', 'view') },
       {
         href: '/domains',
-        allowed: (isSuperAdmin || isAdmin) && hasPermission(role, 'website_cms', 'view'),
+        allowed: isSuperAdmin && hasPermission(role, 'website_cms', 'view'),
       },
       {
         href: '/staff',

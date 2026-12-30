@@ -1,7 +1,7 @@
 import React from "react";
 import { redirect } from "next/navigation";
 import { getServerAuthContext } from "@/lib/auth/session";
-import { hasPermission, isAgencyAdminRole } from "@/policies/permissionPolicy";
+import { hasPermission } from "@/policies/permissionPolicy";
 import { DomainsClient } from "./DomainsClient";
 
 export const dynamic = "force-dynamic";
@@ -19,10 +19,8 @@ export default async function DomainsPage() {
   }
 
   const roleSlug = authContext.role?.slug || "";
-  const isSuperAdmin = roleSlug === "super_admin";
-  const isAdmin = isAgencyAdminRole(roleSlug);
-
-  if (!isSuperAdmin && !isAdmin) {
+  // domains change the shared web server, so only the Super Admin handles them
+  if (roleSlug !== "super_admin") {
     redirect("/dashboard");
   }
 

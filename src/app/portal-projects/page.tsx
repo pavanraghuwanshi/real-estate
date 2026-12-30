@@ -1,6 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
 import {
   getPublicProjects,
@@ -13,6 +13,8 @@ import {
   serializeJsonLd,
 } from "@/lib/seo/portalMetadata";
 import { PublicProjectsClient } from "./PublicProjectsClient";
+import { isUnknownAgency } from "@/lib/publicTenant";
+import { isPlatformHost } from "@/lib/domains/normalize";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { PublicFooter } from "@/components/layout/PublicFooter";
 import { SiteShell } from "@/components/portal/site-ui";
@@ -51,10 +53,14 @@ export default async function PublicProjectsPage({
 }: PublicProjectsPageProps) {
   const resolvedSearchParams = await searchParams;
   const headerList = await headers();
-  const host = headerList.get("host") || "";
+  const host = (headerList.get("x-forwarded-host") || headerList.get("host") || "").split(",")[0].trim();
+  // a client's own domain only ever shows that client, whatever ?agency= says
+  const domainTenant = isPlatformHost(host) ? null : await resolveAdminByHostOrSlug(host);
 
   // 1. Explicit URL query parameter has HIGHEST priority (?agency=prasad or ?adminId=...)
-  const tenantFromQuery = resolvedSearchParams.agency
+  const tenantFromQuery = domainTenant
+    ? domainTenant
+    : resolvedSearchParams.agency
     ? await resolveAdminByHostOrSlug(resolvedSearchParams.agency)
     : resolvedSearchParams.adminId
       ? await resolveAdminByHostOrSlug(resolvedSearchParams.adminId)
@@ -66,6 +72,7 @@ export default async function PublicProjectsPage({
     : null;
 
   const agencyBranding = tenantFromQuery || tenantFromHost || null;
+  if (isUnknownAgency({ agency: resolvedSearchParams.agency, host, resolved: tenantFromQuery })) notFound();
 
   if (
     !resolvedSearchParams.agency &&

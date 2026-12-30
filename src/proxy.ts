@@ -26,6 +26,8 @@ const PUBLIC_PATHS = [
   "/api/forms/submit",
   "/api/public",
   "/api/files",
+  // The server's domain helper; the handler checks its own secret token.
+  "/api/internal/domain-worker",
   // Meta calls this directly; the handler checks the verify token / signature itself.
   "/api/whatsapp/webhook",
   // Handler checks the session itself; "exit preview" must work after the session ends.

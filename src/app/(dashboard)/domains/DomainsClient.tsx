@@ -25,6 +25,8 @@ import {
 } from "lucide-react";
 import { TrashToggleButton } from "@/components/ui/TrashToggleButton";
 import { toast } from "sonner";
+import { DomainServerCell, DomainSetupHelp, type DomainSetupInfo } from "./DomainServerStatus";
+import type { DomainServerStatus } from "@/models/AgencyDomain";
 import { isPlatformHost, normalizeHostname } from "@/lib/domains/normalize";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { hasPermission } from "@/policies/permissionPolicy";
@@ -55,6 +57,10 @@ export interface DomainItem {
   hostname: string;
   isPrimary: boolean;
   isActive: boolean;
+  serverStatus?: DomainServerStatus;
+  serverMessage?: string;
+  serverAlias?: string;
+  serverCheckedAt?: string;
   createdAt: string;
   updatedAt?: string;
 }
@@ -188,6 +194,7 @@ export function DomainsClient({
   // List state
   const [domains, setDomains] = useState<DomainItem[]>([]);
   const [agencies, setAgencies] = useState<AgencyOption[]>([]);
+  const [setup, setSetup] = useState<DomainSetupInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -264,6 +271,7 @@ export function DomainsClient({
               : [];
 
         setDomains(domainList);
+        if (payload?.setup) setSetup(payload.setup);
 
         if (isSuperAdmin) {
           const rawAgencies =
@@ -346,6 +354,30 @@ export function DomainsClient({
     return () => clearTimeout(timer);
   }, [fetchDomainsAndAgencies]);
 
+  const handleSetup = async (domainId: string, name: string) => {
+    setBusyDomainId(domainId);
+    try {
+      const res = await fetch(`/api/domains/${domainId}/setup`, { method: "POST" });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || "Failed to set up the domain");
+      if (json.data?.serverStatus === "dns") toast.warning(`"${name}" is waiting for its DNS record.`);
+      else toast.success(`DNS is correct. "${name}" goes live in a few minutes.`);
+      await fetchDomainsAndAgencies(true);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to set up the domain");
+    } finally {
+      setBusyDomainId(null);
+    }
+  };
+
+  // keep looking while the server is working on a domain
+  const working = !showTrash && domains.some((d) => d.serverStatus === "queued");
+  useEffect(() => {
+    if (!working) return;
+    const timer = setInterval(() => void fetchDomainsAndAgencies(true), 15_000);
+    return () => clearInterval(timer);
+  }, [working, fetchDomainsAndAgencies]);
+
   useEffect(() => {
     if (!activeInfoPopup) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -402,7 +434,8 @@ export function DomainsClient({
       setIsPrimaryNew(false);
       setHostnameTouched(false);
       setFormSubmitted(false);
-      await fetchDomainsAndAgencies(true);
+      if (setup?.ready && json.data?.id) await handleSetup(json.data.id, normalized);
+      else await fetchDomainsAndAgencies(true);
     } catch (err: any) {
       toast.error(err.message || "Failed to add custom domain");
     } finally {
@@ -778,6 +811,8 @@ export function DomainsClient({
       </section>
       )}
 
+      {setup && <DomainSetupHelp setup={setup} />}
+
       {/* Domains Table Card */}
       <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
         {/* Toolbar: Search & Filters */}
@@ -924,6 +959,12 @@ export function DomainsClient({
                     scope="col"
                     className="whitespace-nowrap px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-600"
                   >
+                    Website &amp; SSL
+                  </th>
+                  <th
+                    scope="col"
+                    className="whitespace-nowrap px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-600"
+                  >
                     Created
                   </th>
                   <th
@@ -1019,6 +1060,17 @@ export function DomainsClient({
                             <XCircle className="h-3 w-3 text-slate-400" aria-hidden="true" />
                             Inactive
                           </span>
+                        )}
+                      </td>
+
+                      <td className="px-4 py-3.5">
+                        {!showTrash && (
+                          <DomainServerCell
+                            domain={domain}
+                            busy={isBusy}
+                            canSetup={Boolean(setup?.ready) && canEdit}
+                            onSetup={() => handleSetup(domain._id, domain.hostname)}
+                          />
                         )}
                       </td>
 
@@ -1215,12 +1267,9 @@ export function DomainsClient({
                   </h4>
                   <ol className="mt-1 list-decimal space-y-1 pl-4 text-xs leading-relaxed text-slate-600">
                     <li>Assign the domain to an agency here.</li>
+                    <li>The client adds the DNS record shown on this page.</li>
+                    <li>DNS is checked every 5 minutes. Once correct, the website and SSL are set up automatically.</li>
                     <li>Ensure properties are Available &amp; Published on Website.</li>
-                    <li>
-                      Infra points DNS + reverse proxy (
-                      <span className="font-mono text-slate-800">Host</span> /{" "}
-                      <span className="font-mono text-slate-800">X-Forwarded-Host</span>) + SSL.
-                    </li>
                   </ol>
                 </div>
               </div>

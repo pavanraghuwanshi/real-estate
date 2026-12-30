@@ -84,10 +84,14 @@ import {
   PATCH as patchDomainHandler,
   DELETE as deleteDomainHandler,
 } from '@/app/api/domains/[id]/route';
+import { POST as setupDomainHandler } from '@/app/api/domains/[id]/setup/route';
+import { POST as restoreDomainHandler } from '@/app/api/domains/[id]/restore/route';
 import { GET as publicPropertiesHandler } from '@/app/api/public/properties/route';
 import { GET as publicPropertyDetailHandler } from '@/app/api/public/properties/[slug]/route';
 import { POST as publicInquiriesHandler } from '@/app/api/public/inquiries/route';
 import { DomainServiceError } from '@/services/domainService';
+
+const ALL_CMS = [{ module: 'website_cms', actions: ['view', 'create', 'edit', 'delete'] }];
 
 describe('Integration: Custom Domains API & Multi-Tenant Public Route Isolation', () => {
   const superAdminId = new mongoose.Types.ObjectId().toString();
@@ -118,36 +122,32 @@ describe('Integration: Custom Domains API & Multi-Tenant Public Route Isolation'
       expect(forbiddenRes.status).toBe(403);
     });
 
-    it('scopes admin GET/POST /api/domains to their own agencyId while allowing super_admin cross-agency access', async () => {
-      // Admin listing ignores ?agencyId=agency2Id and ?includeAgencies=true
-      mockGetAuthenticatedContext.mockResolvedValueOnce({
-        user: { _id: agency1Id },
-        role: { slug: 'admin' },
-      });
-      mockListDomains.mockResolvedValueOnce({
-        domains: [{ id: domain1Id, agencyId: agency1Id, hostname: 'portal.agency1.com' }],
-        total: 1,
-        page: 1,
-        limit: 20,
-        totalPages: 1,
-      });
+    it('is closed to agency admins: the web server is shared, so only the Super Admin handles domains', async () => {
+      mockGetAuthenticatedContext.mockResolvedValue({ user: { _id: agency1Id }, role: { slug: 'admin', permissions: ALL_CMS } });
+      mockGetDomainById.mockResolvedValue({ id: domain1Id, agencyId: agency1Id, hostname: 'portal.agency1.com' });
+      const url = `http://localhost:3000/api/domains/${domain1Id}`;
+      const ctx = { params: Promise.resolve({ id: domain1Id }) };
+      const json = (method: string, body: object) =>
+        ({ method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) as any;
+      const answers = [
+        await listDomainsHandler(new NextRequest('http://localhost:3000/api/domains')),
+        await createDomainHandler(new NextRequest('http://localhost:3000/api/domains', json('POST', { hostname: 'a.com' }))),
+        await getDomainHandler(new NextRequest(url), ctx),
+        await patchDomainHandler(new NextRequest(url, json('PATCH', { isActive: false })), ctx),
+        await deleteDomainHandler(new NextRequest(url, { method: 'DELETE' }), ctx),
+        await setupDomainHandler(new NextRequest(`${url}/setup`, { method: 'POST' }), ctx),
+        await restoreDomainHandler(new NextRequest(`${url}/restore`, { method: 'POST' }), ctx),
+      ];
+      expect(answers.map((r) => r!.status)).toEqual([403, 403, 403, 403, 403, 403, 403]);
+      expect(mockListDomains).not.toHaveBeenCalled();
+      expect(mockDeleteDomain).not.toHaveBeenCalled();
+    });
 
-      const adminListRes = await listDomainsHandler(
-        new NextRequest(
-          `http://localhost:3000/api/domains?agencyId=${agency2Id}&includeAgencies=true`,
-        ),
-      );
-      expect(adminListRes.status).toBe(200);
-      expect(mockListDomains).toHaveBeenCalledWith(
-        expect.objectContaining({ agencyId: agency1Id }),
-      );
-      const adminListJson = await adminListRes.json();
-      expect(adminListJson.data.agencies).toBeUndefined();
-
+    it('lets super_admin list any agency', async () => {
       // Super Admin can filter by agency2Id and request includeAgencies=true
       mockGetAuthenticatedContext.mockResolvedValueOnce({
         user: { _id: superAdminId },
-        role: { slug: 'super_admin' },
+        role: { slug: 'super_admin', permissions: ALL_CMS },
       });
       mockListDomains.mockResolvedValueOnce({
         domains: [{ id: domain2Id, agencyId: agency2Id, hostname: 'portal.agency2.com' }],
@@ -187,39 +187,11 @@ describe('Integration: Custom Domains API & Multi-Tenant Public Route Isolation'
       expect(superListJson.data.agencies).toHaveLength(1);
     });
 
-    it('locks POST /api/domains agencyId for admin and returns 409 on duplicate hostname', async () => {
-      mockGetAuthenticatedContext.mockResolvedValueOnce({
-        user: { _id: agency1Id },
-        role: { slug: 'admin' },
-      });
-      mockCreateDomain.mockResolvedValueOnce({
-        id: domain1Id,
-        agencyId: agency1Id,
-        hostname: 'portal.agency1.com',
-        isPrimary: true,
-        isActive: true,
-      });
-
-      const createRes = await createDomainHandler(
-        new NextRequest('http://localhost:3000/api/domains', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({
-            agencyId: agency2Id, // should be ignored for admin
-            hostname: 'portal.agency1.com',
-            isPrimary: true,
-          }),
-        }),
-      );
-      expect(createRes.status).toBe(201);
-      expect(mockCreateDomain).toHaveBeenCalledWith(
-        expect.objectContaining({ agencyId: agency1Id, hostname: 'portal.agency1.com' }),
-      );
-
+    it('returns 409 on duplicate hostname', async () => {
       // Duplicate hostname -> 409
       mockGetAuthenticatedContext.mockResolvedValueOnce({
         user: { _id: superAdminId },
-        role: { slug: 'super_admin' },
+        role: { slug: 'super_admin', permissions: ALL_CMS },
       });
       mockCreateDomain.mockRejectedValueOnce(
         new DomainServiceError('Hostname "portal.agency1.com" is already registered.', 409),
@@ -238,75 +210,11 @@ describe('Integration: Custom Domains API & Multi-Tenant Public Route Isolation'
       expect(dupRes.status).toBe(409);
     });
 
-    it('prevents admin from managing another agency domain on /api/domains/[id] and allows super_admin', async () => {
-      // Admin tries to GET / PATCH / DELETE agency2's domain -> 403
-      mockGetAuthenticatedContext.mockResolvedValue({
-        user: { _id: agency1Id },
-        role: { slug: 'admin' },
-      });
-      mockGetDomainById.mockResolvedValue({
-        id: domain2Id,
-        agencyId: agency2Id,
-        hostname: 'portal.agency2.com',
-        isPrimary: false,
-        isActive: true,
-      });
-
-      const getOther = await getDomainHandler(
-        new NextRequest(`http://localhost:3000/api/domains/${domain2Id}`),
-        { params: Promise.resolve({ id: domain2Id }) },
-      );
-      expect(getOther!.status).toBe(403);
-
-      const patchOther = await patchDomainHandler(
-        new NextRequest(`http://localhost:3000/api/domains/${domain2Id}`, {
-          method: 'PATCH',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ isActive: false }),
-        }),
-        { params: Promise.resolve({ id: domain2Id }) },
-      );
-      expect(patchOther!.status).toBe(403);
-
-      const deleteOther = await deleteDomainHandler(
-        new NextRequest(`http://localhost:3000/api/domains/${domain2Id}`, {
-          method: 'DELETE',
-        }),
-        { params: Promise.resolve({ id: domain2Id }) },
-      );
-      expect(deleteOther!.status).toBe(403);
-
-      // Admin promotes their own domain to primary via PATCH { isPrimary: true }
-      mockGetDomainById.mockResolvedValueOnce({
-        id: domain1Id,
-        agencyId: agency1Id,
-        hostname: 'portal.agency1.com',
-        isPrimary: false,
-        isActive: true,
-      });
-      mockSetPrimaryDomain.mockResolvedValueOnce({
-        id: domain1Id,
-        agencyId: agency1Id,
-        hostname: 'portal.agency1.com',
-        isPrimary: true,
-        isActive: true,
-      });
-
-      const promoteRes = await patchDomainHandler(
-        new NextRequest(`http://localhost:3000/api/domains/${domain1Id}`, {
-          method: 'PATCH',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ isPrimary: true }),
-        }),
-        { params: Promise.resolve({ id: domain1Id }) },
-      );
-      expect(promoteRes!.status).toBe(200);
-      expect(mockSetPrimaryDomain).toHaveBeenCalledWith(domain1Id);
-
+    it('allows super_admin to delete a domain', async () => {
       // Super Admin can delete agency2's domain
       mockGetAuthenticatedContext.mockResolvedValueOnce({
         user: { _id: superAdminId },
-        role: { slug: 'super_admin' },
+        role: { slug: 'super_admin', permissions: ALL_CMS },
       });
       mockGetDomainById.mockResolvedValueOnce({
         id: domain2Id,

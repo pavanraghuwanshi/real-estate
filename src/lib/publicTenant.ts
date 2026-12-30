@@ -39,6 +39,21 @@ export async function resolvePublicRequestAdminId(
   return { adminId: tenant.adminId };
 }
 
+/**
+ * A public page must never fall back to every agency's data: true when the
+ * link names an agency that does not exist, or the visitor came through a
+ * domain that belongs to nobody. The bare platform address stays allowed.
+ */
+export function isUnknownAgency(options: {
+  agency?: string;
+  host: string;
+  resolved: { adminId: string } | null | undefined;
+}): boolean {
+  if (options.resolved) return false;
+  const host = normalizeHostname(options.host);
+  return Boolean(options.agency) || Boolean(host && !isPlatformHost(host));
+}
+
 /** Tiny in-memory fixed-window limiter for anonymous public endpoints. */
 const buckets = new Map<string, { count: number; resetAt: number }>();
 

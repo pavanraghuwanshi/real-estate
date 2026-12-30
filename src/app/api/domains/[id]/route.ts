@@ -13,7 +13,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const ALLOWED_ROLES = new Set(["super_admin", "admin"]);
+const ALLOWED_ROLES = new Set(["super_admin"]);
 
 async function authorizeDomainAccess(
   req: NextRequest,
@@ -38,7 +38,7 @@ async function authorizeDomainAccess(
   if (!roleSlug || !ALLOWED_ROLES.has(roleSlug)) {
     return {
       error: errorResponse(
-        "Forbidden: Only administrators can manage custom domains",
+        "Forbidden: Only the Super Admin can manage custom domains",
         403,
       ),
     };
@@ -49,17 +49,7 @@ async function authorizeDomainAccess(
     return { error: errorResponse("Domain not found", 404) };
   }
 
-  const isSuperAdmin = roleSlug === "super_admin";
-  if (!isSuperAdmin && existing.agencyId !== String(authContext.user._id)) {
-    return {
-      error: errorResponse(
-        "Forbidden: You can only manage domains belonging to your own agency",
-        403,
-      ),
-    };
-  }
-
-  return { authContext, existing, isSuperAdmin };
+  return { authContext, existing };
 }
 
 /**

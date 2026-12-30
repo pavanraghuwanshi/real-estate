@@ -93,6 +93,7 @@ export default async function PublicPropertiesPage({
         : null;
 
     agencyBranding = tenantFromQuery || tenantFromHost || null;
+    if (resolvedSearchParams.agency && !tenantFromQuery) notFound();
 
     targetAdminId =
       agencyBranding?.adminId || resolvedSearchParams.adminId || undefined;

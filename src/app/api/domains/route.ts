@@ -6,6 +6,7 @@ import { SoftDeletedDuplicateError, softDeleteConflictResponse } from "@/lib/sof
 import { connectToDatabase } from "@/lib/mongodb/db";
 import { User } from "@/models/User";
 import { Role } from "@/models/Role";
+import { getDomainSetupInfo } from "@/services/domainSetupService";
 import {
   createDomain,
   DomainServiceError,
@@ -14,13 +15,12 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const ALLOWED_ROLES = new Set(["super_admin", "admin"]);
+const ALLOWED_ROLES = new Set(["super_admin"]);
 
 /**
  * GET /api/domains
  * Lists custom domains with filtering & pagination.
- * - Admin: strictly scoped to their own agencyId.
- * - SuperAdmin: can filter by any agencyId and optionally fetch ?includeAgencies=true.
+ * Super Admin only; can filter by any agencyId and optionally fetch ?includeAgencies=true.
  */
 export async function GET(req: NextRequest) {
   try {
@@ -36,18 +36,14 @@ export async function GET(req: NextRequest) {
     const roleSlug = authContext.role?.slug;
     if (!roleSlug || !ALLOWED_ROLES.has(roleSlug)) {
       return errorResponse(
-        "Forbidden: Only administrators can manage custom domains",
+        "Forbidden: Only the Super Admin can manage custom domains",
         403,
       );
     }
 
-    const isSuperAdmin = roleSlug === "super_admin";
     const { searchParams } = new URL(req.url);
 
-    const requestedAgencyId = searchParams.get("agencyId") || undefined;
-    const agencyId = isSuperAdmin
-      ? requestedAgencyId
-      : String(authContext.user._id);
+    const agencyId = searchParams.get("agencyId") || undefined;
 
     const search = searchParams.get("search") || undefined;
     const isActiveParam = searchParams.get("isActive");
@@ -86,7 +82,7 @@ export async function GET(req: NextRequest) {
         }>
       | undefined;
 
-    if (isSuperAdmin && includeAgencies) {
+    if (includeAgencies) {
       await connectToDatabase();
       const adminRoles = await Role.find({
         slug: { $in: ["admin", "super_admin"] },
@@ -116,6 +112,7 @@ export async function GET(req: NextRequest) {
     return jsonResponse(
       {
         domains: result.domains,
+        setup: getDomainSetupInfo(),
         ...(agencies ? { agencies } : {}),
       },
       200,
@@ -147,8 +144,7 @@ export async function GET(req: NextRequest) {
 /**
  * POST /api/domains
  * Creates a new custom domain mapping.
- * - Admin: can only create for their own agencyId.
- * - SuperAdmin: can specify agencyId (defaults to their own if omitted).
+ * Super Admin only; agencyId defaults to their own if omitted.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -164,12 +160,11 @@ export async function POST(req: NextRequest) {
     const roleSlug = authContext.role?.slug;
     if (!roleSlug || !ALLOWED_ROLES.has(roleSlug)) {
       return errorResponse(
-        "Forbidden: Only administrators can create custom domains",
+        "Forbidden: Only the Super Admin can create custom domains",
         403,
       );
     }
 
-    const isSuperAdmin = roleSlug === "super_admin";
     const body = await req.json().catch(() => null);
 
     if (!body || typeof body !== "object") {
@@ -182,11 +177,10 @@ export async function POST(req: NextRequest) {
       return errorResponse("Hostname is required", 400);
     }
 
-    const targetAgencyId = isSuperAdmin
-      ? typeof body.agencyId === "string" && body.agencyId.trim()
+    const targetAgencyId =
+      typeof body.agencyId === "string" && body.agencyId.trim()
         ? body.agencyId.trim()
-        : String(authContext.user._id)
-      : String(authContext.user._id);
+        : String(authContext.user._id);
 
     const created = await createDomain({
       agencyId: targetAgencyId,

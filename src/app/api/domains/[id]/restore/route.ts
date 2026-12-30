@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { getAuthenticatedContext } from "@/lib/auth/session";
-import { getAgencyAdminId, hasPermission, isAgencyAdminRole } from "@/policies/permissionPolicy";
+import { hasPermission } from "@/policies/permissionPolicy";
 import { DomainServiceError, getDomainById, restoreDomain } from "@/services/domainService";
 import { jsonResponse, errorResponse } from "@/lib/apiResponse";
 
@@ -16,6 +16,10 @@ export async function POST(
       return errorResponse("Unauthorized", 401);
     }
 
+    if (authContext.role?.slug !== "super_admin") {
+      return errorResponse("Forbidden: Only the Super Admin can restore custom domains", 403);
+    }
+
     if (!hasPermission(authContext.role, "website_cms", "create")) {
       return errorResponse("Forbidden: You lack permission to restore custom domains", 403);
     }
@@ -24,13 +28,6 @@ export async function POST(
     const existing = await getDomainById(id);
     if (!existing) {
       return errorResponse("Domain not found", 404);
-    }
-
-    const isSuperAdmin = authContext.role.slug === "super_admin";
-    const isAdmin = isAgencyAdminRole(authContext.role.slug);
-    const agencyAdminId = getAgencyAdminId(authContext.user, authContext.role.slug);
-    if (!isSuperAdmin && (!isAdmin || existing.agencyId !== agencyAdminId)) {
-      return errorResponse("Forbidden: Cannot restore another agency's domain", 403);
     }
 
     const restored = await restoreDomain(id);

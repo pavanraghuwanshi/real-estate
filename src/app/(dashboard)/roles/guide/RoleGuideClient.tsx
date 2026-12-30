@@ -95,7 +95,7 @@ const ROLE_DEFINITIONS: RoleDefinition[] = [
       'Create and manage Staff (/staff) strictly within own parentAdminId directory and allowedSubRoles',
       'Configure Staff permissions (/roles) up to own Admin Ceiling',
       'Full agency CRM & inventory routes: /leads, /appointments, /client-confirmations, /client-information, /lead-social-media (Admin-only in Sidebar), /properties, /projects, /bookings, /owners, /inquiries',
-      'Manage agency Website Management (/website-management), Custom Domains (/domains), Master Settings (/master-settings), and Audit Logs (/audit-logs)',
+      'Manage agency Website Management (/website-management), Master Settings (/master-settings), and Audit Logs (/audit-logs)',
     ],
     restrictionsAndCeiling: [
       'Strict Admin Ceiling: can only grant modules and actions they themselves possess (existing pre-granted staff permissions are preserved unless revoked)',
@@ -113,7 +113,7 @@ const ROLE_DEFINITIONS: RoleDefinition[] = [
     comparison: {
       userStaffManagement: 'Manages own Staff (/staff) within allowedSubRoles',
       permissionCeiling: 'Bounded by grants from Super Admin; enforces ceiling on Staff',
-      propertiesCms: 'Full Properties, Projects, Owners, Website CMS & Domains',
+      propertiesCms: 'Full Properties, Projects, Owners, Website CMS',
       leadsPipelines: 'Full Leads, Enquiries, Appointments, Bookings & Social Media',
       systemAudit: 'Agency Staff Roles (/roles), Master Settings & Audit Logs',
     },
@@ -267,7 +267,7 @@ const ROLE_DEFINITIONS: RoleDefinition[] = [
       'Access dashboard overview (/dashboard)',
     ],
     restrictionsAndCeiling: [
-      'Custom Domains (/domains) is restricted to Super Admin and Admin only',
+      'Custom Domains (/domains) is restricted to Super Admin only',
       'No baseline access to leads, staff_users, audit_logs, or master_settings',
     ],
     baselinePermissions: [

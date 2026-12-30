@@ -1,6 +1,7 @@
+import crypto from "node:crypto";
 import mongoose, { FilterQuery } from "mongoose";
 import { connectToDatabase } from "@/lib/mongodb/db";
-import { AgencyDomain, IAgencyDomainDocument } from "@/models/AgencyDomain";
+import { AgencyDomain, type DomainServerStatus, IAgencyDomainDocument } from "@/models/AgencyDomain";
 import { User } from "@/models/User";
 import "@/models/Role";
 import { getWebsiteSettingsByAdminId } from "@/services/websiteSettingService";
@@ -49,6 +50,10 @@ export interface AgencyDomainDTO {
   isPrimary: boolean;
   isActive: boolean;
   agency?: AgencyDomainAgencyInfo | null;
+  serverStatus: DomainServerStatus;
+  serverMessage: string;
+  serverAlias: string;
+  serverCheckedAt: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -138,6 +143,10 @@ function serializeDomain(doc: any): AgencyDomainDTO {
           agencySlug: populatedAgency.agencySlug || "",
         }
       : null,
+    serverStatus: doc.serverStatus || "none",
+    serverMessage: doc.serverMessage || "",
+    serverAlias: doc.serverAlias || "",
+    serverCheckedAt: doc.serverCheckedAt ? new Date(doc.serverCheckedAt).toISOString() : "",
     createdAt: doc.createdAt ? new Date(doc.createdAt).toISOString() : "",
     updatedAt: doc.updatedAt ? new Date(doc.updatedAt).toISOString() : "",
   };
@@ -427,6 +436,12 @@ export async function updateDomain(
   if (input.hostname !== undefined) {
     const nextHostname = validateAndNormalizeHostname(input.hostname);
     if (nextHostname !== previousHostname) {
+      if (!["none", "dns"].includes(existing.serverStatus || "none")) {
+        throw new DomainServiceError(
+          "This domain is already set up on the server. Remove it and add the new one instead.",
+          409,
+        );
+      }
       const conflict = await AgencyDomain.findOne({
         hostname: nextHostname,
         _id: { $ne: existing._id },
@@ -511,6 +526,10 @@ export async function deleteDomain(id: string): Promise<AgencyDomainDTO> {
         isActive: false,
         isPrimary: false,
         deletedAt: new Date(),
+        // the server helper takes its Apache file and certificate away
+        serverStatus: "removing",
+        serverJob: crypto.randomUUID(),
+        serverMessage: "",
       },
     },
     { new: true },
@@ -542,6 +561,8 @@ export async function restoreDomain(id: string): Promise<AgencyDomainDTO> {
         isActive: true,
         deletedAt: null,
         deletedBy: null,
+        serverStatus: "none",
+        serverMessage: "",
       },
     },
     { new: true },

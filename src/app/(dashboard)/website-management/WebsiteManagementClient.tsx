@@ -506,7 +506,7 @@ export function WebsiteManagementClient({
                       <span className="size-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                       <span className="text-slate-700 font-medium">Custom Domain Connected:</span>
                       <span className="font-mono font-bold text-emerald-800 break-all">{portal.customDomain}</span>
-                      {portal.customDomains && portal.customDomains.length > 1 && (
+                      {isSuperAdmin && portal.customDomains && portal.customDomains.length > 1 && (
                         <Link
                           href="/domains"
                           className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-semibold text-[10px] transition"

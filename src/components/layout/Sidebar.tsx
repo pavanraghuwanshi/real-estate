@@ -107,7 +107,7 @@ export function Sidebar({ user }: SidebarProps) {
       href: "/domains",
       icon: Link2,
       active: pathname.startsWith("/domains"),
-      visible: (isSuperAdmin || isAdmin) && can("website_cms"),
+      visible: isSuperAdmin && can("website_cms"),
     },
     {
       name: "Legal Pages",

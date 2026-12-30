@@ -1,0 +1,13 @@
+# Settings of the CRM domain helper. Lives at /etc/crm-domains.conf, readable by root only.
+
+# Where the CRM runs on this server (the address Apache already proxies to)
+CRM_URL=http://127.0.0.1:3000
+
+# Same value as DOMAIN_WORKER_TOKEN in the CRM's .env
+DOMAIN_WORKER_TOKEN=
+
+# Let's Encrypt sends expiry warnings here
+LETSENCRYPT_EMAIL=
+
+# Domains the CRM may never touch, e.g. your other apps (comma separated)
+PROTECTED_DOMAINS=
