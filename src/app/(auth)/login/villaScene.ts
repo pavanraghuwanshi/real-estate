@@ -899,39 +899,36 @@ export function createVillaScene(
   }
 
   // ---------- Bedroom wall clock (live IST time) ----------
-  // Walnut rim, cream face with brass markers, slim hands and a sweeping brass second hand,
+  // Walnut rim, cream face with hour numbers, slim hands and a sweeping brass second hand,
   // hung centred above the bed on the master bedroom's back wall, the focal point through the glass.
   const clock = new THREE.Group();
   {
-    const R = 0.45; // statement size; kept below the ceiling line so it shows from outside
+    const R = 0.56; // statement size; kept below the ceiling line so it shows from outside
     const faceTex = (() => {
       const el = document.createElement('canvas');
-      el.width = el.height = 512;
+      el.width = el.height = 1024;
       const c = el.getContext('2d')!;
+      c.scale(2, 2); // drawn in 512 units
       const m = 256;
       const face = c.createRadialGradient(m, m * 0.8, 40, m, m, m);
-      face.addColorStop(0, '#f8f3ea');
-      face.addColorStop(1, '#e9e0d0');
+      face.addColorStop(0, '#ffffff');
+      face.addColorStop(1, '#f6f1e8');
       c.fillStyle = face;
       c.fillRect(0, 0, 512, 512);
-      for (let i = 0; i < 60; i++) {
-        const a = (i / 60) * Math.PI * 2;
-        const hour = i % 5 === 0;
-        const r0 = hour ? (i % 15 === 0 ? 176 : 188) : 212;
-        const r1 = 228;
-        c.strokeStyle = hour ? '#9a733c' : 'rgba(60,50,40,0.4)';
-        c.lineWidth = hour ? (i % 15 === 0 ? 16 : 10) : 3;
-        c.lineCap = 'round';
-        c.beginPath();
-        c.moveTo(m + Math.sin(a) * r0, m - Math.cos(a) * r0);
-        c.lineTo(m + Math.sin(a) * r1, m - Math.cos(a) * r1);
-        c.stroke();
-      }
-      c.fillStyle = 'rgba(80,65,50,0.55)';
-      c.font = '600 22px Georgia, "Times New Roman", serif';
+      // Only the hour numbers: big, heavy and near-black so they still read when zoomed out.
+      // Slightly condensed so 10, 11 and 12 fit side by side.
+      c.fillStyle = '#0d0a08';
+      c.font = '900 98px Arial, Helvetica, sans-serif';
       c.textAlign = 'center';
-      (c as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '6px';
-      c.fillText('IST', m + 3, m + 92);
+      c.textBaseline = 'middle';
+      for (let n = 1; n <= 12; n++) {
+        const a = (n / 12) * Math.PI * 2;
+        c.save();
+        c.translate(m + Math.sin(a) * 193, m - Math.cos(a) * 193 + 5);
+        c.scale(0.82, 1);
+        c.fillText(String(n), 0, 0);
+        c.restore();
+      }
       const t = track(new THREE.CanvasTexture(el));
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = aniso;
@@ -949,7 +946,7 @@ export function createVillaScene(
           roughness: 0.7,
           emissive: '#ffffff',
           emissiveMap: faceTex,
-          emissiveIntensity: 0.22,
+          emissiveIntensity: 0.45,
         })
       )
     );
@@ -964,15 +961,15 @@ export function createVillaScene(
       mesh.position.z = z;
       return mesh;
     };
-    const hourHand = hand(R * 0.52, 0.05, 0.06, 0.088, handMat);
-    const minuteHand = hand(R * 0.76, 0.032, 0.07, 0.095, handMat);
-    const secondHand = hand(R * 0.8, 0.012, 0.14, 0.102, brass);
+    const hourHand = hand(R * 0.36, 0.05, 0.06, 0.088, handMat);
+    const minuteHand = hand(R * 0.54, 0.032, 0.07, 0.095, handMat);
+    const secondHand = hand(R * 0.6, 0.012, 0.14, 0.102, brass);
     const cap = new THREE.Mesh(track(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 24)), brass);
     cap.rotation.x = Math.PI / 2;
     cap.position.z = 0.11;
     clock.add(rim, face, hourHand, minuteHand, secondHand, cap);
     rim.castShadow = true;
-    clock.position.set(5, UFb + 1.33, -4.83); // centred above the bed
+    clock.position.set(5, UFb + 1.37, -4.83); // centred above the bed
     clock.userData.hands = { hourHand, minuteHand, secondHand };
     villa.add(clock);
   }
