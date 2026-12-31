@@ -537,7 +537,7 @@ export function createVillaScene(
     C('furnDark', 0.18, 0.18, 0.05, x, GF0 + 0.72, -1.55);
   }
   // Plant
-  C('pot', 0.25, 0.2, 0.5, -7.4, GF0 + 0.25, 1.2);
+  C('pot', 0.25, 0.2, 0.5, -7.35, GF0 + 0.25, 1.15);
   // Glazing + sheer curtains
   glassWall(-8, 4, GF0, GF1, 2, 'x', 2.4);
   glassWall(-6, 2, GF0, GF1, 4, 'z', 2);
@@ -588,7 +588,7 @@ export function createVillaScene(
     C('shade', 0.12, 0.15, 0.22, x, UFb + 0.66, -4.5);
   }
   B('fabric', 0.85, 0.42, 0.85, 7.9, UFb + 0.21, -0.6);
-  C('pot', 0.22, 0.18, 0.45, 8.3, UFb + 0.22, -4.3);
+  C('pot', 0.22, 0.18, 0.45, 7.9, UFb + 0.22, -4.15);
   for (const x of [2.5, 5, 7.5]) for (const z of [-3.5, -0.5]) C('lamp', 0.06, 0.06, 0.02, x, UF1 - 0.05, z);
   glassWall(1, 8.85, UFb, UF1, 1.35, 'x', 1.95);
   glassWall(-4.85, 1.35, UFb, UF1, 8.85, 'z', 2.05);
@@ -756,8 +756,10 @@ export function createVillaScene(
   broadleaf(-4.5, -13, 7, 2.9);
   for (let z = 4.8; z <= 8; z += 1.05) shrub(-10.2, TOP, z, 1.1);
   for (let x = -9.8; x <= 3; x += 2.6) shrub(x + 1.3, 0, 10.2, 1);
-  shrub(-7.4, GF0 + 0.45, 1.2, 1.3); // indoor plants
-  shrub(8.3, UFb + 0.4, -4.3, 1.1);
+  // Indoor plants: leaves reach about 0.8 * size from the pot, so keep that much
+  // clearance or they poke through the curtains and glass.
+  shrub(-7.35, GF0 + 0.45, 1.15, 0.75);
+  shrub(7.9, UFb + 0.4, -4.15, 0.75);
 
   const leafGeo = track(new THREE.PlaneGeometry(1, 1));
   leafGeo.setAttribute('aCenter', new THREE.InstancedBufferAttribute(new Float32Array(cardCenters), 3));
