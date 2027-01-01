@@ -111,6 +111,13 @@ export function Sidebar({ user }: SidebarProps) {
       visible: (isSuperAdmin || isAdmin) && can("website_cms"),
     },
     {
+      name: "AI Integration",
+      href: "/ai-integration",
+      icon: LucideSparkles,
+      active: pathname.startsWith("/ai-integration"),
+      visible: isSuperAdmin || isAdmin,
+    },
+    {
       name: "Legal Pages",
       href: "/legal-pages",
       icon: Scale,

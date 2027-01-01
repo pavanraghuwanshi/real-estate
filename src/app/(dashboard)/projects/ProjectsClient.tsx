@@ -82,6 +82,9 @@ import {
   type ProjectDetailsForm,
   type ProjectFormOptions,
 } from "@/lib/projectDetailsForm";
+import { AiProjectAssistant, type AiProjectResult } from "@/components/projects/AiProjectAssistant";
+import { pdfPageChoices } from "@/lib/ai/projectDraft";
+import { PLAN_KINDS, type PlanKind } from "@/lib/projectContent";
 import { ProjectDetailsFields } from "./ProjectDetailsFields";
 import { ProjectTypesField } from "./ProjectTypesField";
 import { FieldLabel, WebsiteTick, type Tick } from "./projectFormFields";
@@ -144,6 +147,17 @@ export function ProjectsClient({
   const [statusFilter, setStatusFilter] = useState(searchParams.get("constructionStatus") || "ALL");
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  // the brochure dialog: read by AI, or directly without AI
+  const [assistantMode, setAssistantMode] = useState<"ai" | "direct" | null>(null);
+  // set while the create form holds values read from a brochure
+  const [aiReview, setAiReview] = useState<{
+    byAi: boolean;
+    missing: string[];
+    written: string[];
+    checks: string[];
+    pictures: Array<{ url: string; label: string }>;
+  } | null>(null);
+  const [aiReviewed, setAiReviewed] = useState(false);
   const [exportingFormat, setExportingFormat] =
     useState<ExportReportFormat | null>(null);
   const [isStructureModalOpen, setIsStructureModalOpen] = useState(false);
@@ -912,8 +926,105 @@ export function ProjectsClient({
     }
   };
 
+  const resetCreateForm = () => {
+    setUploadedCoverImage("");
+    setUploadedCoverShowOnWebsite(true);
+    setUploadedProjectImages([]);
+    setUploadedFeatureImages([]);
+    setUploadedBrochureUrl("");
+    setUploadedPdfPublicPages([]);
+    setUploadedPdfShowcasePage(1);
+    setUploadedPdfPageNotes([]);
+    setFormData({
+      name: "",
+      developerName: "",
+      projectType: projectTypeSelectOptions[0]?.label || "Residential",
+      constructionStatus: projectStatusSelectOptions[0]?.label || "Under Construction",
+      city: "Bengaluru",
+      address: "",
+      googleMapsEmbedUrl: "",
+      socialMediaUrls: [],
+      aboutUs: "",
+      reraNumber: "",
+      carpetArea: "",
+      areaDescription: "",
+      pricingMode: "overall",
+      price: "",
+      pricePerUnitArea: "",
+      priceNote: "",
+      furnishing: "Unfurnished",
+      amenities: [],
+      isPublishedOnWebsite: true,
+      websiteTemplate: "inherit",
+    });
+    setCreateValidationError(false);
+    setAiReview(null);
+    setAiReviewed(false);
+  };
+
+  /** Puts what was read from a brochure into the create form, for staff to check. */
+  const applyAiResult = ({ draft, pictures, brochureUrl, websiteTemplate, byAi }: AiProjectResult) => {
+    resetCreateForm();
+    const cover = pictures.find((p) => p.use === "cover")?.url || "";
+    const empty = emptyProjectDetails();
+    setFormData((prev) => ({ ...prev, ...draft.form, websiteTemplate }));
+    setDetails({
+      ...empty,
+      ...draft.details,
+      content: {
+        ...draft.details.content,
+        plans: pictures
+          .filter((p) => (PLAN_KINDS as readonly string[]).includes(p.use))
+          .map((p) => ({ kind: p.use as PlanKind, title: p.title, imageUrl: p.url, pdfUrl: "", showOnWebsite: true })),
+        gallery: pictures
+          .filter((p) => p.use === "gallery")
+          .map((p) => ({ kind: "photo" as const, url: p.url, caption: p.title, showOnWebsite: true })),
+      },
+    });
+    setUploadedCoverImage(cover);
+    setUploadedProjectImages(cover ? [cover] : []);
+    setUploadedBrochureUrl(brochureUrl);
+    const features = pictures.filter((p) => p.use === "feature");
+    const pages = pdfPageChoices(pictures);
+    setUploadedFeatureImages(
+      features
+        // the PDF design shows the chosen pages and the features together: not the same picture twice
+        .filter((p) => websiteTemplate !== "pdf" || p.source !== "page" || !pages.publicPages.includes(p.number))
+        .map((p) => ({ title: p.title, imageUrl: p.url, showOnWebsite: true })),
+    );
+    if (brochureUrl) {
+      setUploadedPdfPublicPages(pages.publicPages);
+      setUploadedPdfShowcasePage(pages.showcasePage);
+      setUploadedPdfPageNotes(pages.notes);
+    }
+    setAiReview({
+      byAi,
+      missing: draft.missing,
+      written: draft.written,
+      checks: draft.checks,
+      pictures: [
+        ...(cover ? [{ url: cover, label: "Cover" }] : []),
+        ...features.map((p, i) => ({ url: p.url, label: p.title || `Feature ${i + 1}` })),
+      ],
+    });
+    setCreateValidationError(!draft.form.name || !draft.form.developerName || !draft.form.city || !draft.form.address);
+    setAssistantMode(null);
+    void loadFormOptions();
+    setIsCreateModalOpen(true);
+  };
+
+  const closeCreateModal = () => {
+    setIsCreateModalOpen(false);
+    // a manual project must not start with what the AI found for another one
+    if (aiReview) resetCreateForm();
+  };
+
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (aiReview && (!formData.projectType || !formData.constructionStatus)) {
+      toast.error("Choose the project type and construction status");
+      return;
+    }
     if (
       !formData.name.trim() ||
       !formData.developerName.trim() ||
@@ -996,36 +1107,7 @@ export function ProjectsClient({
 
       toast.success(`Project ${json.data.projectId} created successfully`);
       setIsCreateModalOpen(false);
-      setUploadedCoverImage("");
-      setUploadedCoverShowOnWebsite(true);
-      setUploadedProjectImages([]);
-      setUploadedFeatureImages([]);
-      setUploadedBrochureUrl("");
-      setUploadedPdfPublicPages([]);
-      setUploadedPdfShowcasePage(1);
-      setUploadedPdfPageNotes([]);
-      setFormData({
-        name: "",
-        developerName: "",
-        projectType: projectTypeSelectOptions[0]?.label || "Residential",
-        constructionStatus: projectStatusSelectOptions[0]?.label || "Under Construction",
-        city: "Bengaluru",
-        address: "",
-        googleMapsEmbedUrl: "",
-        socialMediaUrls: [],
-        aboutUs: "",
-        reraNumber: "",
-        carpetArea: "",
-        areaDescription: "",
-        pricingMode: "overall",
-        price: "",
-        pricePerUnitArea: "",
-        priceNote: "",
-        furnishing: "Unfurnished",
-        amenities: [],
-        isPublishedOnWebsite: true,
-        websiteTemplate: "inherit",
-      });
+      resetCreateForm();
 
       startTransition(() => {
         router.refresh();
@@ -1167,11 +1249,41 @@ export function ProjectsClient({
             />
           )}
 
+          {canCreateProject && !showTrash && roleSlug !== "super_admin" && (
+            <button
+              type="button"
+              onClick={() => {
+                refreshMasterOptions();
+                setAssistantMode("ai");
+              }}
+              className="inline-flex h-9 items-center gap-2 px-4 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 hover:bg-blue-100 rounded-lg transition cursor-pointer"
+            >
+              <Sparkles className="size-4" />
+              Create with AI Assistant
+            </button>
+          )}
+
           {canCreateProject && !showTrash && (
             <button
               type="button"
               onClick={() => {
                 refreshMasterOptions();
+                setAssistantMode("direct");
+              }}
+              title="Reads the brochure without AI"
+              className="inline-flex h-9 items-center gap-2 px-4 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition cursor-pointer"
+            >
+              <FileText className="size-4" />
+              Create from Brochure
+            </button>
+          )}
+
+          {canCreateProject && !showTrash && (
+            <button
+              type="button"
+              onClick={() => {
+                refreshMasterOptions();
+                if (aiReview) resetCreateForm(); // left over after restoring a deleted project
                 setDetails(emptyProjectDetails());
                 void loadFormOptions();
                 setIsCreateModalOpen(true);
@@ -1932,6 +2044,22 @@ export function ProjectsClient({
         </div>
       )}
 
+      {assistantMode && (
+        <AiProjectAssistant
+          initialMode={assistantMode}
+          projectTypes={projectTypeSelectOptions.map((o) => o.value)}
+          statuses={projectStatusSelectOptions.map((o) => o.value)}
+          amenities={
+            amenitiesOptions.length > 0
+              ? amenitiesOptions.map((o) => o.label)
+              : ["Gym", "Swimming Pool", "Clubhouse", "24/7 Security", "Power Backup", "Covered Parking"]
+          }
+          furnishing={furnishingSelectOptions.map((o) => o.value)}
+          onClose={() => setAssistantMode(null)}
+          onReady={applyAiResult}
+        />
+      )}
+
       {/* Create Project Modal */}
       {isCreateModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
@@ -1943,14 +2071,58 @@ export function ProjectsClient({
               </h3>
               <button
                 type="button"
-                onClick={() => setIsCreateModalOpen(false)}
+                onClick={closeCreateModal}
                 className="text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleCreateProject} className="p-5 overflow-y-auto space-y-3.5">
+            <form onSubmit={handleCreateProject} className="flex min-h-0 flex-1 flex-col">
+              <div className="min-h-0 flex-1 p-5 overflow-y-auto space-y-3.5">
+              {aiReview && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 space-y-1.5">
+                  <p className="flex items-center gap-1.5 font-semibold">
+                    {aiReview.byAi ? <Sparkles className="size-3.5" /> : <FileText className="size-3.5" />}
+                    {aiReview.byAi ? "Filled in by AI." : "Filled in from the brochure, without AI."} Check it before you create the project.
+                  </p>
+                  {aiReview.pictures.length > 0 && (
+                    <div>
+                      <p>
+                        <span className="font-semibold">{aiReview.byAi ? "Pictures chosen by AI" : "Pictures chosen from the brochure"}</span> (change them below if you prefer others):
+                      </p>
+                      <ul className="mt-1.5 flex flex-wrap gap-2">
+                        {aiReview.pictures.map((p) => (
+                          <li key={p.url} className="w-24">
+                            <img src={p.url} alt="" className="h-16 w-24 rounded-md border border-amber-200 bg-white object-cover" />
+                            <span className="mt-0.5 block truncate text-[11px]" title={p.label}>
+                              {p.label}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {aiReview.missing.length > 0 && (
+                    <p>
+                      <span className="font-semibold">Not found, left empty:</span> {aiReview.missing.join(", ")}
+                    </p>
+                  )}
+                  {aiReview.written.length > 0 && (
+                    <p>
+                      <span className="font-semibold">Written by AI, not from the brochure:</span>{" "}
+                      {aiReview.written.join(", ")}
+                    </p>
+                  )}
+                  {aiReview.checks.length > 0 && (
+                    <ul className="list-disc pl-4 space-y-0.5">
+                      {aiReview.checks.map((check, i) => (
+                        <li key={i}>{check}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -2746,32 +2918,73 @@ export function ProjectsClient({
               </div>
 
               {renderDetails(true)}
+              </div>
 
-              <label className="flex items-center gap-2 pt-1 text-xs font-medium text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={formData.isPublishedOnWebsite}
-                  onChange={(e) => setFormData({ ...formData, isPublishedOnWebsite: e.target.checked })}
-                  className="size-4 rounded text-blue-600 focus:ring-blue-500"
-                />
-                Publish project on public customer website portal
-              </label>
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setIsCreateModalOpen(false)}
-                  className="px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting || !formOptions}
-                  className="px-4 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition disabled:opacity-50"
-                >
-                  {isSubmitting ? "Creating..." : "Create Project"}
-                </button>
+              {/* always in view, so these choices are not missed at the end of a long form */}
+              <div className="shrink-0 space-y-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
+                <div className={`grid gap-2 ${aiReview ? "sm:grid-cols-2" : ""}`}>
+                  <label
+                    className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-xs cursor-pointer ${
+                      formData.isPublishedOnWebsite ? "border-emerald-300 bg-emerald-50" : "border-slate-200 bg-white"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={formData.isPublishedOnWebsite}
+                      onChange={(e) => setFormData({ ...formData, isPublishedOnWebsite: e.target.checked })}
+                      className="mt-0.5 size-4 shrink-0 rounded text-blue-600 focus:ring-blue-500"
+                    />
+                    <span>
+                      <span className="block font-semibold text-slate-800">Publish on website</span>
+                      <span className="block text-[11px] text-slate-600">
+                        {formData.isPublishedOnWebsite
+                          ? "Visitors will see this project as soon as it is created."
+                          : "Saved in the CRM only. You can publish it later."}
+                      </span>
+                    </span>
+                  </label>
+                  {aiReview && (
+                    <label
+                      className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-xs cursor-pointer ${
+                        aiReviewed ? "border-emerald-300 bg-emerald-50" : "border-amber-400 bg-amber-50"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={aiReviewed}
+                        onChange={(e) => setAiReviewed(e.target.checked)}
+                        className="mt-0.5 size-4 shrink-0 rounded text-blue-600 focus:ring-blue-500"
+                      />
+                      <span>
+                        <span className="block font-semibold text-slate-800">I have checked {aiReview.byAi ? "the AI's" : "these"} details (required)</span>
+                        <span className="block text-[11px] text-slate-600">
+                          Price, area, RERA number, dates and pictures match the brochure.
+                        </span>
+                      </span>
+                    </label>
+                  )}
+                </div>
+                <div className="flex items-center justify-end gap-2">
+                  {aiReview && !aiReviewed && (
+                    <span className="mr-auto text-[11px] font-medium text-amber-800">
+                      Tick “I have checked {aiReview.byAi ? "the AI's" : "these"} details” to create the project.
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={closeCreateModal}
+                    className="px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSubmitting || !formOptions || (aiReview !== null && !aiReviewed)}
+                    className="px-4 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition disabled:opacity-50"
+                  >
+                    {isSubmitting ? "Creating..." : formData.isPublishedOnWebsite ? "Create & Publish" : "Create Project"}
+                  </button>
+                </div>
               </div>
             </form>
           </div>
